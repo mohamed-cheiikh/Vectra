@@ -28,10 +28,11 @@ import {
   FINGER_SYMBOLS, 
   EXPECTED_FINGER_STATES 
 } from '../data/constants.js';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { FilesetResolver, HandLandmarker, FaceLandmarker } from '@mediapipe/tasks-vision';
 import { AlphabetClassifier } from '../recognition/classifier.js';
 import { evaluateVocabularyGesture } from '../recognition/vocabulary.js';
 import { evaluateSign } from '../recognition/sign_evaluator.js';
+import { evaluateAlphabetSign } from '../recognition/alphabet_evaluator.js';
 import { extractBodyFrame } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
 import { SIGN_SPECIFICATIONS } from '../recognition/sign_specifications.js';
@@ -77,6 +78,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const [hardwareCameraInfo, setHardwareCameraInfo] = useState('');
   const [lightingLuminance, setLightingLuminance] = useState(null);
   const [framingAdvice, setFramingAdvice] = useState(null);
+  const [isFaceTracked, setIsFaceTracked] = useState(false);
   const [systemFeedback, setSystemFeedback] = useState({
     type: 'idle',
     label: 'Caméra inactive',
@@ -329,6 +331,28 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         });
       }
 
+      if (!stateRef.current.faceLandmarker) {
+        try {
+          const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+          );
+          stateRef.current.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+              delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numFaces: 1,
+            minFaceDetectionConfidence: 0.35,
+            minFacePresenceConfidence: 0.35,
+            minTrackingConfidence: 0.35
+          });
+          console.log("[MediaPipe] FaceLandmarker temps réel initialisé avec succès.");
+        } catch (faceErr) {
+          console.warn("[MediaPipe] FaceLandmarker indisponible, utilisation du fallback corporel :", faceErr);
+        }
+      }
+
       let constraints = {
         video: {
           facingMode: chosenSource,
@@ -505,21 +529,33 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             const handshapeKey = WORD_HANDSHAPES[currentTarget] || currentTarget;
             const targetCoords42 = stateRef.current.canonicalPoses?.[handshapeKey] || stateRef.current.ghostHand?.canonicalPoses?.[handshapeKey];
 
-            // 1. Classification Alphabet MLP si disponible
-            let pred = null;
-            if (stateRef.current.classifier) {
-              const normalized = normalizeLandmarks(lms, canvas.width, canvas.height);
-              if (normalized) {
-                pred = stateRef.current.classifier.predict(normalized);
-                if (pred) {
-                  setDetectedSign(pred.predictedClass || currentTarget);
-                  setDetectedConfidence(Math.round((pred.confidence || 0) * 100));
+            // 1. Détection Visage / Tête en temps réel (MediaPipe FaceLandmarker)
+            let faceDetections = null;
+            if (stateRef.current.faceLandmarker && video && video.readyState >= 2) {
+              try {
+                faceDetections = stateRef.current.faceLandmarker.detectForVideo(video, now);
+                if (faceDetections && faceDetections.faceLandmarks && faceDetections.faceLandmarks.length > 0) {
+                  stateRef.current.lastSeenFace = faceDetections.faceLandmarks[0];
+                  stateRef.current.lastSeenFaceTime = now;
                 }
-              }
+              } catch (faceErr) {}
             }
 
-            // 2. Contexte corporel normalisé (Face / Pose / Points d'ancrage)
-            const bodyFrame = extractBodyFrame(video, effectiveLandmarks, null);
+            let activeFaceLandmarks = (faceDetections && faceDetections.faceLandmarks && faceDetections.faceLandmarks.length > 0)
+              ? faceDetections.faceLandmarks[0]
+              : null;
+
+            // Mémoire temporelle du visage (maintien si occlusion fugitive <= 800ms)
+            if (!activeFaceLandmarks && stateRef.current.lastSeenFace && (now - (stateRef.current.lastSeenFaceTime || 0)) < 800) {
+              activeFaceLandmarks = stateRef.current.lastSeenFace;
+            }
+
+            setIsFaceTracked(Boolean(activeFaceLandmarks));
+
+            // 2. Contexte corporel normalisé avec VRAI VISAGE temps réel
+            const bodyFrame = extractBodyFrame(video, effectiveLandmarks, {
+              face: activeFaceLandmarks ? { faceLandmarks: [activeFaceLandmarks] } : null
+            });
 
             // Analyse de cadrage (visage + épaules)
             let frameGuide = null;
@@ -529,36 +565,60 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
               } else if (bodyFrame.leftShoulder && (bodyFrame.leftShoulder.x < 0.05 || bodyFrame.rightShoulder?.x > 0.95)) {
                 frameGuide = "Reculez d'un pas pour bien cadrer vos deux épaules.";
               }
+            } else if (isWordTarget && !activeFaceLandmarks) {
+              frameGuide = "Cadrez votre tête face à la caméra pour le suivi précis du visage.";
             }
             setFramingAdvice(frameGuide);
 
-            // 3. Suivi temporel & analyse de dynamique
-            if (!stateRef.current.temporalTracker) {
-              stateRef.current.temporalTracker = new TemporalTracker();
+            // 3. Évaluation STRICTEMENT SÉPARÉE : ALPHABET vs VOCABULAIRE
+            let evalResult = null;
+
+            if (isWordTarget) {
+              // =========================================================================
+              // MODE VOCABULAIRE (8 MOTS) : Règles phonologiques + IA séquentielle + Vrai visage
+              // =========================================================================
+              if (!stateRef.current.temporalTracker) {
+                stateRef.current.temporalTracker = new TemporalTracker();
+              }
+              stateRef.current.temporalTracker.update(results.landmarks, bodyFrame, now);
+              const motionSummary = stateRef.current.temporalTracker.getMotionSummary(currentTarget);
+
+              // Inférence IA Séquentielle si disponible (Phase 3)
+              let seqPred = null;
+              if (stateRef.current.sequenceClassifier && stateRef.current.temporalTracker.history.length >= 8) {
+                const rawFrames = stateRef.current.temporalTracker.history.map(item => ({
+                  timestamp: item.timestamp,
+                  hands: item.primaryHand ? [item.primaryHand, item.secondaryHand].filter(Boolean) : [],
+                  body: item.body
+                }));
+                seqPred = stateRef.current.sequenceClassifier.predict(rawFrames, false);
+              }
+
+              const frameContext = {
+                hands: results.landmarks,
+                body: bodyFrame,
+                rawClassifierPred: null,
+                sequencePred: seqPred
+              };
+
+              evalResult = evaluateSign(frameContext, currentTarget, motionSummary);
+            } else {
+              // =========================================================================
+              // MODE ALPHABET (26 LETTRES) : Dactylologie dédiée (MLP + Configuration doigts)
+              // =========================================================================
+              evalResult = evaluateAlphabetSign({
+                landmarks: lms,
+                targetLetter: currentTarget,
+                classifier: stateRef.current.classifier,
+                canvasWidth: canvas.width,
+                canvasHeight: canvas.height
+              });
+
+              if (evalResult.predictedClass && evalResult.predictedClass !== '—') {
+                setDetectedSign(evalResult.predictedClass);
+                setDetectedConfidence(evalResult.confidence || 0);
+              }
             }
-            stateRef.current.temporalTracker.update(results.landmarks, bodyFrame, now);
-            const motionSummary = stateRef.current.temporalTracker.getMotionSummary(currentTarget);
-
-            // Inférence IA Séquentielle si disponible (Phase 3)
-            let seqPred = null;
-            if (stateRef.current.sequenceClassifier && stateRef.current.temporalTracker.history.length >= 8) {
-              const rawFrames = stateRef.current.temporalTracker.history.map(item => ({
-                timestamp: item.timestamp,
-                hands: item.primaryHand ? [item.primaryHand, item.secondaryHand].filter(Boolean) : [],
-                body: item.body
-              }));
-              seqPred = stateRef.current.sequenceClassifier.predict(rawFrames, false);
-            }
-
-            // 4. Source de vérité UNIQUE : evaluateSign (Module Pur)
-            const frameContext = {
-              hands: results.landmarks,
-              body: bodyFrame,
-              rawClassifierPred: pred,
-              sequencePred: seqPred
-            };
-
-            const evalResult = evaluateSign(frameContext, currentTarget, motionSummary);
 
             // 5. Hystérésis de validation temporelle (Phase 3)
             let finalStatus = evalResult.status;
@@ -654,7 +714,10 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             
             if (stateRef.current.missedHandFrames > 5) {
               const currentTarget = targetSignRef.current;
-              const emptyResult = evaluateSign({ hands: [], body: null }, currentTarget, null);
+              const isWord = PRACTICE_WORDS.includes(currentTarget);
+              const emptyResult = isWord
+                ? evaluateSign({ hands: [], body: null }, currentTarget, null)
+                : evaluateAlphabetSign({ landmarks: null, targetLetter: currentTarget, classifier: null });
 
               setEvalStatus('no_hand');
               setDetectedSign('—');
@@ -1191,10 +1254,18 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             {/* HUD Supérieur intégré au viewport */}
             {isCameraActive && (
               <div style={{ position: 'absolute', top: '16px', left: '16px', right: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
-                {/* Pilule FPS & Latence Réelle */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', background: 'rgba(6, 8, 15, 0.75)', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '9999px', backdropFilter: 'blur(10px)', color: '#fff', fontSize: '12px', fontWeight: 700, fontFamily: 'monospace' }}>
-                  <Activity size={14} color="var(--primary)" />
-                  <span>{fps} FPS ({inferenceLatency}ms)</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', background: 'rgba(6, 8, 15, 0.75)', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '9999px', backdropFilter: 'blur(10px)', color: '#fff', fontSize: '12px', fontWeight: 700, fontFamily: 'monospace' }}>
+                    <Activity size={14} color="var(--primary)" />
+                    <span>{fps} FPS ({inferenceLatency}ms)</span>
+                  </div>
+
+                  {isWordTarget && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(6, 8, 15, 0.75)', border: `1px solid ${isFaceTracked ? 'rgba(16, 229, 153, 0.4)' : 'rgba(255, 180, 0, 0.4)'}`, borderRadius: '9999px', backdropFilter: 'blur(10px)', color: '#fff', fontSize: '11px', fontWeight: 700 }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: isFaceTracked ? '#10e599' : '#ffb400' }} />
+                      <span>{isFaceTracked ? 'Tête / Visage Suivis' : 'Visage Non Détecté'}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Badge Standardisé Dérivé Strictement d'evaluateSign */}
@@ -1260,6 +1331,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                   🛠️ HUD DEBUG (?debug=1)
                 </div>
                 <div>Flux Caméra : <strong style={{ color: '#fff' }}>{hardwareCameraInfo || 'Flux standard'}</strong></div>
+                <div>Visage / Tête : <strong style={{ color: isFaceTracked ? '#10e599' : '#ffb400' }}>{isFaceTracked ? 'Détecté (Suivi Actif)' : 'Non Détecté'}</strong></div>
                 <div>Luminosité : <strong style={{ color: lightingLuminance !== null && lightingLuminance < 50 ? '#ffb400' : '#fff' }}>{lightingLuminance !== null ? `${lightingLuminance}/255` : 'Calcul...'}</strong></div>
                 <div>FPS Inférence : <strong style={{ color: '#fff' }}>{fps}</strong> FPS</div>
                 <div>Latence Détection : <strong style={{ color: '#fff' }}>{inferenceLatency}</strong> ms</div>

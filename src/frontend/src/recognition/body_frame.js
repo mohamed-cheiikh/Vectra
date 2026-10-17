@@ -150,6 +150,7 @@ export class BodyFrame {
       leftShoulder,
       rightShoulder,
       sternum,
+      chest: sternum, // Alias direct pour les spécifications phonologiques
       scale: Number(scale.toFixed(4)),
       handMetrics,
       interHandDistance: Number(interHandDistance.toFixed(3)),
