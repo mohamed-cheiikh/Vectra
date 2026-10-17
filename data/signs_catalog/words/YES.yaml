@@ -1,0 +1,27 @@
+gloss: 'YES'
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: Main en poing fermé (forme S), le poignet effectue un mouvement de
+    flexion de haut en bas imitant une tête qui acquiesce.
+  fingers_state:
+    thumb: across_palm
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: nodding_down_twice
+orientation: palm_forward
+non_manual_reminder: Hochement de tête affirmatif synchronisé avec le poing.
+common_mistakes:
+- Ouvrir les doigts durant le mouvement.
+- Bouger tout le bras au lieu d'articuler au niveau du poignet.
+tutor_tips:
+- Fermez la main en poing (lettre S).
+- Inclinez deux fois le poignet de haut en bas comme pour dire oui avec la tête.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

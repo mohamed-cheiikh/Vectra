@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SignCoach MR — Outil de Collecte Multi-Signeurs</title>
+  
+  <meta name="description" content="Outil d'acquisition et de normalisation de repères de main 3D multi-signeurs pour l'entraînement des modèles IA SignCoach MR.">
+  <meta name="theme-color" content="#06080f">
+  <link rel="canonical" href="https://signcoach-mr.local/collector.html">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="custom-cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="custom-cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="collector-nav">
+        <a href="./index.html" class="btn btn-secondary">
+          <span>&larr; Retour à l'Application</span>
+        </a>
+        <div style="display: flex; gap: 8px;">
+          <a href="./canvas.html" class="btn btn-outline" style="font-size: 0.78rem;">Canvas UI</a>
+          <span class="brand-badge">Pipeline Dataset</span>
+        </div>
+      </div>
+      <div>
+        <h1 style="font-size: 1.6rem; font-weight: 800; color: #fff;">Collecteur Multi-Signeurs (Phase 2)</h1>
+        <p class="header-desc">
+          Acquisition de landmarks normalisés (21 points) avec métadonnées signeur, conditions d'éclairage et export CSV instantané.
+        </p>
+      </div>
+    </header>
+
+    <main class="viewport-section">
+      <!-- Zone Caméra Réalité Mixte -->
+      <div class="camera-stage" id="cameraStage">
+        <video id="webcam" autoplay playsinline muted aria-label="Flux vidéo caméra"></video>
+        <canvas id="output_canvas" aria-label="Landmarks extraits"></canvas>
+
+        <div class="recording-indicator" id="recBadge" style="display: none;">
+          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff;"></span>
+          <span>ENREGISTREMENT EN COURS</span>
+        </div>
+
+        <!-- Overlay d'initialisation -->
+        <div class="stage-overlay" id="startOverlay">
+          <div class="overlay-card">
+            <div class="icon-camera" aria-hidden="true">📹</div>
+            <h2>Outil d'Acquisition de Données</h2>
+            <p>Activez la caméra pour enregistrer des séries de landmarks calibrés pour l'entraînement du modèle MLP.</p>
+
+            <div id="insecureContextNotice" class="insecure-notice" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 12px; text-align: left;">
+              <div style="font-size: 0.82rem; font-weight: 700; color: var(--warning); margin-bottom: 4px;">⚠️ Contexte Non Sécurisé</div>
+              <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">Accédez en HTTPS pour débloquer l'accès caméra.</p>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" id="btnSwitchHttps" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.75rem;">🔒 Passer en HTTPS</button>
+                <button type="button" id="btnGoLocalhost" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.75rem;">Localhost</button>
+              </div>
+            </div>
+
+            <div class="camera-picker-row">
+              <label for="cameraSelect" class="camera-picker-label">Caméra Source :</label>
+              <select id="cameraSelect" class="input-select">
+                <option value="user">📸 Caméra Frontale (Selfie / PC)</option>
+                <option value="environment">🔄 Caméra Arrière (Mobile)</option>
+              </select>
+            </div>
+
+            <button id="btnStartCamera" class="btn btn-primary btn-large">
+              <span>Démarrer l'Acquisition</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Métriques Live -->
+        <div class="live-metrics-hud" id="liveHud" style="display: none;">
+          <div class="metric-pill">
+            <span class="metric-label">Classe</span>
+            <span class="metric-val" id="hudTarget" style="color: var(--primary);">A</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">Échantillons</span>
+            <span class="metric-val" id="hudCount" style="color: var(--accent);">0</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">Qualité</span>
+            <span class="metric-val" id="hudQuality">Bonne</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métadonnées Signeur & Environnement -->
+      <section class="controls-panel">
+        <h2 style="font-size: 1.1rem; font-weight: 800;">1. Profil Signeur & Environnement</h2>
+        <div class="controls-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+          <div class="control-group">
+            <label for="signerId" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-ghost); margin-bottom: 4px; display: block;">Identifiant Signeur (Anonyme)</label>
+            <input type="text" id="signerId" value="signer_01" class="input-select" style="cursor: text;">
+          </div>
+          <div class="control-group">
+            <label for="handDominance" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-ghost); margin-bottom: 4px; display: block;">Main Dominante</label>
+            <select id="handDominance" class="input-select">
+              <option value="Right">Droite (Dominante)</option>
+              <option value="Left">Gauche</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="lightingCond" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-ghost); margin-bottom: 4px; display: block;">Éclairage</label>
+            <select id="lightingCond" class="input-select">
+              <option value="Natural">Lumière Naturelle</option>
+              <option value="Artificial">Lumière Artificielle</option>
+              <option value="Low">Faible Luminosité</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grille des Classes & Capture -->
+      <section class="controls-panel">
+        <div class="panel-header">
+          <h2 style="font-size: 1.1rem; font-weight: 800;">2. Classe Cible (24 Lettres Fixes)</h2>
+          <span class="samples-counter" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); font-weight: 700;">
+            Total : <span id="totalSamplesCount">0</span> échantillons
+          </span>
+        </div>
+
+        <div class="grid-classes" id="classesGrid">
+          <!-- Rempli par JavaScript -->
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+          <button id="btnCaptureBurst" class="btn btn-accent btn-large" style="flex: 1;" disabled>
+            <span>📸 Enregistrer Rafale (30 frames pour <span id="lblCurrentClass">A</span>)</span>
+          </button>
+          <button id="btnExportCSV" class="btn btn-primary" disabled>
+            <span>💾 Exporter Dataset CSV</span>
+          </button>
+        </div>
+
+        <div id="sessionSummary" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;">
+          Sélectionnez une lettre et effectuez la pose face à la caméra.
+        </div>
+
+        <div class="log-container" style="margin-top: 10px;">
+          <pre id="logOutput" style="background: #030508; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--primary); max-height: 100px; overflow-y: auto;">Prêt pour la collecte.</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./collector.js"></script>
+</body>
+</html>

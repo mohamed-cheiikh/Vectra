@@ -1,0 +1,69 @@
+# Schéma formel d'une fiche de signe validée (Sign Card)
+$schema: "http://json-schema.org/draft-07/schema#"
+title: "SignCard"
+type: "object"
+required:
+  - "gloss"
+  - "type"
+  - "theme"
+  - "dominant_hand"
+  - "handshape"
+  - "location"
+  - "movement"
+  - "orientation"
+  - "common_mistakes"
+  - "tutor_tips"
+  - "validation"
+properties:
+  gloss:
+    type: "string"
+    description: "Étiquette en majuscules (ex: HELLO, THANK-YOU, A, B)"
+  type:
+    type: "string"
+    enum: ["alphabet_static", "alphabet_dynamic", "word_isolated"]
+  theme:
+    type: "string"
+    enum: ["alphabet", "politeness", "needs", "people", "questions"]
+  dominant_hand:
+    type: "string"
+    enum: ["one_hand", "two_hands_symmetric", "two_hands_asymmetric"]
+  handshape:
+    type: "object"
+    required: ["description", "fingers_state"]
+    properties:
+      description:
+        type: "string"
+      fingers_state:
+        type: "object"
+        required: ["thumb", "index", "middle", "ring", "pinky"]
+        properties:
+          thumb: { type: "string", enum: ["extended", "folded", "opposed", "across_palm"] }
+          index: { type: "string", enum: ["extended", "folded", "curved", "hooked"] }
+          middle: { type: "string", enum: ["extended", "folded", "curved", "hooked"] }
+          ring: { type: "string", enum: ["extended", "folded", "curved", "hooked"] }
+          pinky: { type: "string", enum: ["extended", "folded", "curved", "hooked"] }
+  location:
+    type: "string"
+    description: "Emplacement anatomique (ex: neutral_space, chin, forehead, chest)"
+  movement:
+    type: "string"
+    description: "Trajectoire et dynamique (ex: none, forward_slight, outward_arc)"
+  orientation:
+    type: "string"
+    description: "Orientation de la paume (ex: palm_forward, palm_inward, palm_down)"
+  non_manual_reminder:
+    type: "string"
+    description: "Rappel des composantes faciales/corporelles non mesurées"
+  common_mistakes:
+    type: "array"
+    items: { type: "string" }
+  tutor_tips:
+    type: "array"
+    items: { type: "string" }
+  validation:
+    type: "object"
+    required: ["source", "verified_by", "date"]
+    properties:
+      source: { type: "string" } # ex: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+      verified_by: { type: "string" } # Nom ou rôle du relecteur
+      date: { type: "string", format: "date" }

@@ -1,0 +1,27 @@
+gloss: 'NO'
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: L'index et le majeur se referment vivement sur le pouce tendu (mouvement
+    de pince qui claque deux fois).
+  fingers_state:
+    thumb: extended
+    index: extended
+    middle: extended
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: snapping_closure_twice
+orientation: palm_forward
+non_manual_reminder: Léger secouement de tête négatif et sourcils froncés.
+common_mistakes:
+- Utiliser seulement l'index (il faut impérativement l'index ET le majeur).
+- Fermer lentement sans dynamisme.
+tutor_tips:
+- Dressez l'index et le majeur en avant au-dessus du pouce.
+- Faites-les claquer rapidement deux fois contre le pouce.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

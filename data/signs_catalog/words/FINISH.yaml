@@ -1,0 +1,27 @@
+gloss: FINISH
+type: word_isolated
+theme: needs
+dominant_hand: two_hands_symmetric
+handshape:
+  description: Deux mains ouvertes doigts écartés (forme 5) paumes vers soi, basculant
+    vivement vers l'extérieur paumes vers l'avant.
+  fingers_state:
+    thumb: extended
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: neutral_space
+movement: outward_flick
+orientation: palm_inward_to_forward
+non_manual_reminder: Bouche formant le mot 'fish' sans vocaliser (marqueur lexicalisé).
+common_mistakes:
+- Faire un mouvement mou sans claquement net.
+- Utiliser une seule main au lieu des deux mains symétriques.
+tutor_tips:
+- Ouvrez vos deux mains face à votre poitrine.
+- Tournez vivement vos mains vers l'avant comme pour dire 'c'est terminé !'.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

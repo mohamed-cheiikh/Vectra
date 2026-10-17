@@ -1,0 +1,28 @@
+gloss: PLEASE
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: Main plate (forme B) posée sur la poitrine, effectuant 2 petits cercles
+    dans le sens des aiguilles d'une montre.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: chest
+movement: circular_clockwise
+orientation: palm_inward
+non_manual_reminder: Expression douce et polie du visage.
+common_mistakes:
+- Frotter de haut en bas au lieu de faire des cercles (confond avec SORRY si la main
+  est en poing).
+- Écarter les doigts.
+tutor_tips:
+- Posez votre paume à plat sur votre poitrine.
+- Décrivez de petits cercles réguliers.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

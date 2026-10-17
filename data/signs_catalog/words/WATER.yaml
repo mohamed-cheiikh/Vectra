@@ -1,0 +1,27 @@
+gloss: WATER
+type: word_isolated
+theme: needs
+dominant_hand: one_hand
+handshape:
+  description: Main en forme de lettre W (index, majeur, annulaire levés), l'index
+    vient tapoter deux fois le menton.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: folded
+location: chin
+movement: double_tap_chin
+orientation: palm_left
+non_manual_reminder: Expression neutre et attentive.
+common_mistakes:
+- Frapper trop fort le menton.
+- Utiliser seulement deux doigts (confond avec d'autres signes).
+tutor_tips:
+- Formez la lettre W avec 3 doigts bien dressés.
+- Tapotez doucement le côté de votre index contre votre menton deux fois.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

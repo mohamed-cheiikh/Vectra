@@ -1,0 +1,26 @@
+gloss: SORRY
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: Main fermée en poing avec le pouce posé sur le côté (forme A), frottant la poitrine en cercles réguliers.
+  fingers_state:
+    thumb: extended
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: chest
+movement: rubbing_fist_circular_chest
+orientation: palm_inward
+non_manual_reminder: Expression faciale de regret ou d'excuse sincère.
+common_mistakes:
+- Ouvrir la main à plat (confond avec PLEASE).
+- Frotter de haut en bas au lieu d'un mouvement circulaire fluide.
+tutor_tips:
+- Formez un poing compact (lettre A).
+- Posez les phalanges contre votre poitrine au niveau du cœur et faites des petits cercles.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars) / WLASL
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

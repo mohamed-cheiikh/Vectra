@@ -1,0 +1,26 @@
+gloss: THANK_YOU
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: Bout des doigts de la main plate (forme B) touchant les lèvres/menton, puis s'avançant vers l'interlocuteur avec bienveillance.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: chin
+movement: forward_downward_arc
+orientation: palm_inward_to_forward
+non_manual_reminder: Léger hochement de tête respectueux et sourire franc.
+common_mistakes:
+- Partir du front au lieu du menton (confond avec HELLO).
+- Utiliser les deux mains alors qu'une seule suffit pour un merci standard.
+tutor_tips:
+- Touchez doucement votre menton avec le bout des doigts.
+- Avancez la main vers votre interlocuteur dans un mouvement ouvert.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars) / WLASL
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

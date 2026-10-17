@@ -1,0 +1,27 @@
+gloss: HELLO
+type: word_isolated
+theme: politeness
+dominant_hand: one_hand
+handshape:
+  description: Main ouverte avec doigts serrés (forme B), portée au front puis s'éloignant
+    vers l'avant en signe de salut militaire poli.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: forehead
+movement: outward_slight_arc
+orientation: palm_forward
+non_manual_reminder: Sourire avenant et contact visuel franc avec l'interlocuteur.
+common_mistakes:
+- Agiter la main sur le côté comme en anglais oral au lieu du salut net au front.
+- Toucher trop fort la tempe.
+tutor_tips:
+- Placez le bout de vos doigts près de votre tempe droite.
+- Faites un geste d'ouverture fluide vers l'avant.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

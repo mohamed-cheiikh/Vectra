@@ -1,0 +1,26 @@
+gloss: NAME
+type: word_isolated
+theme: politeness
+dominant_hand: two_hands_asymmetric
+handshape:
+  description: Les deux mains forment la lettre H (index et majeur collés et tendus). La main dominante vient tapoter deux fois le dessus de la main non dominante en formant une croix.
+  fingers_state:
+    thumb: folded
+    index: extended
+    middle: extended
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: tapping_fingers_cross
+orientation: palm_inward
+non_manual_reminder: Contact visuel franc lors d'une présentation ou question.
+common_mistakes:
+- N'utiliser qu'un seul doigt (confond avec d'autres signes).
+- Écarter les deux doigts en V au lieu de les garder bien collés (forme H).
+tutor_tips:
+- Tendez l'index et le majeur ensemble et bien collés sur vos deux mains.
+- Tapotez doucement l'index/majeur droit deux fois en croix sur l'index/majeur gauche.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars) / WLASL
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

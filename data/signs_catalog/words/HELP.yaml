@@ -1,0 +1,27 @@
+gloss: HELP
+type: word_isolated
+theme: needs
+dominant_hand: two_hands_asymmetric
+handshape:
+  description: Main dominante en poing pouce levé (forme A) posée sur la paume plate
+    de la main non dominante, soulevée vers le haut.
+  fingers_state:
+    thumb: extended
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: upward_elevation
+orientation: palm_upward_base
+non_manual_reminder: Expression interrogative ou d'aide selon le contexte.
+common_mistakes:
+- Ne pas utiliser la main de soutien.
+- Inverser l'ordre des mains.
+tutor_tips:
+- Votre main gauche forme une plateforme plate vers le haut.
+- Posez votre poing droit avec le pouce dressé dessus et soulevez l'ensemble.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

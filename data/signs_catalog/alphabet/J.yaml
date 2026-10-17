@@ -1,0 +1,27 @@
+gloss: J
+type: alphabet_dynamic
+theme: alphabet
+dominant_hand: one_hand
+handshape:
+  description: Démarre dans la pose de la lettre I puis l'auriculaire trace une courbe
+    en crochet vers l'intérieur.
+  fingers_state:
+    thumb: across_palm
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: extended
+location: neutral_space
+movement: j_curve
+orientation: palm_forward
+non_manual_reminder: Posture stable et paume bien cadrée face à l'objectif.
+common_mistakes:
+- Faire bouger tout le poignet au lieu de tracer la boucle avec fluidité.
+- Ouvrir les autres doigts durant le mouvement.
+tutor_tips:
+- Formez la lettre I avec l'auriculaire levé.
+- Dessinez la queue de la lettre J dans l'air vers le bas puis vers l'intérieur.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-10-15'

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignCoach MR — Component Canvas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    /* Spécifique à la vue Component Canvas (/component-canvas) */
+    body.canvas-mode {
+      overflow: auto;
+      background: var(--bg-deep);
+      padding: 32px 24px;
+    }
+    .canvas-layout {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+    .canvas-group {
+      padding: 24px;
+      border-radius: var(--radius-card);
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      background: rgba(13, 19, 34, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .canvas-group-title {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .canvas-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+  </style>
+</head>
+<body class="canvas-mode">
+  <div class="canvas-layout">
+    <header class="canvas-header">
+      <div>
+        <span class="brand-badge">UI Canvas System</span>
+        <h1 style="font-size: 1.8rem; font-weight: 800; margin-top: 6px;">SignCoach MR — Component Showcase</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+          Exploration interactive des états et composants selon la spécification <code>/component-canvas</code>.
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a href="./index.html" class="btn btn-primary">
+          <span>&larr; Retour à l'Application</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- GROUPE 1 : BOUTONS SPATIAUX -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">1. Actions & Boutons Interactifs</div>
+      <div class="canvas-row">
+        <button class="btn btn-primary"><span>Primary Glow</span></button>
+        <button class="btn btn-secondary"><span>Secondary Glass</span></button>
+        <button class="btn btn-accent"><span>Accent Success</span></button>
+        <button class="btn btn-outline"><span>Outline Minimal</span></button>
+        <button class="btn btn-primary" disabled><span>Disabled State</span></button>
+      </div>
+    </section>
+
+    <!-- GROUPE 2 : NAVIGATION PILLS -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">2. Barre de Navigation Flottante & Onglets</div>
+      <div class="header-nav" style="max-width: 440px;">
+        <button class="nav-tab active"><span>Pratiquer</span></button>
+        <button class="nav-tab"><span>Voir</span></button>
+        <button class="nav-tab"><span>Quiz</span></button>
+        <button class="nav-tab"><span>Collecteur</span></button>
+      </div>
+    </section>
+
+    <!-- GROUPE 3 : CHIPS D'ACCESSIBILITÉ DOIGTS (DALTONISME) -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">3. Puces d'Accessibilité Doigt par Doigt (Symboles Universels Non-Couleur)</div>
+      <div class="fingers-status-grid">
+        <div class="finger-chip matched">
+          <span class="finger-symbol" aria-hidden="true">&#9670;</span>
+          <span class="finger-name">Pouce</span>
+          <span class="finger-status-icon">&#10003;</span>
+        </div>
+        <div class="finger-chip matched">
+          <span class="finger-symbol" aria-hidden="true">&#9650;</span>
+          <span class="finger-name">Index</span>
+          <span class="finger-status-icon">&#10003;</span>
+        </div>
+        <div class="finger-chip">
+          <span class="finger-symbol" aria-hidden="true">&#9679;</span>
+          <span class="finger-name">Majeur</span>
+          <span class="finger-status-icon">&#10005;</span>
+        </div>
+        <div class="finger-chip">
+          <span class="finger-symbol" aria-hidden="true">&#9632;</span>
+          <span class="finger-name">Annulaire</span>
+          <span class="finger-status-icon">&#10005;</span>
+        </div>
+        <div class="finger-chip">
+          <span class="finger-symbol" aria-hidden="true">&#9733;</span>
+          <span class="finger-name">Auriculaire</span>
+          <span class="finger-status-icon">&#10005;</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GROUPE 4 : PILULES TÉLÉMÉTRIE HUD -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">4. HUD de Métriques Spatiales en Direct</div>
+      <div class="canvas-row">
+        <div class="metric-pill">
+          <span class="metric-label">FPS</span>
+          <span class="metric-val">60.0</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Geste</span>
+          <span class="metric-val" style="color: var(--primary);">Lettre A</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Précision</span>
+          <span class="metric-val" style="color: var(--accent);">98.4%</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Espace</span>
+          <span class="metric-val">Neutre (Torse)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GROUPE 5 : CARTE TUTEUR IA -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">5. Carte de Retour Pédagogique LLM / Tuteur Intelligent</div>
+      <div class="tutor-card" style="max-width: 600px;">
+        <div class="tutor-avatar" aria-hidden="true">
+          <div class="tutor-pulse-ring"></div>
+          <span>&#129302;</span>
+        </div>
+        <div class="tutor-content">
+          <div class="tutor-header">
+            <span class="tutor-title">Tuteur IA SignCoach</span>
+            <span class="tutor-badge">&#10003; Relecture Validée ASL-LEX</span>
+          </div>
+          <p class="tutor-text">
+            Excellent départ ! Gardez vos quatre doigts fermement serrés en poing et veillez à maintenir le pouce verticalement appuyé sur la tranche de l'index.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GROUPE 6 : CARTES D'OPTIONS DE QUIZ -->
+    <section class="canvas-group">
+      <div class="canvas-group-title">6. Cartes de Réponses Quiz Leitner</div>
+      <div class="quiz-options-grid" style="max-width: 600px;">
+        <button class="quiz-option-card">
+          <span class="quiz-option-letter">A</span>
+          <span class="quiz-option-text">Poing avec pouce latéral</span>
+        </button>
+        <button class="quiz-option-card correct">
+          <span class="quiz-option-letter">B</span>
+          <span class="quiz-option-text">Quatre doigts tendus vers le haut</span>
+        </button>
+        <button class="quiz-option-card wrong">
+          <span class="quiz-option-letter">C</span>
+          <span class="quiz-option-text">Doigts en demi-cercle</span>
+        </button>
+        <button class="quiz-option-card">
+          <span class="quiz-option-letter">D</span>
+          <span class="quiz-option-text">Index dressé vers le haut</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
