@@ -7,7 +7,7 @@
 import { EXPECTED_FINGER_STATES, WORD_HANDSHAPES } from '../data/constants.js';
 
 /**
- * Évalue l'état des 5 doigts d'une main MediaPipe
+ * Évalue l'état des 5 doigts d'une main MediaPipe (détection 3D robuste)
  * @param {Array<{x: number, y: number, z: number}>} lms - 21 repères de la main
  * @returns {{ thumb: string, index: string, middle: string, ring: string, pinky: string }}
  */
@@ -18,24 +18,35 @@ export function getHandFingerStates(lms) {
 
   const wrist = lms[0];
 
-  function evalFinger(mcpIdx, pipIdx, tipIdx) {
+  // Distance 3D utilisant z si disponible
+  function dist3D(a, b) {
+    const dz = (a.z || 0) - (b.z || 0);
+    return Math.hypot(a.x - b.x, a.y - b.y, dz);
+  }
+
+  function evalFinger(mcpIdx, pipIdx, dipIdx, tipIdx) {
     const mcp = lms[mcpIdx];
     const pip = lms[pipIdx];
+    const dip = lms[dipIdx];
     const tip = lms[tipIdx];
 
-    const v1x = pip.x - mcp.x;
-    const v1y = pip.y - mcp.y;
-    const l1 = Math.hypot(v1x, v1y);
+    // Angle 3D MCP→PIP et PIP→TIP
+    const v1x = pip.x - mcp.x, v1y = pip.y - mcp.y, v1z = (pip.z || 0) - (mcp.z || 0);
+    const v2x = tip.x - pip.x, v2y = tip.y - pip.y, v2z = (tip.z || 0) - (pip.z || 0);
+    const l1 = Math.hypot(v1x, v1y, v1z);
+    const l2 = Math.hypot(v2x, v2y, v2z);
+    const cosAngle = (l1 > 0 && l2 > 0) ? (v1x * v2x + v1y * v2y + v1z * v2z) / (l1 * l2) : 0;
 
-    const v2x = tip.x - pip.x;
-    const v2y = tip.y - pip.y;
-    const l2 = Math.hypot(v2x, v2y);
+    const dTipWrist = dist3D(tip, wrist);
+    const dPipWrist = dist3D(pip, wrist);
+    const dTipMcp = dist3D(tip, mcp);
+    const dMcpWrist = dist3D(mcp, wrist);
+    const extReach = dMcpWrist > 0.01 ? dTipMcp / dMcpWrist : 1.0;
 
-    const cosAngle = (l1 > 0 && l2 > 0) ? (v1x * v2x + v1y * v2y) / (l1 * l2) : 0;
-    const dTipWrist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
-    const dPipWrist = Math.hypot(pip.x - wrist.x, pip.y - wrist.y);
-
-    return (dTipWrist > dPipWrist * 1.05) && (cosAngle > 0.35);
+    // Multi-critères : un seul signal suffit
+    return (dTipWrist > dPipWrist * 1.02 && cosAngle > 0.15) ||
+           (extReach > 1.0 && cosAngle > 0.0) ||
+           (cosAngle > 0.50 && dTipWrist > dPipWrist * 0.90);
   }
 
   function evalThumb() {
@@ -45,22 +56,22 @@ export function getHandFingerStates(lms) {
     const idxMcp = lms[5];
     const pinkyMcp = lms[17];
 
-    const dTipWrist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
-    const dIpWrist = Math.hypot(ip.x - wrist.x, ip.y - wrist.y);
-    const dTipIdxMcp = Math.hypot(tip.x - idxMcp.x, tip.y - idxMcp.y);
-    const dMcpIdxMcp = Math.hypot(mcp.x - idxMcp.x, mcp.y - idxMcp.y);
-    const dTipPinkyMcp = Math.hypot(tip.x - pinkyMcp.x, tip.y - pinkyMcp.y);
+    const dTipWrist = dist3D(tip, wrist);
+    const dIpWrist = dist3D(ip, wrist);
+    const dTipIdxMcp = dist3D(tip, idxMcp);
+    const dMcpIdxMcp = dist3D(mcp, idxMcp);
+    const dTipPinkyMcp = dist3D(tip, pinkyMcp);
 
-    if (dTipPinkyMcp < 0.20) return false;
-    return (dTipIdxMcp > dMcpIdxMcp * 1.15 && dTipWrist > dIpWrist * 1.05) || (dTipIdxMcp > 0.38);
+    if (dTipPinkyMcp < 0.10) return false;
+    return (dTipIdxMcp > dMcpIdxMcp * 1.03 && dTipWrist > dIpWrist * 1.0) || (dTipIdxMcp > 0.30);
   }
 
   return {
     thumb: evalThumb() ? 'extended' : 'folded',
-    index: evalFinger(5, 6, 8) ? 'extended' : 'folded',
-    middle: evalFinger(9, 10, 12) ? 'extended' : 'folded',
-    ring: evalFinger(13, 14, 16) ? 'extended' : 'folded',
-    pinky: evalFinger(17, 18, 20) ? 'extended' : 'folded'
+    index: evalFinger(5, 6, 7, 8) ? 'extended' : 'folded',
+    middle: evalFinger(9, 10, 11, 12) ? 'extended' : 'folded',
+    ring: evalFinger(13, 14, 15, 16) ? 'extended' : 'folded',
+    pinky: evalFinger(17, 18, 19, 20) ? 'extended' : 'folded'
   };
 }
 

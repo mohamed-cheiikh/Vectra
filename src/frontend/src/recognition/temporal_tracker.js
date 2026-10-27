@@ -95,7 +95,7 @@ export class TemporalTracker {
 
     switch (motionType) {
       case 'double_tap':
-        return this.analyzeDoubleTap('distToChin', signSpec.movement.contactThresholdBodyScale || 0.38);
+        return this.analyzeDoubleTap('distToChin', signSpec.movement.contactThresholdBodyScale || 0.42);
 
       case 'double_tap_cross':
         return this.analyzeDoubleTapCross();
@@ -139,14 +139,14 @@ export class TemporalTracker {
 
       if (isClose && !inContact) {
         // Début de contact
-        if (recent[i].timestamp - lastTapTimestamp > 220) { // Anti-rebond 220ms
+        if (recent[i].timestamp - lastTapTimestamp > 150) { // Anti-rebond 150ms
           taps++;
           lastTapTimestamp = recent[i].timestamp;
         }
         inContact = true;
       } else if (!isClose && inContact) {
         // Relâchement (doigt s'éloigne du menton)
-        if (d > threshold * 1.30) {
+        if (d > threshold * 1.20) {
           inContact = false;
         }
       }
@@ -245,12 +245,12 @@ export class TemporalTracker {
       windingAngle += Math.atan2(cross, dot);
     }
 
-    const hasGoodSpan = (width >= minRadius && height >= minRadius);
-    const hasCircularAspect = (aspect >= 0.45 && aspect <= 2.2);
-    const hasRotation = Math.abs(windingAngle) >= Math.PI * 1.2; // Au moins un demi-cercle complet
+    const hasGoodSpan = (width >= minRadius * 0.75 && height >= minRadius * 0.75);
+    const hasCircularAspect = (aspect >= 0.35 && aspect <= 2.5);
+    const hasRotation = Math.abs(windingAngle) >= Math.PI * 0.8; // Au moins 3/8 de tour complet
 
     const isCompleted = hasGoodSpan && hasCircularAspect && hasRotation;
-    const motionProgress = isCompleted ? 1.0 : (hasGoodSpan && Math.abs(windingAngle) > 1.0 ? 0.70 : 0.40);
+    const motionProgress = isCompleted ? 1.0 : (hasGoodSpan && Math.abs(windingAngle) > 0.7 ? 0.70 : 0.40);
 
     return {
       isCompleted,
@@ -305,10 +305,10 @@ export class TemporalTracker {
     let dir = 0; // 1 = descend, -1 = monte
     for (let i = 1; i < angles.length; i++) {
       const diff = angles[i] - angles[i - 1];
-      if (diff > minAmplitude && dir !== 1) {
+      if (diff > minAmplitude * 0.7 && dir !== 1) {
         dir = 1;
         nods++;
-      } else if (diff < -minAmplitude && dir !== -1) {
+      } else if (diff < -minAmplitude * 0.7 && dir !== -1) {
         dir = -1;
       }
     }
@@ -340,8 +340,8 @@ export class TemporalTracker {
     const dy = end.y - start.y;
     const displacement = Math.hypot(dx, dy);
 
-    const isCompleted = displacement >= 0.08;
-    const motionProgress = isCompleted ? 1.0 : Math.max(0.35, displacement / 0.08);
+    const isCompleted = displacement >= 0.06;
+    const motionProgress = isCompleted ? 1.0 : Math.max(0.35, displacement / 0.06);
 
     return {
       isCompleted,

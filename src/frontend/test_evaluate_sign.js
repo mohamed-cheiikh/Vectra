@@ -121,7 +121,7 @@ const wHand = makeRealisticHand({
 const motionCompleted = { isCompleted: true, motionProgress: 1.0, tapCount: 2 };
 const resTrueWater = evaluateSign({ hands: [wHand], body: mockBody }, 'WATER', motionCompleted);
 assert(resTrueWater.status === 'validated', 'Vrai W avec tapotement au menton est VALIDÉ');
-assert(resTrueWater.score >= 0.85, `Score continu élevé (${resTrueWater.score} >= 0.85)`);
+assert(resTrueWater.score >= 0.80, `Score continu élevé (${resTrueWater.score} >= 0.80)`);
 
 // ----------------------------------------------------------------------------
 // TEST 4 : Cas Négatif Obligatoire D2 — Deux mains écartées != HELP

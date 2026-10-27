@@ -36,7 +36,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       targetAnchor: 'chin',       // Menton
-      maxDistanceBodyScale: 0.45  // Distance normalisée par la distance oeil-menton ou inter-oculaire
+      maxDistanceBodyScale: 0.55  // Distance normalisée élargie pour tolérer la variabilité naturelle
     },
     palmOrientation: {
       target: 'palm_left',        // Paume orientée latéralement (vers la gauche pour main droite)
@@ -47,7 +47,7 @@ export const SIGN_SPECIFICATIONS = {
       targetAnchor: 'chin',
       requiredTaps: 2,
       maxIntervalMs: 1400,
-      contactThresholdBodyScale: 0.32
+      contactThresholdBodyScale: 0.42
     },
     tutorTips: {
       handshape: "Dressez uniquement 3 doigts (Index, Majeur, Annulaire) en W. Repliez bien l'auriculaire.",
@@ -96,7 +96,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       targetAnchor: 'sternum',    // Devant le torse / poitrine
-      maxDistanceBodyScale: 0.85
+      maxDistanceBodyScale: 1.0
     },
     palmOrientation: {
       dominant: 'palm_left',      // Paume du poing tournée vers la gauche
@@ -141,7 +141,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       startAnchor: 'chin',        // Départ impératif aux lèvres / menton (pas front -> HELLO, pas poitrine -> PLEASE)
-      maxStartDistanceBodyScale: 0.35,
+      maxStartDistanceBodyScale: 0.45,
       minHeightAboveChest: 0.15
     },
     palmOrientation: {
@@ -188,7 +188,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       startAnchor: 'forehead',    // Doit être au niveau du front ou de la tempe
-      maxStartDistanceBodyScale: 0.45,
+      maxStartDistanceBodyScale: 0.55,
       mustBeAboveEyes: true
     },
     palmOrientation: {
@@ -234,7 +234,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       targetAnchor: 'chest',      // Poitrine / sternum
-      maxDistanceBodyScale: 0.40,
+      maxDistanceBodyScale: 0.50,
       mustBeBelowChin: true
     },
     palmOrientation: {
@@ -279,7 +279,7 @@ export const SIGN_SPECIFICATIONS = {
     },
     location: {
       targetAnchor: 'chest',      // Poitrine
-      maxDistanceBodyScale: 0.40,
+      maxDistanceBodyScale: 0.50,
       mustBeBelowChin: true
     },
     palmOrientation: {

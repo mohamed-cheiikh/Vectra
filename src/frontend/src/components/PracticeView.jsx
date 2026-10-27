@@ -93,7 +93,8 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const targetVideoRef = useRef(null);
   const targetSignRef = useRef(initialSign);
 
-  const isWordTarget = selectedCategory === 'words' || PRACTICE_WORDS.includes(targetSign) || Boolean(WORD_VIDEOS[targetSign] || WORD_VIDEOS[targetSign?.replace('_', '-')]);
+  // Alphabet uniquement — pas de vocabulaire dans cette section
+  const isWordTarget = false;
   const targetVideoUrl = WORD_VIDEOS[targetSign] || WORD_VIDEOS[targetSign?.replace('_', '-')];
 
   const handleTargetVideoSpeed = (speed) => {
@@ -487,39 +488,17 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             } catch (lumErr) {}
           }
 
-          // Extrapolation adaptative des landmarks pour mouvements rapides (E4)
+          // Extrapolation DÉSACTIVÉE — causait des fantômes sans mains réelles
+          // Les landmarks ne sont utilisés QUE s'ils proviennent de la détection réelle
           let effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
             ? results.landmarks
             : null;
 
           if (effectiveLandmarks && effectiveLandmarks.length > 0) {
-            const dt = now - (stateRef.current.lastSeenLandmarksTime || now);
-            if (dt > 0 && dt < 200 && stateRef.current.lastSeenLandmarks) {
-              stateRef.current.landmarkVelocities = effectiveLandmarks[0].map((pt, idx) => {
-                const prev = stateRef.current.lastSeenLandmarks[0]?.[idx] || pt;
-                return {
-                  vx: (pt.x - prev.x) / dt,
-                  vy: (pt.y - prev.y) / dt
-                };
-              });
-            }
             stateRef.current.lastSeenLandmarks = effectiveLandmarks;
             stateRef.current.lastSeenLandmarksTime = now;
-          } else {
-            // Si la main a été perdue brièvement (<= 100ms), extrapolation avec les vitesses estimées
-            const lostDt = now - (stateRef.current.lastSeenLandmarksTime || 0);
-            if (lostDt <= 100 && stateRef.current.lastSeenLandmarks && stateRef.current.landmarkVelocities) {
-              const extrapolatedHand = stateRef.current.lastSeenLandmarks[0].map((pt, idx) => {
-                const vel = stateRef.current.landmarkVelocities[idx];
-                return {
-                  x: pt.x + (vel ? vel.vx * lostDt : 0),
-                  y: pt.y + (vel ? vel.vy * lostDt : 0),
-                  z: pt.z || 0
-                };
-              });
-              effectiveLandmarks = [extrapolatedHand];
-            }
           }
+          // PAS d'extrapolation : si MediaPipe ne détecte pas de main, effectiveLandmarks reste null
 
           if (effectiveLandmarks && effectiveLandmarks.length > 0) {
             stateRef.current.missedHandFrames = 0;
@@ -625,13 +604,13 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             if (evalResult.status === 'validated') {
               stateRef.current.consecutiveValidFrames = (stateRef.current.consecutiveValidFrames || 0) + 1;
               stateRef.current.consecutiveInvalidFrames = 0;
-              if (stateRef.current.consecutiveValidFrames < 3 && evalResult.score < 0.90) {
+              if (stateRef.current.consecutiveValidFrames < 2 && evalResult.score < 0.78) {
                 finalStatus = 'in_progress';
               }
             } else {
               stateRef.current.consecutiveInvalidFrames = (stateRef.current.consecutiveInvalidFrames || 0) + 1;
               stateRef.current.consecutiveValidFrames = 0;
-              if (evalStatusRef.current === 'validated' && stateRef.current.consecutiveInvalidFrames < 6) {
+              if (evalStatusRef.current === 'validated' && stateRef.current.consecutiveInvalidFrames < 8) {
                 finalStatus = 'validated';
               }
             }
@@ -709,10 +688,14 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
               );
             }
           } else {
-            // Aucune main visible sur cette frame (>150ms pour effacer)
+            // Aucune main visible — effacer IMMÉDIATEMENT (2 frames pour anti-flicker)
             stateRef.current.missedHandFrames = (stateRef.current.missedHandFrames || 0) + 1;
             
-            if (stateRef.current.missedHandFrames > 5) {
+            if (stateRef.current.missedHandFrames > 2) {
+              // Effacer les données de détection obsolètes
+              stateRef.current.lastSeenLandmarks = null;
+              stateRef.current.lastSeenLandmarksTime = 0;
+              stateRef.current.consecutiveValidFrames = 0;
               const currentTarget = targetSignRef.current;
               const isWord = PRACTICE_WORDS.includes(currentTarget);
               const emptyResult = isWord
@@ -825,27 +808,11 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
           >
             Alphabet (A-Z)
           </button>
-          <button
-            onClick={() => { setSelectedCategory('words'); handleSelectSign('HELLO'); }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '7px',
-              border: 'none',
-              background: selectedCategory === 'words' ? 'var(--primary)' : 'transparent',
-              color: selectedCategory === 'words' ? '#040810' : 'var(--text-muted)',
-              fontWeight: 700,
-              fontSize: '12px',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Vocabulaire (8 signes)
-          </button>
-        </div>
+         </div>
 
         {/* Rail de sélection fluide des lettres */}
         <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', maxWidth: '100%', padding: '4px 0', scrollbarWidth: 'none' }}>
-          {(selectedCategory === 'alphabet' ? STATIC_ALPHABET : PRACTICE_WORDS).map(s => {
+          {STATIC_ALPHABET.map(s => {
             const isTarget = s === targetSign;
             return (
               <button
@@ -895,9 +862,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                   Alignement par Doigt (Norme WCAG AA)
                 </h3>
                 <span style={{ fontSize: '11px', color: 'var(--text-ghost)' }}>
-                  {isWordTarget 
-                    ? `Signe de vocabulaire '${targetSign.replace('_', ' ')}' (Configuration de base '${currentHandshape}')`
-                    : `Comparaison en direct avec la pose '${currentHandshape}'`}
+                  {`Comparaison en direct avec la pose '${currentHandshape}'`}
                 </span>
               </div>
               <div style={{ 
@@ -923,35 +888,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
               }} />
             </div>
 
-            {/* Indicateur spécifique pour les signes bi-manuels (HELP, NAME) */}
-            {isWordTarget && twoHandsInfo && twoHandsInfo.required && (
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '8px 12px',
-                borderRadius: '10px',
-                background: twoHandsInfo.passed ? 'rgba(16, 229, 153, 0.12)' : 'rgba(255, 180, 0, 0.12)',
-                border: `1px solid ${twoHandsInfo.passed ? 'rgba(16, 229, 153, 0.4)' : 'rgba(255, 180, 0, 0.45)'}`,
-                transition: 'all 0.2s ease'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '15px' }}>👐</span>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#fff' }}>Geste à 2 Mains Requis</span>
-                </div>
-                <span style={{
-                  padding: '2px 8px',
-                  borderRadius: '5px',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  background: twoHandsInfo.passed ? 'rgba(16, 229, 153, 0.25)' : 'rgba(255, 180, 0, 0.25)',
-                  color: twoHandsInfo.passed ? '#10e599' : '#ffb400',
-                  border: `1px solid ${twoHandsInfo.passed ? '#10e599' : '#ffb400'}`
-                }}>
-                  {twoHandsInfo.passed ? '✓ Coordonnées' : (twoHandsInfo.activeCount >= 2 ? '⚠️ Trop écartées' : '✕ 2ème Main Requise')}
-                </span>
-              </div>
-            )}
+
 
             {/* Grille des 5 Doigts avec Diagnostic Précis & Actions Correctives */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1259,13 +1196,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                     <Activity size={14} color="var(--primary)" />
                     <span>{fps} FPS ({inferenceLatency}ms)</span>
                   </div>
-
-                  {isWordTarget && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'rgba(6, 8, 15, 0.75)', border: `1px solid ${isFaceTracked ? 'rgba(16, 229, 153, 0.4)' : 'rgba(255, 180, 0, 0.4)'}`, borderRadius: '9999px', backdropFilter: 'blur(10px)', color: '#fff', fontSize: '11px', fontWeight: 700 }}>
-                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: isFaceTracked ? '#10e599' : '#ffb400' }} />
-                      <span>{isFaceTracked ? 'Tête / Visage Suivis' : 'Visage Non Détecté'}</span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Badge Standardisé Dérivé Strictement d'evaluateSign */}
@@ -1291,19 +1221,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                   <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>
                     {systemFeedback.label}
                   </span>
-                  {twoHandsInfo && twoHandsInfo.required && (
-                    <span style={{ 
-                      padding: '2px 8px', 
-                      borderRadius: '6px', 
-                      fontSize: '12px', 
-                      fontWeight: 800,
-                      background: twoHandsInfo.passed ? 'rgba(16, 229, 153, 0.25)' : 'rgba(255, 180, 0, 0.25)',
-                      color: twoHandsInfo.passed ? '#10e599' : '#ffb400',
-                      border: `1px solid ${twoHandsInfo.passed ? '#10e599' : '#ffb400'}`
-                    }}>
-                      {twoHandsInfo.passed ? '👐 2 Mains OK' : '👐 2ème Main Requise'}
-                    </span>
-                  )}
                 </div>
               </div>
             )}
@@ -1438,30 +1355,24 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                 </span>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
                   <h2 style={{ fontSize: '2rem', fontWeight: 900, margin: '2px 0 0', color: '#fff', letterSpacing: '-0.02em' }}>
-                    {targetSign.replace('_', ' ')}
+                    {targetSign}
                   </h2>
                   <span style={{ 
                     fontSize: '12px', 
-                    color: isWordTarget ? '#10e599' : 'rgba(56, 189, 248, 0.95)', 
-                    background: isWordTarget ? 'rgba(16, 229, 153, 0.12)' : 'rgba(56, 189, 248, 0.12)', 
-                    border: `1px solid ${isWordTarget ? 'rgba(16, 229, 153, 0.35)' : 'rgba(56, 189, 248, 0.28)'}`, 
+                    color: 'rgba(56, 189, 248, 0.95)', 
+                    background: 'rgba(56, 189, 248, 0.12)', 
+                    border: '1px solid rgba(56, 189, 248, 0.28)', 
                     padding: '2px 8px', 
                     borderRadius: '6px', 
                     fontWeight: 700 
                   }}>
-                    {isWordTarget ? 'Vidéo Référence ASL' : 'Modèle 3D PBR Scan'}
+                    Modèle 3D PBR Scan
                   </span>
                 </div>
               </div>
 
-              {/* Contrôles d'angle 3D (Alphabet) ou Badge Vidéo (Mots) */}
-              {isWordTarget ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(6, 8, 15, 0.6)', padding: '5px 10px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <Video size={14} color="#10e599" />
-                  <span style={{ fontSize: '12px', color: '#10e599', fontWeight: 700 }}>Démonstration Vidéo</span>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', gap: '4px', background: 'rgba(6, 8, 15, 0.6)', padding: '3px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              {/* Contrôles d'angle 3D pour l'alphabet */}
+              <div style={{ display: 'flex', gap: '4px', background: 'rgba(6, 8, 15, 0.6)', padding: '3px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
                   {['front', 'side', 'top'].map((ang) => (
                     <button
                       key={ang}
@@ -1482,81 +1393,22 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                     </button>
                   ))}
                 </div>
-              )}
             </div>
 
-            {/* Viewport Média Cible : Vidéo Démo synchronisée OU Modèle 3D PBR Scan pour Alphabet */}
+            {/* Viewport 3D PBR Réaliste Interactif (OrbitControls 360°) */}
             <div style={{ 
               width: '100%', 
               height: '320px', 
               position: 'relative', 
               borderRadius: '16px', 
               overflow: 'hidden', 
-              background: isWordTarget 
-                ? '#020408' 
-                : 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.15) 0%, rgba(3, 7, 18, 0.95) 80%)',
-              border: isWordTarget 
-                ? '1px solid rgba(16, 229, 153, 0.35)' 
-                : '1px solid rgba(0, 240, 255, 0.25)',
+              background: 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.15) 0%, rgba(3, 7, 18, 0.95) 80%)',
+              border: '1px solid rgba(0, 240, 255, 0.25)',
               boxShadow: 'inset 0 0 35px rgba(0, 0, 0, 0.8)'
             }}>
               
-              {/* Si mot de vocabulaire : Lecteur Vidéo haute performance avec miroir synchronisé */}
-              {isWordTarget && targetVideoUrl && (
-                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-                  <video
-                    ref={targetVideoRef}
-                    key={targetVideoUrl}
-                    src={targetVideoUrl}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    style={{ 
-                      width: '100%', 
-                      height: '100%', 
-                      objectFit: 'cover',
-                      transform: isMirrored ? 'scaleX(-1)' : 'none',
-                      transition: 'transform 0.2s ease'
-                    }}
-                  />
-                  {/* Contrôles Vidéo flottants (0.5x, 0.75x, 1x) */}
-                  <div style={{ position: 'absolute', bottom: '10px', left: '12px', right: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(6, 8, 15, 0.88)', backdropFilter: 'blur(12px)', padding: '6px 14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.12)', zIndex: 3 }}>
-                    <button
-                      onClick={toggleTargetVideoPlay}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '12px' }}
-                      aria-label={isPlayingTargetVideo ? 'Mettre en pause' : 'Lancer la vidéo'}
-                    >
-                      {isPlayingTargetVideo ? <Pause size={14} color="var(--primary)" /> : <Play size={14} color="var(--primary)" />}
-                      <span>{isPlayingTargetVideo ? 'Pause' : 'Lecture'}</span>
-                    </button>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      {[0.5, 0.75, 1.0].map(spd => (
-                        <button
-                          key={spd}
-                          onClick={() => handleTargetVideoSpeed(spd)}
-                          style={{ 
-                            padding: '3px 8px', 
-                            borderRadius: '6px', 
-                            border: 'none', 
-                            background: targetVideoSpeed === spd ? 'var(--primary)' : 'rgba(255, 255, 255, 0.08)', 
-                            color: targetVideoSpeed === spd ? '#040810' : '#fff', 
-                            fontSize: '12px', 
-                            fontWeight: 700, 
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          {spd}x
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Si alphabet : Viewport 3D PBR Réaliste Interactif (OrbitControls 360°) */}
-              <div style={{ width: '100%', height: '100%', display: isWordTarget ? 'none' : 'block', position: 'relative' }}>
+              {/* Viewport 3D PBR Réaliste Interactif (OrbitControls 360°) */}
+              <div style={{ width: '100%', height: '100%', position: 'relative' }}>
                 <canvas 
                   ref={pbrCanvasRef} 
                   style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'grab' }}
@@ -1596,11 +1448,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                 <Eye size={14} />
                 <span>Ouvrir dans l'Encyclopédie 3D</span>
               </button>
-              {isWordTarget && (
-                <span style={{ fontSize: '11px', color: 'var(--text-ghost)' }}>
-                  Source : ASL University / Lifeprint
-                </span>
-              )}
             </div>
           </div>
 

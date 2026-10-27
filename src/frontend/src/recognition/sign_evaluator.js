@@ -29,33 +29,69 @@ export function extractFingerStates(handLandmarks) {
 
   const wrist = handLandmarks[0];
 
+  // Utilitaire : distance 3D (utilise z si disponible)
+  function dist3D(a, b) {
+    const dz = (a.z || 0) - (b.z || 0);
+    return Math.hypot(a.x - b.x, a.y - b.y, dz);
+  }
+
   function evalFingerContinuous(mcpIdx, pipIdx, dipIdx, tipIdx) {
     const mcp = handLandmarks[mcpIdx];
     const pip = handLandmarks[pipIdx];
+    const dip = handLandmarks[dipIdx];
     const tip = handLandmarks[tipIdx];
 
+    // Signal 1 : Angle 3D entre segments MCP→PIP et PIP→TIP
     const v1x = pip.x - mcp.x;
     const v1y = pip.y - mcp.y;
-    const l1 = Math.hypot(v1x, v1y);
+    const v1z = (pip.z || 0) - (mcp.z || 0);
+    const l1 = Math.hypot(v1x, v1y, v1z);
 
     const v2x = tip.x - pip.x;
     const v2y = tip.y - pip.y;
-    const l2 = Math.hypot(v2x, v2y);
+    const v2z = (tip.z || 0) - (pip.z || 0);
+    const l2 = Math.hypot(v2x, v2y, v2z);
 
-    const cosAngle = (l1 > 0 && l2 > 0) ? (v1x * v2x + v1y * v2y) / (l1 * l2) : 0;
-    const dTipWrist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
-    const dPipWrist = Math.hypot(pip.x - wrist.x, pip.y - wrist.y);
+    const cosAngle3D = (l1 > 0 && l2 > 0) ? (v1x * v2x + v1y * v2y + v1z * v2z) / (l1 * l2) : 0;
 
-    const ratio = dPipWrist > 0 ? (dTipWrist / dPipWrist) : 1.0;
+    // Signal 2 : Ratio distances 3D tip-wrist vs pip-wrist
+    const dTipWrist = dist3D(tip, wrist);
+    const dPipWrist = dist3D(pip, wrist);
+    const dMcpWrist = dist3D(mcp, wrist);
+    const ratio3D = dPipWrist > 0 ? (dTipWrist / dPipWrist) : 1.0;
 
-    // Normalisation continue entre 0 (replié) et 1 (tendu)
-    const angleNorm = Math.max(0.0, Math.min(1.0, (cosAngle + 0.3) / 1.3));
-    const distNorm = Math.max(0.0, Math.min(1.0, (ratio - 0.75) / 0.55));
-    const continuousExtension = Number((0.5 * angleNorm + 0.5 * distNorm).toFixed(3));
+    // Signal 3 : Ratio tip-mcp vs mcp-wrist (un doigt tendu a tip loin du mcp)
+    const dTipMcp = dist3D(tip, mcp);
+    const mcpToWristLen = dMcpWrist > 0.01 ? dMcpWrist : 0.12;
+    const extReach = dTipMcp / mcpToWristLen;
 
-    const isExtended = continuousExtension >= 0.52 ||
-                       (dTipWrist > dPipWrist * 1.06 && cosAngle > 0.35) ||
-                       (cosAngle > 0.70 && dTipWrist > dPipWrist * 0.95);
+    // Signal 4 : Angle DIP (doigt replié a un angle DIP important)
+    const v3x = dip.x - pip.x;
+    const v3y = dip.y - pip.y;
+    const v3z = (dip.z || 0) - (pip.z || 0);
+    const v4x = tip.x - dip.x;
+    const v4y = tip.y - dip.y;
+    const v4z = (tip.z || 0) - (dip.z || 0);
+    const l3 = Math.hypot(v3x, v3y, v3z);
+    const l4 = Math.hypot(v4x, v4y, v4z);
+    const cosDIP = (l3 > 0 && l4 > 0) ? (v3x * v4x + v3y * v4y + v3z * v4z) / (l3 * l4) : 0;
+
+    // Normalisation continue multi-signal
+    const angleNorm = Math.max(0.0, Math.min(1.0, (cosAngle3D + 0.5) / 1.5));
+    const ratioNorm = Math.max(0.0, Math.min(1.0, (ratio3D - 0.70) / 0.55));
+    const reachNorm = Math.max(0.0, Math.min(1.0, (extReach - 0.50) / 1.2));
+    const dipNorm = Math.max(0.0, Math.min(1.0, (cosDIP + 0.3) / 1.3));
+
+    // Fusion pondérée des 4 signaux
+    const continuousExtension = Number(
+      (0.30 * angleNorm + 0.30 * ratioNorm + 0.25 * reachNorm + 0.15 * dipNorm).toFixed(3)
+    );
+
+    // Décision binaire avec seuils relâchés et multi-critères
+    const isExtended = continuousExtension >= 0.42 ||
+                       (dTipWrist > dPipWrist * 1.02 && cosAngle3D > 0.15) ||
+                       (extReach > 1.0 && cosDIP > 0.3) ||
+                       (cosAngle3D > 0.50 && ratio3D > 0.90);
 
     return {
       state: isExtended ? 'extended' : 'folded',
@@ -70,20 +106,20 @@ export function extractFingerStates(handLandmarks) {
     const idxMcp = handLandmarks[5];
     const pinkyMcp = handLandmarks[17];
 
-    const dTipWrist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
-    const dIpWrist = Math.hypot(ip.x - wrist.x, ip.y - wrist.y);
-    const dTipIdxMcp = Math.hypot(tip.x - idxMcp.x, tip.y - idxMcp.y);
-    const dMcpIdxMcp = Math.hypot(mcp.x - idxMcp.x, mcp.y - idxMcp.y);
-    const dTipPinkyMcp = Math.hypot(tip.x - pinkyMcp.x, tip.y - pinkyMcp.y);
-    const handScale = Math.hypot(idxMcp.x - wrist.x, idxMcp.y - wrist.y) || 0.12;
+    const dTipWrist = dist3D(tip, wrist);
+    const dIpWrist = dist3D(ip, wrist);
+    const dTipIdxMcp = dist3D(tip, idxMcp);
+    const dMcpIdxMcp = dist3D(mcp, idxMcp);
+    const dTipPinkyMcp = dist3D(tip, pinkyMcp);
+    const handScale = dist3D(idxMcp, wrist) || 0.12;
 
-    const extMetric = Math.max(0.0, Math.min(1.0, (dTipIdxMcp - 0.25 * handScale) / (1.1 * handScale)));
+    const extMetric = Math.max(0.0, Math.min(1.0, (dTipIdxMcp - 0.15 * handScale) / (1.0 * handScale)));
 
-    if (dTipPinkyMcp < handScale * 0.95 || dTipPinkyMcp < 0.10) {
+    if (dTipPinkyMcp < handScale * 0.80 || dTipPinkyMcp < 0.06) {
       return { state: 'across_palm', continuous: 0.25 };
     }
 
-    const isExt = (dTipIdxMcp > dMcpIdxMcp * 1.12 && dTipWrist > dIpWrist * 1.04) || (dTipIdxMcp > handScale * 1.45);
+    const isExt = (dTipIdxMcp > dMcpIdxMcp * 1.03 && dTipWrist > dIpWrist * 1.0) || (dTipIdxMcp > handScale * 1.20);
     return {
       state: isExt ? 'extended' : 'folded',
       continuous: Number(extMetric.toFixed(3))
@@ -271,20 +307,20 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
       const wrist1 = h1[0];
       const bodyScale = body?.scale || 0.20;
       const interDist = Math.hypot(wrist0.x - wrist1.x, wrist0.y - wrist1.y) / bodyScale;
-      const maxInterDist = spec.twoHands?.maxInterHandDistanceBodyScale || 0.40;
+      const maxInterDist = spec.twoHands?.maxInterHandDistanceBodyScale || 0.50;
 
-      if (interDist <= maxInterDist) {
-        // Décroissance continue douce de 1.0 à 0.70
-        twoHandsVal = Math.max(0.70, 1.0 - 0.30 * (interDist / maxInterDist));
+      if (interDist <= maxInterDist * 1.15) {
+        // Décroissance continue douce de 1.0 à 0.60 avec marge 15%
+        twoHandsVal = Math.max(0.60, 1.0 - 0.40 * (interDist / maxInterDist));
         twoHandsHint = '2 mains coordonnées et synchronisées conformes.';
       } else {
         // Décroissance exponentielle au-delà du seuil
-        const excess = (interDist - maxInterDist) / maxInterDist;
-        twoHandsVal = Math.max(0.12, 0.70 * Math.exp(-2.0 * excess));
+        const excess = (interDist - maxInterDist * 1.15) / maxInterDist;
+        twoHandsVal = Math.max(0.15, 0.60 * Math.exp(-1.5 * excess));
         twoHandsHint = 'Mains trop éloignées : rapprochez vos deux mains l\'une de l\'autre.';
       }
     } else {
-      twoHandsVal = 0.20;
+      twoHandsVal = 0.25;
       twoHandsHint = '2ème main requise : placez vos deux mains dans le champ de la caméra.';
     }
   }
@@ -294,8 +330,8 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
     label: requiresTwoHands ? 'Coordination 2 mains' : 'Main active détectée',
     category: 'hands',
     value: twoHandsVal,
-    threshold: 0.65,
-    weight: 25,
+    threshold: 0.55,
+    weight: 20,
     hint: twoHandsHint,
     isMandatory: requiresTwoHands
   });
@@ -354,7 +390,7 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
 
       matchScore = Math.max(0.0, Math.min(1.0, matchScore));
       fingerScores[f] = matchScore;
-      fingerMatches[f] = matchScore >= 0.50;
+      fingerMatches[f] = matchScore >= 0.40;
 
       const w = fingerWeights[f] || 0.20;
       weightedHandshapeSum += matchScore * w;
@@ -372,9 +408,9 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
 
   let handshapeScore = totalFingerWeights > 0 ? (weightedHandshapeSum / totalFingerWeights) : 0.0;
 
-  // Si l'auriculaire pour WATER (W) est tendu au lieu d'être plié, forte pénalité
-  if (spec.id === 'WATER' && fingerScores.pinky < 0.40) {
-    handshapeScore = Math.min(handshapeScore, 0.45);
+  // Si l'auriculaire pour WATER (W) est tendu au lieu d'être plié, pénalité modérée
+  if (spec.id === 'WATER' && fingerScores.pinky < 0.35) {
+    handshapeScore = Math.min(handshapeScore, 0.55);
   }
 
   let handshapeHint = 'Configuration des doigts conforme.';
@@ -400,7 +436,7 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
     label: `Forme de main (${spec.handshape?.baseShape || targetKey})`,
     category: 'fingers',
     value: handshapeScore,
-    threshold: 0.75, // Seuil de tolérance réaliste : 0.75, jamais 1.0
+    threshold: 0.62, // Seuil abaissé pour tolérer la variabilité naturelle des doigts en 2D
     weight: 25,
     hint: handshapeHint,
     isMandatory: true
@@ -431,13 +467,13 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
       const dTipAnchor = Math.hypot(indexTip.x - anchorPos.x, indexTip.y - anchorPos.y) / body.scale;
       const minHandDist = Math.min(dWristAnchor, dTipAnchor);
 
-      if (minHandDist <= maxAllowedDist) {
-        // Entre 0.70 et 1.0 de façon continue
-        locationVal = Math.max(0.70, 1.0 - 0.30 * (minHandDist / maxAllowedDist));
+      if (minHandDist <= maxAllowedDist * 1.15) {
+        // Entre 0.65 et 1.0 de façon continue, avec marge de 15%
+        locationVal = Math.max(0.65, 1.0 - 0.35 * (minHandDist / maxAllowedDist));
       } else {
-        // Décroissance continue sous 0.70
-        const excess = (minHandDist - maxAllowedDist) / maxAllowedDist;
-        locationVal = Math.max(0.10, 0.70 * Math.exp(-1.8 * excess));
+        // Décroissance continue sous 0.65, plus douce
+        const excess = (minHandDist - maxAllowedDist * 1.15) / maxAllowedDist;
+        locationVal = Math.max(0.15, 0.65 * Math.exp(-1.2 * excess));
         if (targetAnchor === 'chin') {
           locationHint = dTipAnchor > maxAllowedDist && indexTip.y > anchorPos.y
             ? 'Montez la main à hauteur de votre menton.'
@@ -460,21 +496,22 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
       }
     }
   } else if (targetAnchor !== 'neutral_space') {
-    // Fallback géométrique continu si body context absent
+    // Fallback géométrique TOLÉRANT si body context absent
+    // Plages élargies pour compenser l'absence de tracking réel du visage
     const indexTip = primaryLandmarks[8];
     const wrist = primaryLandmarks[0];
 
     if (targetAnchor === 'forehead') {
-      locationVal = indexTip.y < 0.40 ? 0.88 : Math.max(0.15, 0.88 * Math.exp(-4.0 * (indexTip.y - 0.40)));
-      if (locationVal < 0.70) locationHint = 'Montez la main vers le front ou la tempe.';
+      locationVal = indexTip.y < 0.48 ? 0.88 : Math.max(0.25, 0.88 * Math.exp(-2.5 * (indexTip.y - 0.48)));
+      if (locationVal < 0.65) locationHint = 'Montez la main vers le front ou la tempe.';
     } else if (targetAnchor === 'chin') {
       const targetY = 0.44;
       const diffY = Math.abs(indexTip.y - targetY);
-      locationVal = diffY < 0.12 ? 0.90 : Math.max(0.15, 0.90 * Math.exp(-6.0 * (diffY - 0.12)));
-      if (locationVal < 0.70) locationHint = 'Placez le bout des doigts à hauteur du menton.';
+      locationVal = diffY < 0.18 ? 0.90 : Math.max(0.25, 0.90 * Math.exp(-3.5 * (diffY - 0.18)));
+      if (locationVal < 0.65) locationHint = 'Placez le bout des doigts à hauteur du menton.';
     } else if (targetAnchor === 'chest') {
-      locationVal = wrist.y >= 0.46 ? 0.88 : Math.max(0.15, 0.88 * Math.exp(-5.0 * (0.46 - wrist.y)));
-      if (locationVal < 0.70) locationHint = 'Descendez la main sur votre poitrine.';
+      locationVal = wrist.y >= 0.40 ? 0.88 : Math.max(0.25, 0.88 * Math.exp(-3.0 * (0.40 - wrist.y)));
+      if (locationVal < 0.65) locationHint = 'Descendez la main sur votre poitrine.';
     }
   }
 
@@ -483,7 +520,7 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
     label: `Emplacement (${targetAnchor})`,
     category: 'body',
     value: locationVal,
-    threshold: 0.70,
+    threshold: 0.60,
     weight: 20,
     hint: locationHint,
     isMandatory: targetAnchor !== 'neutral_space'
@@ -562,8 +599,8 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
     label: `Mouvement (${movementSpec.type})`,
     category: 'motion',
     value: movementVal,
-    threshold: 0.75,
-    weight: 20,
+    threshold: 0.60,
+    weight: 15,
     hint: movementHint,
     isMandatory: movementSpec.type !== 'none'
   });
@@ -598,15 +635,15 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   let finalContinuousScore = rawScore;
 
   if (!allMandatoryPassed) {
-    // Si un check obligatoire échoue, le score global est strictement plafonné (< 0.65)
-    // et modulé de façon strictement continue par chaque paramètre obligatoire
+    // Si un check obligatoire échoue, le score global est plafonné (< 0.70)
+    // Facteur de pénalité plus doux pour permettre la progression continue
     const mandatoryChecks = checks.filter(c => c.isMandatory);
     const mandatoryFactor = mandatoryChecks.reduce((prod, c) => {
       const ratio = Math.min(1.0, c.value / c.threshold);
-      return prod * (0.30 + 0.70 * ratio);
+      return prod * (0.45 + 0.55 * ratio);
     }, 1.0);
 
-    finalContinuousScore = Math.min(0.62, rawScore) * mandatoryFactor;
+    finalContinuousScore = Math.min(0.68, rawScore) * mandatoryFactor;
   }
 
   finalContinuousScore = Math.max(0.0, Math.min(1.0, Number(finalContinuousScore.toFixed(3))));
@@ -616,9 +653,9 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   const isModelConfirmed = (!sequencePred || !sequencePred.probabilities || spec.type !== 'word' || modelProb >= 0.50);
 
   let status = 'searching';
-  if (allMandatoryPassed && finalContinuousScore >= 0.78 && isModelConfirmed) {
+  if (allMandatoryPassed && finalContinuousScore >= 0.72 && isModelConfirmed) {
     status = 'validated';
-  } else if (finalContinuousScore >= 0.42) {
+  } else if (finalContinuousScore >= 0.35) {
     status = 'in_progress';
   } else {
     status = 'searching';
