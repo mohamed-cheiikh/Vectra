@@ -1,0 +1,29 @@
+gloss: SCHOOL
+type: word_isolated
+theme: places
+dominant_hand: two_hands_asymmetric
+handshape:
+  description: >
+    Main non-dominante ouverte (paume vers le haut), main dominante ouverte
+    qui claque deux fois sur la paume de la main non-dominante (comme un professeur
+    qui applaudit pour attirer l'attention de la classe).
+  fingers_state:
+    thumb: folded
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: neutral_space
+movement: double_tap
+orientation: palm_upward
+non_manual_reminder: Expression sérieuse ou attentive.
+common_mistakes:
+  - Claquer une seule fois au lieu de deux.
+  - Tenir les mains trop bas ou trop loin du corps.
+tutor_tips:
+  - La main non-dominante reste immobile, paume vers le haut, comme un pupitre.
+  - La main dominante claque deux fois dessus depuis le dessus.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

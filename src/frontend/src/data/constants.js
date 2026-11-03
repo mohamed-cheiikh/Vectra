@@ -53,7 +53,13 @@ export const WORD_VIDEOS = {
 
 export const PRACTICE_WORDS = [
   'HELLO', 'THANK_YOU', 'PLEASE', 'HELP',
-  'SORRY', 'NAME', 'WATER', 'YES'
+  'SORRY', 'NAME', 'WATER', 'YES',
+  'I_LOVE_YOU', 'HOME', 'FAMILY', 'MORE', 'FRIEND', 'SCHOOL'
+];
+
+export const VOCAB_9_CLASSES = [
+  ...PRACTICE_WORDS,
+  'OTHER'
 ];
 
 export const WORD_HANDSHAPES = {
@@ -65,7 +71,13 @@ export const WORD_HANDSHAPES = {
   'SORRY': 'A',
   'NAME': 'H',
   'WATER': 'W',
-  'YES': 'S'
+  'YES': 'S',
+  'I_LOVE_YOU': 'Y',
+  'HOME': 'O',
+  'FAMILY': 'F',
+  'MORE': 'O',
+  'FRIEND': 'X',
+  'SCHOOL': 'B'
 };
 
 export const PHONOLOGY_TRANSLATIONS = {
@@ -105,7 +117,9 @@ export const PHONOLOGY_TRANSLATIONS = {
   // Configurations de mains
   'one_hand': '1 main dominante',
   'two_hands_symmetric': '2 mains symétriques',
-  'two_hands_asymmetric': '2 mains (main dominante active + main d\'appui passive)'
+  'two_hands_asymmetric': '2 mains (main dominante active + main d\'appui passive)',
+  'touching': '2 mains se touchant / se rejoignant',
+  'symmetric': '2 mains en miroir'
 };
 
 // Symboles universels pour personnes daltoniennes (norme WCAG 2.2 AA non-basée sur la couleur)

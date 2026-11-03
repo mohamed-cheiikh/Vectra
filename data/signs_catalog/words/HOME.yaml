@@ -1,0 +1,28 @@
+gloss: HOME
+type: word_isolated
+theme: places
+dominant_hand: one_hand
+handshape:
+  description: >
+    Main en forme O pincée (tous les bouts des doigts rejoignent le pouce),
+    placée d'abord près du coin de la bouche puis déplacée vers la joue.
+  fingers_state:
+    thumb: folded
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: chin
+movement: double_tap
+orientation: palm_inward
+non_manual_reminder: Expression neutre à positive, tête légèrement inclinée.
+common_mistakes:
+  - Utiliser la main ouverte au lieu de la forme O pincée.
+  - Faire le mouvement trop loin du visage (emplacement trop bas).
+tutor_tips:
+  - Pincez tous les bouts des doigts contre le pouce pour former un O serré.
+  - Touchez d'abord le coin de la bouche, puis déplacez vers la joue.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

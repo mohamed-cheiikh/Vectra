@@ -398,5 +398,210 @@ export const SIGN_SPECIFICATIONS = {
       success: "Parfait ! Le poing S avec hochement vertical du poignet est validé pour YES."
     },
     sources: "ASL-LEX 2.0 (ID: 2603), Lifeprint ('YES Sign')"
-  }
+  },
+
+  // =========================================================================
+  // I_LOVE_YOU — 1 main, ILY (pouce + index + auriculaire étendus)
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'I_LOVE_YOU': {
+    id: 'I_LOVE_YOU',
+    label: 'I LOVE YOU (Je t\'aime)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'Y',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'extended',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_forward', toleranceDegrees: 50 },
+    movement: { type: 'none' },
+    tutorTips: {
+      handshape: "Tendez le pouce, l'index ET l'auriculaire. Les deux doigts du milieu restent fermement repliés.",
+      location: "Tenez la main devant vous, paume vers votre interlocuteur.",
+      success: "Parfait ! Signe I LOVE YOU (ILY) validé avec la bonne configuration des trois doigts."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('I LOVE YOU Sign')"
+  },
+
+  // =========================================================================
+  // HOME — 1 main, forme O pincée, mouvement bouche → joue
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'HOME': {
+    id: 'HOME',
+    label: 'HOME (Maison)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'O',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'chin', maxDistanceBodyScale: 0.50 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 55 },
+    movement: { type: 'double_tap', targetAnchor: 'chin', requiredTaps: 2, maxIntervalMs: 1600, contactThresholdBodyScale: 0.45 },
+    tutorTips: {
+      handshape: "Pincez tous les bouts des doigts contre le pouce — forme O serrée.",
+      location: "Approchez la main du coin de la bouche / menton.",
+      movement: "Tapotez deux fois près du menton/joue.",
+      success: "Excellent ! Signe HOME validé avec la forme O et le double tapotement au menton."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('HOME Sign')"
+  },
+
+  // =========================================================================
+  // FAMILY — 2 mains symétriques en F, mouvement circulaire vers l'extérieur
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'FAMILY': {
+    id: 'FAMILY',
+    label: 'FAMILY (Famille)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'symmetric',
+      maxInterHandDistanceBodyScale: 0.70
+    },
+    handshape: {
+      baseShape: 'F',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'folded',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 60 },
+    movement: { type: 'circular_motion', minCircularity: 0.45, minRadius: 0.10 },
+    tutorTips: {
+      handshape: "Forme F : pouce et index se touchent en cercle, les 3 autres doigts sont tendus.",
+      location: "Commencez les deux mains devant la poitrine, paumes se faisant face.",
+      movement: "Décrivez un grand cercle vers l'extérieur avec les deux mains simultanément.",
+      twoHands: "Les deux mains doivent bouger ensemble et symétriquement.",
+      success: "Bravo ! Signe FAMILY validé avec les deux mains en F et le mouvement circulaire."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('FAMILY Sign')"
+  },
+
+  // =========================================================================
+  // MORE — 2 mains symétriques en O plat, tapotements des bouts de doigts
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'MORE': {
+    id: 'MORE',
+    label: 'MORE (Plus / Encore)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'touching',
+      maxInterHandDistanceBodyScale: 0.30
+    },
+    handshape: {
+      baseShape: 'O',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 60 },
+    movement: { type: 'double_tap', requiredTaps: 2, maxIntervalMs: 1400, contactThresholdBodyScale: 0.25 },
+    tutorTips: {
+      handshape: "Pincez tous les bouts des doigts des deux mains (forme O plat).",
+      location: "Gardez les deux mains devant la poitrine à hauteur confortable.",
+      movement: "Tapotez les bouts des doigts des deux mains l'un contre l'autre deux fois.",
+      twoHands: "Les deux mains doivent se rejoindre au centre.",
+      success: "Parfait ! Signe MORE validé avec les deux formes O en tapotement."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('MORE Sign')"
+  },
+
+  // =========================================================================
+  // FRIEND — 2 mains, index en X (crochet), accrochage et échange
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'FRIEND': {
+    id: 'FRIEND',
+    label: 'FRIEND (Ami / Amie)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'touching',
+      maxInterHandDistanceBodyScale: 0.35
+    },
+    handshape: {
+      baseShape: 'X',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 65 },
+    movement: { type: 'double_tap', requiredTaps: 2, maxIntervalMs: 1800, contactThresholdBodyScale: 0.30 },
+    tutorTips: {
+      handshape: "Recourbez l'index de chaque main en crochet (forme X), les autres doigts repliés.",
+      location: "Tenez les deux mains devant vous à hauteur de poitrine.",
+      movement: "Accrochez les deux index et échangez leur position (retournez les mains).",
+      twoHands: "Les deux index se croisent et s'accrochent mutuellement.",
+      success: "Excellent ! Signe FRIEND validé avec les deux index en X s'accrochant mutuellement."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('FRIEND Sign')"
+  },
+
+  // =========================================================================
+  // SCHOOL — 2 mains asymétriques, main dominante claque sur paume support
+  // Source : ASL-LEX 2.0 / Lifeprint Dr. Bill Vicars
+  // =========================================================================
+  'SCHOOL': {
+    id: 'SCHOOL',
+    label: 'SCHOOL (École)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'stacked',
+      maxInterHandDistanceBodyScale: 0.35
+    },
+    handshape: {
+      baseShape: 'B',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_upward', toleranceDegrees: 60 },
+    movement: { type: 'double_tap', requiredTaps: 2, maxIntervalMs: 1400, contactThresholdBodyScale: 0.35 },
+    tutorTips: {
+      handshape: "Les deux mains ouvertes (forme B), paume de la main support vers le haut.",
+      location: "Maintenez les deux mains devant vous à hauteur de poitrine.",
+      movement: "Clappez la main dominante sur la paume immobile deux fois.",
+      twoHands: "La main non-dominante est le 'pupitre', la main dominante claque dessus.",
+      success: "Parfait ! Signe SCHOOL validé avec le double claquement sur la paume d'appui."
+    },
+    sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('SCHOOL Sign')"
+  },
 };

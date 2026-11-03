@@ -1,0 +1,29 @@
+gloss: MORE
+type: word_isolated
+theme: basic
+dominant_hand: two_hands_symmetric
+handshape:
+  description: >
+    Les deux mains en O plat (bouts des doigts et pouce se rejoignent en pinceau),
+    les deux mains tapotent leurs bouts de doigts l'une contre l'autre deux fois
+    devant la poitrine.
+  fingers_state:
+    thumb: folded
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: double_tap
+orientation: palm_inward
+non_manual_reminder: Haussement léger des sourcils (question ou insistance).
+common_mistakes:
+  - Taper les paumes ouvertes au lieu des bouts de doigts pincés.
+  - Faire le mouvement sur le côté plutôt que devant soi.
+tutor_tips:
+  - Pincez les bouts de tous les doigts contre le pouce (forme O plat).
+  - Tapotez les bouts des doigts des deux mains l'une contre l'autre deux fois.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

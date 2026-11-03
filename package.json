@@ -1,0 +1,31 @@
+{
+  "name": "mini-projet",
+  "version": "1.0.0",
+  "description": "> **Assistant Tuteur d'ASL en Réalité Mixte sur Smartphone & Web**  \r > *Suivi des Mains MediaPipe, Main Fantôme 3D Three.js, Évaluation Phonologique 5 Paramètres & Tuteur Pédagogique LLM / RAG.*",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "concurrently --names \"BACKEND,FRONTEND\" --prefix-colors \"cyan,green\" \"npm run backend\" \"npm run frontend\"",
+    "frontend": "cd src/frontend && npm run dev",
+    "backend": "python -m uvicorn src.backend.main:app --reload --port 8000 --app-dir .",
+    "install:all": "cd src/frontend && npm install",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohamed-cheiikh/Mini-Projet.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mohamed-cheiikh/Mini-Projet/issues"
+  },
+  "homepage": "https://github.com/mohamed-cheiikh/Mini-Projet#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

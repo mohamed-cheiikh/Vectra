@@ -1,0 +1,29 @@
+gloss: FRIEND
+type: word_isolated
+theme: people
+dominant_hand: two_hands_asymmetric
+handshape:
+  description: >
+    Les deux mains en X (index recourbé en crochet), l'index de la main dominante
+    s'accroche sur l'index de la main non-dominante, puis les deux mains s'inversent
+    (échange de position) pour symboliser la réciprocité de l'amitié.
+  fingers_state:
+    thumb: folded
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: double_tap
+orientation: palm_inward
+non_manual_reminder: Sourire sincère et naturel.
+common_mistakes:
+  - Utiliser les index tendus droits au lieu de les recourber en crochet.
+  - Oublier d'inverser/échanger les mains après le premier accrochage.
+tutor_tips:
+  - Recourbez l'index de chaque main en crochet (forme X).
+  - Accrochez les deux index ensemble puis retournez les mains en sens inverse.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

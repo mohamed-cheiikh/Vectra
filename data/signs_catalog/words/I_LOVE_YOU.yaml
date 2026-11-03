@@ -1,0 +1,28 @@
+gloss: I_LOVE_YOU
+type: word_isolated
+theme: emotions
+dominant_hand: one_hand
+handshape:
+  description: >
+    Combinaison ILY : pouce, index ET auriculaire étendus simultanément,
+    majeur et annulaire repliés vers la paume. Signe universel "I Love You".
+  fingers_state:
+    thumb: extended
+    index: extended
+    middle: folded
+    ring: folded
+    pinky: extended
+location: neutral_space
+movement: static
+orientation: palm_forward
+non_manual_reminder: Sourire chaleureux, expression bienveillante.
+common_mistakes:
+  - Confondre avec le signe Y (pouce + auriculaire seulement) en oubliant l'index tendu.
+  - Replier l'auriculaire ou le pouce par habitude.
+tutor_tips:
+  - Tendez le pouce, l'index et l'auriculaire en même temps — les deux doigts du milieu restent pliés.
+  - Gardez la paume orientée vers votre interlocuteur.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

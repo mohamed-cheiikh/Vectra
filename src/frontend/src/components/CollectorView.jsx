@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, PRACTICE_WORDS } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, VOCAB_9_CLASSES } from '../data/constants.js';
 import { normalizeLandmarks } from '../utils/normalize.js';
 import { 
   Database, 
@@ -22,11 +22,6 @@ import {
   Move
 } from 'lucide-react';
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-
-export const VOCAB_9_CLASSES = [
-  ...PRACTICE_WORDS,
-  'OTHER'
-];
 
 export default function CollectorView() {
   const [activeTab, setActiveTab] = useState('vocabulary'); // 'vocabulary' | 'alphabet'

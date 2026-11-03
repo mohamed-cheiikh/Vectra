@@ -1,0 +1,29 @@
+gloss: FAMILY
+type: word_isolated
+theme: people
+dominant_hand: two_hands_symmetric
+handshape:
+  description: >
+    Les deux mains en forme F (pouce et index se touchent en cercle, trois autres doigts tendus),
+    paumes se faisant face, puis les deux mains décrivent un cercle vers l'extérieur
+    jusqu'à ce que les auriculaires se retrouvent devant soi.
+  fingers_state:
+    thumb: folded
+    index: folded
+    middle: extended
+    ring: extended
+    pinky: extended
+location: neutral_space
+movement: circular_motion
+orientation: palm_inward
+non_manual_reminder: Expression neutre, regard direct.
+common_mistakes:
+  - Ne pas terminer le cercle (laisser les mains à mi-chemin).
+  - Utiliser la mauvaise forme de main (B au lieu de F).
+tutor_tips:
+  - Les deux mains partent paume vers l'intérieur, puis décrivent un grand cercle vers l'extérieur.
+  - La forme F se reconnaît par le cercle pouce-index, les 3 autres doigts tendus.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-03'

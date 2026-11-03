@@ -140,6 +140,12 @@ class ASLTutor:
             "YES": "S",
             "FINISH": "5",
             "NO": "H",
+            "I_LOVE_YOU": "ILY",
+            "HOME": "O",
+            "FAMILY": "F",
+            "MORE": "O",
+            "FRIEND": "X",
+            "SCHOOL": "B",
         }
         expected_handshape = WORD_HANDSHAPES.get(target, target)
 
