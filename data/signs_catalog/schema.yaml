@@ -23,7 +23,7 @@ properties:
     enum: ["alphabet_static", "alphabet_dynamic", "word_isolated"]
   theme:
     type: "string"
-    enum: ["alphabet", "politeness", "needs", "people", "questions"]
+    enum: ["alphabet", "politeness", "needs", "people", "questions", "places", "emotions", "basic", "actions", "time", "colors", "numbers"]
   dominant_hand:
     type: "string"
     enum: ["one_hand", "two_hands_symmetric", "two_hands_asymmetric"]
