@@ -1,0 +1,80 @@
+import { useState } from 'react';
+
+// URL du backend tutor (configurable via variable d'environnement Vite)
+const BACKEND_URL = import.meta.env?.VITE_BACKEND_URL ?? 'http://localhost:8000';
+
+/**
+ * useTutor
+ *
+ * Gère la communication avec le backend tuteur :
+ *  - État du message tuteur renvoyé par le backend
+ *  - État du statut moteur IA
+ *  - Fonction d'appel POST /feedback
+ *
+ * Note : dans la version actuelle, le message tuteur affiché dans l'UI
+ * provient directement de la logique locale (useRecognition). Ce hook
+ * est prévu pour les appels backend enrichis (explication LLM, Groq, etc.)
+ * et peut être câblé à volonté depuis PracticeView.
+ *
+ * @returns {{ tutorMessage: string, engineStatus: string, fetchTutorFeedback: function }}
+ */
+export function useTutor() {
+  const [tutorMessage, setTutorMessage] = useState('');
+  const [engineStatus, setEngineStatus] = useState('Moteur Prêt');
+
+  /**
+   * Appelle le backend /feedback pour obtenir un retour LLM enrichi.
+   *
+   * @param {string} targetSign            - signe cible (ex. 'A', 'HELLO')
+   * @param {string} detectedSign          - signe détecté localement
+   * @param {number} confidence            - score de confiance [0, 1]
+   * @param {object} fingerMatches         - { thumb, index, middle, ring, pinky }
+   * @param {number|null} movementSimilarity - similarité de mouvement [0, 1] ou null
+   * @returns {Promise<string|null>}        - message enrichi ou null en cas d'erreur
+   */
+  const fetchTutorFeedback = async (
+    targetSign,
+    detectedSign,
+    confidence,
+    fingerMatches,
+    movementSimilarity = null
+  ) => {
+    setEngineStatus('Consultation IA...');
+    try {
+      const response = await fetch(`${BACKEND_URL}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target_sign: targetSign,
+          detected_sign: detectedSign,
+          confidence,
+          finger_matches: fingerMatches,
+          movement_similarity: movementSimilarity,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Backend /feedback a retourné HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const message = data?.message || data?.feedback || '';
+      if (message) {
+        setTutorMessage(message);
+      }
+      setEngineStatus('Studio Opérationnel');
+      return message || null;
+    } catch (err) {
+      console.warn('[useTutor] Erreur appel backend feedback :', err);
+      setEngineStatus('Studio Opérationnel');
+      return null;
+    }
+  };
+
+  return {
+    tutorMessage,
+    engineStatus,
+    setEngineStatus,
+    fetchTutorFeedback,
+  };
+}

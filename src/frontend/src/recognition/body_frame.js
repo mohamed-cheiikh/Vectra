@@ -171,3 +171,47 @@ export function extractBodyFrame(video = null, hands = [], other = {}) {
     hands: hands || []
   }, width, height);
 }
+
+/**
+ * Lissage temporel des ancres corporelles par Moyenne Mobile Exponentielle (EMA)
+ * Évite le scintillement des ancres quand la détection visage est intermittente.
+ * alpha = 0.25 : réponse rapide aux vrais mouvements, filtre le bruit frame-à-frame
+ */
+export class BodyFrameSmoother {
+  constructor(alpha = 0.25) {
+    this._alpha = alpha;
+    this._prev = null;
+  }
+
+  /** Applique l'EMA sur le résultat brut de BodyFrame.extract() */
+  smooth(raw) {
+    if (!this._prev) {
+      this._prev = { ...raw };
+      return raw;
+    }
+    const a = this._alpha;
+    const lerp = (p, r) => (p !== null && r !== null) ? p * (1 - a) + r * a : (r ?? p);
+    const lerpPt = (p, r) => {
+      if (!r) return p;
+      if (!p) return r;
+      return { x: lerp(p.x, r.x), y: lerp(p.y, r.y), z: lerp((p.z||0), (r.z||0)) };
+    };
+
+    const smoothed = {
+      ...raw,
+      scale:    lerp(this._prev.scale,    raw.scale),
+      chin:     lerpPt(this._prev.chin,     raw.chin),
+      mouth:    lerpPt(this._prev.mouth,    raw.mouth),
+      forehead: lerpPt(this._prev.forehead, raw.forehead),
+      leftEye:  lerpPt(this._prev.leftEye,  raw.leftEye),
+      rightEye: lerpPt(this._prev.rightEye, raw.rightEye),
+      sternum:  lerpPt(this._prev.sternum,  raw.sternum),
+      chest:    lerpPt(this._prev.chest,    raw.chest),
+    };
+
+    this._prev = smoothed;
+    return smoothed;
+  }
+
+  reset() { this._prev = null; }
+}

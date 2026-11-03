@@ -120,7 +120,7 @@ export function evaluateAlphabetSign({
         if (pred.probabilities) {
           targetProb = pred.probabilities[letter] || 0.0;
         }
-        isMLPConfident = (predictedClass === letter && confidence >= 0.48);
+        isMLPConfident = (predictedClass === letter && confidence >= 0.55);
       }
     }
   }
@@ -185,7 +185,7 @@ export function evaluateAlphabetSign({
       label: `Modèle IA Alphabet (${letter})`,
       category: 'ai',
       value: Number(targetProb.toFixed(3)),
-      threshold: 0.48,
+      threshold: 0.55,
       passed: isMLPConfident,
       weight: 45,
       hint: isMLPConfident

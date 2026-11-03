@@ -176,7 +176,8 @@ export function estimatePalmOrientation(landmarks) {
 
   if (normZ > 0.35) return 'palm_inward';
   if (normZ < -0.35) return 'palm_forward';
-  if (Math.abs(normX) > 0.45) return 'palm_left';
+  if (normX < -0.45) return 'palm_left';
+  if (normX > 0.45) return 'palm_right';
   if (normY < -0.40) return 'palm_upward';
   return 'palm_forward';
 }
@@ -346,11 +347,11 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
 
   // Poids adaptés : le pouce a un poids très faible (0.05) pour éviter les faux négatifs
   const fingerWeights = {
-    index: 0.26,
-    middle: 0.26,
-    ring: 0.24,
-    pinky: 0.20,
-    thumb: 0.04
+    index: 0.24,
+    middle: 0.24,
+    ring: 0.20,
+    pinky: 0.17,
+    thumb: 0.15
   };
 
   let weightedHandshapeSum = 0;

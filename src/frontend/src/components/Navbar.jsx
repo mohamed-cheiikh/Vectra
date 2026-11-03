@@ -16,7 +16,7 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
       <div className="header-top">
         <div className="header-brand">
           <div className="brand-icon-wrapper" aria-hidden="true">
-            <Sparkles size={22} color="#00f0ff" />
+            <Sparkles size={20} color="var(--accent)" />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

@@ -94,7 +94,18 @@ class ASLTutor:
                     res.latency_ms = round(latency, 2)
                     return res
             except Exception as err:
-                print(f"[ASLTutor] Erreur Gemini API : {err}, basculement sur l'expert déterministe.")
+                print(f"[ASLTutor] Erreur Gemini API : {err}, essai Groq...")
+
+        # 3b. Fallback Groq si Gemini échoue
+        if self.groq_key and self.groq_key != "your_groq_api_key_here":
+            try:
+                res = self._call_groq(req, card)
+                if res:
+                    latency = (time.perf_counter() - t0) * 1000
+                    res.latency_ms = round(latency, 2)
+                    return res
+            except Exception as err:
+                print(f"[ASLTutor] Erreur Groq API : {err}, basculement sur l'expert déterministe.")
 
         # 4. Expert Pédagogique Déterministe RAG (Sans hallucination, < 0.5 ms)
         res = self._heuristic_expert(req, card)
@@ -112,8 +123,10 @@ class ASLTutor:
         target = req.target_sign.strip().upper()
         detected = req.detected_sign.strip().upper()
         matches = req.finger_matches
+        movement_sim = getattr(req, 'movement_similarity', 1.0) or 1.0
         tips = card.get("tutor_tips", ["Keep your hand relaxed and clear."])
         tip_text = tips[0] if tips else "Keep your hand clear."
+        common_mistakes = card.get("common_mistakes", [])
 
         WORD_HANDSHAPES = {
             "HELLO": "B",
@@ -160,13 +173,17 @@ class ASLTutor:
                 to_fix = f"Reposition your {bad_finger}"
             elif not is_class_matched:
                 s1 = f"You are close! The system currently detects '{detected}', but '{target}' uses the '{expected_handshape}' handshape."
-                s2 = "Notice the difference in your thumb or finger spread."
+                mistake_hint = common_mistakes[0] if common_mistakes else "Notice the difference in your thumb or finger spread."
+                s2 = mistake_hint
                 s3 = f"Tip: {tip_text}"
                 what_right = "Hand is active and visible"
                 to_fix = f"Form the '{expected_handshape}' handshape"
             else:
                 s1 = f"Good start on '{target}'! Hold your hand steady for a moment."
-                s2 = "Make sure your palm orientation faces the camera."
+                mistake_hint = common_mistakes[0] if common_mistakes else "Make sure your palm orientation faces the camera."
+                s2 = mistake_hint
+                if movement_sim < 0.40:
+                    s2 = "Focus on the movement: perform the gesture more clearly and completely."
                 s3 = f"Tip: {tip_text}"
                 what_right = "Hand shape in progress"
                 to_fix = "Hold pose steady"
@@ -221,17 +238,77 @@ Generate your 3-sentence feedback following RULES."""
                 data = resp.json()
                 text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
                 clamped = clamp_to_three_sentences(text)
+                sentences = split_into_sentences(clamped)
+                what_right = sentences[0] if len(sentences) > 0 else "Good attempt."
+                to_fix = sentences[1] if len(sentences) > 1 else "Refine your handshape."
+                tip_s = sentences[2] if len(sentences) > 2 else "Practice slowly and deliberately."
                 is_success = (req.target_sign == req.detected_sign and req.confidence >= 0.70)
                 return FeedbackResponse(
                     tutor_feedback=clamped,
-                    what_is_right="Good attempt",
-                    one_thing_to_fix="Refine handshape",
-                    tip="Follow verified sign card",
+                    what_is_right=what_right,
+                    one_thing_to_fix=to_fix,
+                    tip=tip_s,
                     is_success=is_success,
                     target_sign=req.target_sign,
                     detected_sign=req.detected_sign,
                     sign_card=card,
                     engine="gemini-llm",
+                    latency_ms=0.0
+                )
+        return None
+
+    def _call_groq(self, req: FeedbackRequest, card: Dict[str, Any]) -> Optional[FeedbackResponse]:
+        """Fallback Groq (Llama 3) si Gemini indisponible."""
+        import httpx
+        url = "https://api.groq.com/openai/v1/chat/completions"
+
+        user_prompt = f"""ATTEMPT:
+target_sign: {req.target_sign}
+detected_sign: {req.detected_sign}
+confidence: {req.confidence:.2f}
+finger_match: {req.finger_matches}
+movement_similarity: {getattr(req, 'movement_similarity', 1.0)}
+
+CONTEXT (verified sign card):
+gloss: {card.get('gloss')}
+description: {card.get('handshape', {}).get('description')}
+common_mistakes: {card.get('common_mistakes')}
+tutor_tips: {card.get('tutor_tips')}
+
+Generate your 3-sentence feedback following RULES."""
+
+        payload = {
+            "model": "llama3-8b-8192",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt}
+            ],
+            "temperature": 0.2,
+            "max_tokens": 120
+        }
+
+        headers = {"Authorization": f"Bearer {self.groq_key}", "Content-Type": "application/json"}
+        with httpx.Client(timeout=5.0) as client:
+            resp = client.post(url, json=payload, headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                text = data["choices"][0]["message"]["content"].strip()
+                clamped = clamp_to_three_sentences(text)
+                sentences = split_into_sentences(clamped)
+                what_right = sentences[0] if len(sentences) > 0 else "Good attempt."
+                to_fix = sentences[1] if len(sentences) > 1 else "Refine your handshape."
+                tip_s = sentences[2] if len(sentences) > 2 else "Practice slowly."
+                is_success = (req.target_sign == req.detected_sign and req.confidence >= 0.70)
+                return FeedbackResponse(
+                    tutor_feedback=clamped,
+                    what_is_right=what_right,
+                    one_thing_to_fix=to_fix,
+                    tip=tip_s,
+                    is_success=is_success,
+                    target_sign=req.target_sign,
+                    detected_sign=req.detected_sign,
+                    sign_card=card,
+                    engine="groq-llm",
                     latency_ms=0.0
                 )
         return None
