@@ -20,6 +20,9 @@ import { TemporalTracker } from '../recognition/temporal_tracker.js';
 import { useCamera } from '../hooks/useCamera.js';
 import { useRecognition } from '../hooks/useRecognition.js';
 import { useTutor } from '../hooks/useTutor.js';
+import { Progress } from '../engine/progress.js';
+import { Gamification } from '../engine/gamification.js';
+import XPToast from './XPToast.jsx';
 
 export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onSignChange }) {
   // ─── UI locale ─────────────────────────────────────────────────────────────
@@ -70,6 +73,8 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     consecutiveValidFrames: 0,
     consecutiveInvalidFrames: 0
   });
+
+  const [xpEvent, setXPEvent] = useState(null);
 
   // Alphabet uniquement — pas de vocabulaire dans cette section
   const isWordTarget = false;
@@ -128,6 +133,22 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     setEngineStatus,
     setSystemFeedback,
   });
+
+  // ─── Progression & XP ────────────────────────────────────────────────────
+  useEffect(() => {
+    if (evalStatus === 'validated') {
+      const evalResult = {
+        status: 'validated',
+        score: matchPercent / 100,
+        checks: evaluationChecks,
+      };
+      Progress.update(targetSign, evalResult);
+      Gamification.addXP(10, 'practice');
+      setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
+      const t = setTimeout(() => setXPEvent(null), 2200);
+      return () => clearTimeout(t);
+    }
+  }, [evalStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Synchronisation signe cible ─────────────────────────────────────────
   useEffect(() => {
@@ -938,6 +959,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
 
       </div>
 
+      <XPToast xpEvent={xpEvent} />
     </div>
   );
 }
