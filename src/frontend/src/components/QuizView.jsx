@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, DESCRIPTIONS } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS } from '../data/constants.js';
+import { SRS } from '../engine/srs.js';
+import { Progress } from '../engine/progress.js';
+import { Gamification } from '../engine/gamification.js';
 import { 
   Award, 
   HelpCircle, 
@@ -74,23 +77,25 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
   const [isFinished, setIsFinished] = useState(false);
   const [masteredSigns, setMasteredSigns] = useState([]);
   const [reviewSigns, setReviewSigns] = useState([]);
+  const [dueCount, setDueCount] = useState(0);
 
   const canvasRef = useRef(null);
 
-  // Initialiser une nouvelle session de 5 questions
+  // Initialiser une nouvelle session de 5 questions — SRS-driven
   const startNewQuiz = () => {
     const pool = [...STATIC_ALPHABET];
-    const shuffled = [...pool].sort(() => 0.5 - Math.random());
-    const targets = shuffled.slice(0, 5);
+    const dueList = SRS.getToReview().filter(id => STATIC_ALPHABET.includes(id));
+    setDueCount(dueList.length);
+
+    // Prioritize due signs, fill with random if needed
+    const prioritized = [...dueList];
+    const remaining = pool.filter(id => !dueList.includes(id)).sort(() => 0.5 - Math.random());
+    const targets = [...prioritized, ...remaining].slice(0, 5);
 
     const generated = targets.map(targetId => {
       const distractors = pool.filter(l => l !== targetId).sort(() => 0.5 - Math.random()).slice(0, 3);
       const options = [targetId, ...distractors].sort(() => 0.5 - Math.random());
-      return {
-        targetId,
-        options,
-        correctId: targetId
-      };
+      return { targetId, options, correctId: targetId };
     });
 
     setQuestions(generated);
@@ -120,7 +125,15 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     setSelectedOption(opt);
 
     const isCorrect = opt === currentQ.correctId;
+    const srsScore = isCorrect ? 1.0 : 0.2;
+    SRS.recordResult(currentQ.targetId, srsScore);
+    Progress.update(currentQ.targetId, {
+      status: isCorrect ? 'validated' : 'searching',
+      score: srsScore,
+      checks: [],
+    });
     if (isCorrect) {
+      Gamification.addXP(5, 'practice');
       setScore(prev => prev + 1);
       setMasteredSigns(prev => [...prev, currentQ.targetId]);
     } else {
@@ -149,8 +162,13 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
             <Award size={14} />
             <span>Évaluation Interactive & Répétition Espacée</span>
           </div>
-          <h2 style={{ fontSize: 'clamp(1.4rem, 2.5vw, 2rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
+          <h2 style={{ fontSize: 'clamp(1.4rem, 2.5vw, 2rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             Quiz Dactylologie ASL
+            {dueCount > 0 && (
+              <span style={{ padding: '2px 10px', borderRadius: '20px', background: 'rgba(0,240,255,0.15)', color: 'var(--accent, #00f0ff)', fontSize: '13px', fontWeight: 600 }}>
+                {dueCount} à réviser (SRS)
+              </span>
+            )}
           </h2>
         </div>
 
