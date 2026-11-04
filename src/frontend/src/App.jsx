@@ -5,6 +5,9 @@ import StudyView from './components/StudyView.jsx';
 import QuizView from './components/QuizView.jsx';
 import CollectorView from './components/CollectorView.jsx';
 import ComponentCanvas from './components/ComponentCanvas.jsx';
+import ListenView from './components/ListenView.jsx';
+import MinimalPairsView from './components/MinimalPairsView.jsx';
+import ProgressView from './components/ProgressView.jsx';
 import { ShieldCheck, Cpu, Sparkles, Terminal } from 'lucide-react';
 
 export default function App() {
@@ -57,6 +60,18 @@ export default function App() {
             canonicalPoses={canonicalPoses}
             onSelectPracticeSign={handleSelectPracticeSign}
           />
+        )}
+
+        {currentMode === 'listen' && (
+          <ListenView onSelectPracticeSign={handleSelectPracticeSign} />
+        )}
+
+        {currentMode === 'pairs' && (
+          <MinimalPairsView onSelectPracticeSign={handleSelectPracticeSign} />
+        )}
+
+        {currentMode === 'progress' && (
+          <ProgressView onSelectPracticeSign={handleSelectPracticeSign} />
         )}
 
         {currentMode === 'collector' && (
