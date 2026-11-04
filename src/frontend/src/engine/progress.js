@@ -1,0 +1,94 @@
+/**
+ * Progress — Suivi par signe + par paramètre phonologique
+ * Debounce 500ms sur status=validated pour éviter le flood localStorage
+ */
+
+import { SRS } from './srs.js';
+import { Gamification } from './gamification.js';
+
+const PARAM_NAMES = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
+
+function defaultSignStats() {
+  return {
+    attempts: 0,
+    successes: 0,
+    avgScore: 0,
+    paramScores: { handshape: 0, location: 0, orientation: 0, movement: 0, two_hands: 0 },
+  };
+}
+
+export const Progress = {
+  _lastUpdateTime: 0,
+
+  update(signId, evalResult) {
+    if (evalResult.status !== 'validated') return;
+    const now = Date.now();
+    if (now - this._lastUpdateTime < 500) return;
+    this._lastUpdateTime = now;
+
+    const store = SRS.getStore();
+    if (!store.signs) store.signs = {};
+    if (!store.signStats) store.signStats = {};
+    if (!store.signStats[signId]) store.signStats[signId] = defaultSignStats();
+
+    const stats = store.signStats[signId];
+    stats.attempts += 1;
+    stats.successes += 1;
+
+    // Rolling average score
+    const prevAvg = stats.avgScore || 0;
+    stats.avgScore = prevAvg + (evalResult.score - prevAvg) / stats.successes;
+
+    // Per-parameter scores from checks array
+    if (evalResult.checks && evalResult.checks.length > 0) {
+      for (const check of evalResult.checks) {
+        const param = check.param;
+        if (PARAM_NAMES.includes(param)) {
+          const prev = stats.paramScores[param] || 0;
+          const val = typeof check.value === 'number' ? check.value : (check.passed ? 1.0 : 0.0);
+          stats.paramScores[param] = prev + (val - prev) / stats.successes;
+        }
+      }
+    }
+
+    SRS.recordResult(signId, evalResult.score);
+    const { newBadges } = Gamification.addXP(10, 'practice');
+    Gamification.updateStreak();
+    Gamification.recordValidationTime();
+    Gamification.checkBadges(store.signStats);
+
+    return newBadges;
+  },
+
+  updateReceptive(signId, correct) {
+    const score = correct ? 1.0 : 0.2;
+    SRS.recordResult(signId, score);
+    Gamification.addXP(5, 'receptive');
+    Gamification.updateStreak();
+  },
+
+  updateMinimalPair(signId, score) {
+    SRS.recordResult(signId, score);
+    if (score >= 0.8) {
+      Gamification.addXP(20, 'minimalPairs');
+    }
+    Gamification.updateStreak();
+  },
+
+  getAll() {
+    const store = SRS.getStore();
+    return store.signStats || {};
+  },
+
+  getSignStats(signId) {
+    const store = SRS.getStore();
+    return (store.signStats || {})[signId] || defaultSignStats();
+  },
+
+  reset() {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('signcoach_progress_v1');
+    }
+    SRS._store = null;
+  },
+};
