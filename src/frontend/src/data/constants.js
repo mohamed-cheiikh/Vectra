@@ -36,7 +36,13 @@ export const DESCRIPTIONS = {
   'W': "Index, majeur et annulaire tendus et écartés vers le haut (3 doigts).",
   'X': "Index recourbé en forme de crochet, les autres doigts fermés.",
   'Y': "Pouce et auriculaire étendus vers l'extérieur (signe shaka / téléphone).",
-  'Z': "L'index pointé trace le tracé en zigzag de la lettre Z dans l'air."
+  'Z': "L'index pointé trace le tracé en zigzag de la lettre Z dans l'air.",
+  'MORE': "Les deux mains en O plat se rejoignent deux fois par tapotement devant la poitrine.",
+  'I_LOVE_YOU': "Pouce, index et auriculaire tendus simultanément (signe ILY classique).",
+  'HOME': "Main en O pincé tapote d'abord le coin de la bouche puis la joue.",
+  'FAMILY': "Deux mains en F décrivent un cercle vers l'extérieur.",
+  'SCHOOL': "La main dominante plate frappe deux fois la paume de la main non-dominante.",
+  'FRIEND': "Les deux index en crochet (X) s'accrochent et échangent leur position."
 };
 
 export const WORD_VIDEOS = {
@@ -113,6 +119,14 @@ export const PHONOLOGY_TRANSLATIONS = {
   'tapping_fingers_cross': 'Deux tapotements croisés des doigts en croix (nom)',
   'snapping_closure_twice': 'Double claquement des doigts sur le pouce (non)',
   'outward_flick': 'Mouvement sec d\'ouverture vers l\'extérieur (fini)',
+  'double_tap': 'Deux tapotements répétés',
+  'circular_motion': 'Mouvement circulaire',
+  'touch_together': 'Deux mains se rejoignent en tapotement (plus)',
+  'circular_outward': 'Rotation circulaire vers l\'extérieur (famille)',
+  'double_clap': 'Double frappe mains (école)',
+  'hook_cross': 'Croisement des index en crochet (ami)',
+  'cheek': 'Joue / Côté du visage',
+  'palm_upward': 'Paume tournée vers le haut (plateau d\'appui)',
 
   // Configurations de mains
   'one_hand': '1 main dominante',
