@@ -1,0 +1,242 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, TrendingUp, RotateCcw } from 'lucide-react';
+import { Progress } from '../engine/progress.js';
+import { Gamification } from '../engine/gamification.js';
+import { SRS } from '../engine/srs.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS } from '../data/constants.js';
+
+const ALL_SIGNS = [...STATIC_ALPHABET, ...PRACTICE_WORDS];
+
+const ICON_MAP = { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen };
+
+function scoreColor(score) {
+  if (score <= 0) return 'rgba(255,255,255,0.05)';
+  if (score < 0.5) return 'rgba(255,77,109,0.25)';
+  if (score < 0.8) return 'rgba(255,180,0,0.25)';
+  return 'rgba(16,229,153,0.25)';
+}
+
+function scoreBorder(score) {
+  if (score <= 0) return '1px solid rgba(255,255,255,0.08)';
+  if (score < 0.5) return '1px solid rgba(255,77,109,0.4)';
+  if (score < 0.8) return '1px solid rgba(255,180,0,0.4)';
+  return '1px solid rgba(16,229,153,0.4)';
+}
+
+// 5-axis SVG radar chart
+function RadarChart({ data }) {
+  const labels = ['Forme', 'Position', 'Orientation', 'Mouvement', 'Bi-manuel'];
+  const keys = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
+  const cx = 100, cy = 100, r = 72;
+  // Angles: top→clockwise, starting at 270°
+  const angles = keys.map((_, i) => ((270 + i * 72) * Math.PI) / 180);
+
+  function pt(angle, radius) {
+    return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+  }
+
+  const gridLevels = [0.25, 0.5, 0.75, 1.0];
+  const dataPoints = keys.map((k, i) => pt(angles[i], (data[k] || 0) * r));
+  const dataPath = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
+
+  return (
+    <svg viewBox="0 0 200 200" width="200" height="200" aria-label="Radar phonologique">
+      {/* Grid */}
+      {gridLevels.map(level => {
+        const pts = angles.map(a => pt(a, r * level));
+        const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
+        return <path key={level} d={path} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />;
+      })}
+      {/* Axes */}
+      {angles.map((a, i) => {
+        const [x, y] = pt(a, r);
+        return <line key={i} x1={cx} y1={cy} x2={x.toFixed(1)} y2={y.toFixed(1)} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
+      })}
+      {/* Data polygon */}
+      <path d={dataPath} fill="rgba(0,240,255,0.18)" stroke="#00f0ff" strokeWidth="2" />
+      {/* Data points */}
+      {dataPoints.map(([x, y], i) => (
+        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="3" fill="#00f0ff" />
+      ))}
+      {/* Labels */}
+      {angles.map((a, i) => {
+        const [x, y] = pt(a, r + 16);
+        return (
+          <text key={i} x={x.toFixed(1)} y={y.toFixed(1)} textAnchor="middle" dominantBaseline="middle"
+            fontSize="9" fill="rgba(255,255,255,0.65)">{labels[i]}</text>
+        );
+      })}
+    </svg>
+  );
+}
+
+export default function ProgressView({ onSelectPracticeSign }) {
+  const [gameState, setGameState] = useState({ xp: 0, level: 1, streak: 0, badges: [] });
+  const [dueList, setDueList] = useState([]);
+  const [allStats, setAllStats] = useState({});
+  const [badgeDefs, setBadgeDefs] = useState([]);
+  const [radarData, setRadarData] = useState({});
+
+  const refresh = useCallback(() => {
+    setGameState(Gamification.getState());
+    setDueList(SRS.getToReview());
+    const stats = Progress.getAll();
+    setAllStats(stats);
+    setBadgeDefs(Gamification.getBadgeDefs());
+
+    // Compute average radar across all practiced signs
+    const params = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
+    const totals = Object.fromEntries(params.map(p => [p, 0]));
+    let count = 0;
+    for (const s of Object.values(stats)) {
+      if (s.successes > 0 && s.paramScores) {
+        for (const p of params) totals[p] += (s.paramScores[p] || 0);
+        count++;
+      }
+    }
+    if (count > 0) {
+      setRadarData(Object.fromEntries(params.map(p => [p, totals[p] / count])));
+    } else {
+      setRadarData(Object.fromEntries(params.map(p => [p, 0])));
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const xpInLevel = gameState.xp % 100;
+  const earnedBadges = new Set(gameState.badges);
+
+  return (
+    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px 60px' }}>
+
+      {/* ── Header Stats ── */}
+      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '32px' }}>
+        {/* XP & Level */}
+        <div className="glass-card" style={{ flex: '1 1 220px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <TrendingUp size={18} color="var(--accent, #00f0ff)" />
+            <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Niveau {gameState.level}</span>
+          </div>
+          <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--accent, #00f0ff)' }}>{gameState.xp} XP</div>
+          <div style={{ marginTop: '8px', height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)' }}>
+            <div style={{ height: '100%', borderRadius: '3px', background: 'var(--accent, #00f0ff)', width: `${xpInLevel}%`, transition: 'width 0.5s ease' }} />
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{xpInLevel}/100 XP pour niveau {gameState.level + 1}</div>
+        </div>
+
+        {/* Streak */}
+        <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
+          <Flame size={28} color={gameState.streak > 0 ? '#ff7849' : 'rgba(255,255,255,0.2)'} />
+          <div style={{ fontSize: '32px', fontWeight: 700, color: gameState.streak > 0 ? '#ff7849' : 'var(--text-muted)' }}>{gameState.streak}</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>jour{gameState.streak !== 1 ? 's' : ''} consécutif{gameState.streak !== 1 ? 's' : ''}</div>
+        </div>
+
+        {/* Badges count */}
+        <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
+          <Award size={28} color="#fbbf24" />
+          <div style={{ fontSize: '32px', fontWeight: 700, color: '#fbbf24' }}>{earnedBadges.size}</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>badge{earnedBadges.size !== 1 ? 's' : ''} débloqué{earnedBadges.size !== 1 ? 's' : ''}</div>
+        </div>
+      </div>
+
+      {/* ── SRS Queue ── */}
+      <section style={{ marginBottom: '32px' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>
+          À réviser aujourd'hui
+          {dueList.length > 0 && <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '20px', background: 'rgba(0,240,255,0.15)', color: 'var(--accent)', fontSize: '12px' }}>{dueList.length}</span>}
+        </h2>
+        {dueList.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px', fontStyle: 'italic' }}>Aucune révision pour aujourd'hui — revenez demain ! 🎉</p>
+        ) : (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {dueList.map(id => (
+              <button key={id} onClick={() => onSelectPracticeSign?.(id)}
+                style={{ padding: '6px 14px', borderRadius: '20px', border: '1px solid rgba(0,240,255,0.4)', background: 'rgba(0,240,255,0.08)', color: 'var(--accent)', cursor: 'pointer', fontSize: '14px', fontWeight: 600, transition: 'background 0.2s' }}
+                onMouseEnter={e => e.target.style.background = 'rgba(0,240,255,0.18)'}
+                onMouseLeave={e => e.target.style.background = 'rgba(0,240,255,0.08)'}
+              >
+                {id.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── Mastery Grid + Radar ── */}
+      <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '32px', alignItems: 'flex-start' }}>
+
+        {/* Mastery grid */}
+        <section style={{ flex: '1 1 480px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>Maîtrise des signes</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(56px, 1fr))', gap: '6px' }}>
+            {ALL_SIGNS.map(id => {
+              const s = allStats[id];
+              const avg = s?.avgScore || 0;
+              return (
+                <button key={id} title={`${id.replace('_',' ')} — ${avg > 0 ? Math.round(avg*100)+'%' : 'Non pratiqué'}`}
+                  onClick={() => onSelectPracticeSign?.(id)}
+                  style={{ padding: '6px 4px', borderRadius: '8px', border: scoreBorder(avg), background: scoreColor(avg), color: 'var(--text)', cursor: 'pointer', fontSize: '11px', fontWeight: 600, textAlign: 'center', transition: 'transform 0.15s', lineHeight: 1.3 }}
+                  onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'}
+                  onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                >
+                  {id.length > 5 ? id.slice(0, 5) : id}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: '12px', marginTop: '10px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', display: 'inline-block' }} /> Non pratiqué</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(255,77,109,0.25)', border: '1px solid rgba(255,77,109,0.4)', display: 'inline-block' }} /> &lt; 50%</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(255,180,0,0.25)', border: '1px solid rgba(255,180,0,0.4)', display: 'inline-block' }} /> 50–80%</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(16,229,153,0.25)', border: '1px solid rgba(16,229,153,0.4)', display: 'inline-block' }} /> ≥ 80%</span>
+          </div>
+        </section>
+
+        {/* Phonological Radar */}
+        <section style={{ flex: '0 0 220px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>Phonologie</h2>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <RadarChart data={radarData} />
+          </div>
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4px' }}>
+            Paramètres moyens sur {Object.values(allStats).filter(s => s.successes > 0).length} signe(s) pratiqué(s)
+          </p>
+        </section>
+      </div>
+
+      {/* ── Badges ── */}
+      <section style={{ marginBottom: '32px' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>Badges</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px' }}>
+          {badgeDefs.map(def => {
+            const unlocked = earnedBadges.has(def.id);
+            const Icon = ICON_MAP[def.icon] || Award;
+            return (
+              <div key={def.id} style={{
+                padding: '14px 10px', borderRadius: '12px', textAlign: 'center',
+                background: unlocked ? 'rgba(251,191,36,0.1)' : 'rgba(255,255,255,0.03)',
+                border: unlocked ? '1px solid rgba(251,191,36,0.4)' : '1px solid rgba(255,255,255,0.07)',
+                opacity: unlocked ? 1 : 0.45,
+                transition: 'all 0.2s',
+              }}>
+                <Icon size={22} color={unlocked ? '#fbbf24' : 'rgba(255,255,255,0.3)'} style={{ marginBottom: '6px' }} />
+                <div style={{ fontSize: '11px', fontWeight: 600, color: unlocked ? '#fbbf24' : 'var(--text-muted)', lineHeight: 1.3 }}>{def.label}</div>
+                {!unlocked && <div style={{ fontSize: '9px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', marginTop: '3px' }}>Verrouillé</div>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Reset button */}
+      <div style={{ textAlign: 'center' }}>
+        <button
+          onClick={() => { if (window.confirm('Réinitialiser toute la progression ? (irréversible)')) { Progress.reset(); refresh(); } }}
+          style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid rgba(255,77,109,0.3)', background: 'transparent', color: 'rgba(255,77,109,0.7)', cursor: 'pointer', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          <RotateCcw size={12} /> Réinitialiser la progression
+        </button>
+      </div>
+    </div>
+  );
+}
