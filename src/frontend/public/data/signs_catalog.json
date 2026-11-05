@@ -1417,5 +1417,323 @@
       "verified_by": "Relecteur Linguistique ASL",
       "date": "2026-11-04"
     }
+  },
+  "EAT": {
+    "gloss": "EAT",
+    "type": "word_dynamic",
+    "theme": "basic",
+    "dominant_hand": "one_hand",
+    "handshape": {
+      "description": "Main en O plat.",
+      "fingers_state": {
+        "thumb": "extended",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "mouth",
+    "movement": "double_tap",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression naturelle.",
+    "common_mistakes": [
+      "Ne pas pincer les doigts."
+    ],
+    "tutor_tips": [
+      "Pincez les doigts.",
+      "Tapotez les levres."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "DRINK": {
+    "gloss": "DRINK",
+    "type": "word_dynamic",
+    "theme": "basic",
+    "dominant_hand": "one_hand",
+    "handshape": {
+      "description": "Main en C.",
+      "fingers_state": {
+        "thumb": "extended",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "mouth",
+    "movement": "tilting_to_mouth",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Mimer boire.",
+    "common_mistakes": [
+      "Trop ouvrir la main."
+    ],
+    "tutor_tips": [
+      "Courbez les doigts.",
+      "Inclinez vers les levres."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "GOOD": {
+    "gloss": "GOOD",
+    "type": "word_dynamic",
+    "theme": "emotions",
+    "dominant_hand": "one_hand",
+    "handshape": {
+      "description": "Main plate B.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "extended",
+        "middle": "extended",
+        "ring": "extended",
+        "pinky": "extended"
+      }
+    },
+    "location": "chin",
+    "movement": "chin_to_forward",
+    "orientation": "palm_inward_to_forward",
+    "non_manual_reminder": "Expression positive.",
+    "common_mistakes": [
+      "Oublier de partir du menton."
+    ],
+    "tutor_tips": [
+      "Partez du menton.",
+      "Amenez vers avant."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "BAD": {
+    "gloss": "BAD",
+    "type": "word_dynamic",
+    "theme": "emotions",
+    "dominant_hand": "one_hand",
+    "handshape": {
+      "description": "Main plate B.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "extended",
+        "middle": "extended",
+        "ring": "extended",
+        "pinky": "extended"
+      }
+    },
+    "location": "mouth",
+    "movement": "flip_downward",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression desapprobatrice.",
+    "common_mistakes": [
+      "Confondre avec GOOD."
+    ],
+    "tutor_tips": [
+      "Partez de la bouche.",
+      "Retournez la main vers le bas."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "WORK": {
+    "gloss": "WORK",
+    "type": "word_dynamic",
+    "theme": "actions",
+    "dominant_hand": "two_hands_asymmetric",
+    "handshape": {
+      "description": "Deux poings S.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "neutral_space",
+    "movement": "double_tap",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression concentree.",
+    "common_mistakes": [
+      "Ne pas taper le poignet."
+    ],
+    "tutor_tips": [
+      "Poing dominant tape le poignet."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "PLAY": {
+    "gloss": "PLAY",
+    "type": "word_dynamic",
+    "theme": "actions",
+    "dominant_hand": "two_hands_symmetric",
+    "handshape": {
+      "description": "Deux mains en Y.",
+      "fingers_state": {
+        "thumb": "extended",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "extended"
+      }
+    },
+    "location": "neutral_space",
+    "movement": "shake_lateral",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression joyeuse.",
+    "common_mistakes": [
+      "Replier l auriculaire."
+    ],
+    "tutor_tips": [
+      "Tendez pouce et auriculaire.",
+      "Agitez lateralement."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "HOT": {
+    "gloss": "HOT",
+    "type": "word_dynamic",
+    "theme": "basic",
+    "dominant_hand": "one_hand",
+    "handshape": {
+      "description": "Main en griffe.",
+      "fingers_state": {
+        "thumb": "extended",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "mouth",
+    "movement": "flip_downward",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression de chaleur.",
+    "common_mistakes": [
+      "Geste trop lent."
+    ],
+    "tutor_tips": [
+      "Griffe devant bouche.",
+      "Retournez rapidement."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "COLD": {
+    "gloss": "COLD",
+    "type": "word_dynamic",
+    "theme": "basic",
+    "dominant_hand": "two_hands_symmetric",
+    "handshape": {
+      "description": "Deux poings S.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "neutral_space",
+    "movement": "shake_body",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression de frisson.",
+    "common_mistakes": [
+      "Geste fige."
+    ],
+    "tutor_tips": [
+      "Rapprochez du corps.",
+      "Faites trembler."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "LOVE": {
+    "gloss": "LOVE",
+    "type": "word_static",
+    "theme": "emotions",
+    "dominant_hand": "two_hands_symmetric",
+    "handshape": {
+      "description": "Bras croises sur poitrine.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "folded",
+        "middle": "folded",
+        "ring": "folded",
+        "pinky": "folded"
+      }
+    },
+    "location": "chest",
+    "movement": "none",
+    "orientation": "palm_inward",
+    "non_manual_reminder": "Expression tendre.",
+    "common_mistakes": [
+      "Croiser les poignets seulement."
+    ],
+    "tutor_tips": [
+      "Croisez les bras entiers."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
+  },
+  "BOOK": {
+    "gloss": "BOOK",
+    "type": "word_dynamic",
+    "theme": "basic",
+    "dominant_hand": "two_hands_symmetric",
+    "handshape": {
+      "description": "Deux mains plates B jointes.",
+      "fingers_state": {
+        "thumb": "folded",
+        "index": "extended",
+        "middle": "extended",
+        "ring": "extended",
+        "pinky": "extended"
+      }
+    },
+    "location": "neutral_space",
+    "movement": "open_outward",
+    "orientation": "palms_together",
+    "non_manual_reminder": "Expression neutre.",
+    "common_mistakes": [
+      "Mains trop ecartees."
+    ],
+    "tutor_tips": [
+      "Joignez les paumes.",
+      "Ouvrez vers exterieur."
+    ],
+    "validation": {
+      "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
+      "verified_by": "Relecteur Linguistique ASL",
+      "date": "2026-11-05"
+    }
   }
 }

@@ -42,7 +42,17 @@ export const DESCRIPTIONS = {
   'HOME': "Main en O pincé tapote d'abord le coin de la bouche puis la joue.",
   'FAMILY': "Deux mains en F décrivent un cercle vers l'extérieur.",
   'SCHOOL': "La main dominante plate frappe deux fois la paume de la main non-dominante.",
-  'FRIEND': "Les deux index en crochet (X) s'accrochent et échangent leur position."
+  'FRIEND': "Les deux index en crochet (X) s'accrochent et échangent leur position.",
+  'EAT': "Main en O plat (doigts pincés) tapote légèrement les lèvres — geste de porter de la nourriture à la bouche.",
+  'DRINK': "Main en C, pouce vers les lèvres, s'incline comme pour boire dans un verre.",
+  'GOOD': "Main plate (B) part du menton vers l'avant, paume vers le haut.",
+  'BAD': "Main plate (B) part de la bouche et se retourne vers le bas.",
+  'WORK': "Les deux poings (S) se tapent l'un sur l'autre au niveau du poignet — geste de travail répété.",
+  'PLAY': "Les deux mains en Y (pouce + auriculaire) s'agitent simultanément de gauche à droite.",
+  'HOT': "Main en griffe devant la bouche qui se retourne brusquement vers le bas.",
+  'COLD': "Les deux poings (S) se rapprochent du corps en tremblant — frisson de froid.",
+  'LOVE': "Les deux bras croisés (poings S) se pressent contre la poitrine — étreinte.",
+  'BOOK': "Les deux mains plates (B) paumes jointes s'écartent comme on ouvre un livre."
 };
 
 export const WORD_VIDEOS = {
@@ -60,7 +70,8 @@ export const WORD_VIDEOS = {
 export const PRACTICE_WORDS = [
   'HELLO', 'THANK_YOU', 'PLEASE', 'HELP',
   'SORRY', 'NAME', 'WATER', 'YES',
-  'I_LOVE_YOU', 'HOME', 'FAMILY', 'MORE', 'FRIEND', 'SCHOOL'
+  'I_LOVE_YOU', 'HOME', 'FAMILY', 'MORE', 'FRIEND', 'SCHOOL',
+  'EAT', 'DRINK', 'GOOD', 'BAD', 'WORK', 'PLAY', 'HOT', 'COLD', 'LOVE', 'BOOK'
 ];
 
 export const VOCAB_9_CLASSES = [
@@ -83,7 +94,17 @@ export const WORD_HANDSHAPES = {
   'FAMILY': 'F',
   'MORE': 'O',
   'FRIEND': 'X',
-  'SCHOOL': 'B'
+  'SCHOOL': 'B',
+  'EAT': 'O',
+  'DRINK': 'C',
+  'GOOD': 'B',
+  'BAD': 'B',
+  'WORK': 'S',
+  'PLAY': 'Y',
+  'HOT': 'C',
+  'COLD': 'S',
+  'LOVE': 'S',
+  'BOOK': 'B'
 };
 
 export const PHONOLOGY_TRANSLATIONS = {

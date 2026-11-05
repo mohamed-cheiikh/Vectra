@@ -1,63 +1,39 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Headphones, RefreshCw, CheckCircle2, XCircle, Play } from 'lucide-react';
-import { STATIC_ALPHABET, PRACTICE_WORDS, WORD_VIDEOS, DESCRIPTIONS } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, WORD_VIDEOS, WORD_HANDSHAPES, DESCRIPTIONS } from '../data/constants.js';
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
+import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import XPToast from './XPToast.jsx';
-
-// Reuse hand drawing from QuizView pattern
-const HAND_CONNECTIONS = [
-  [0,1],[1,2],[2,5],[5,9],[9,13],[13,17],[17,0],
-  [2,3],[3,4],[5,6],[6,7],[7,8],[9,10],[10,11],[11,12],
-  [13,14],[14,15],[15,16],[17,18],[18,19],[19,20]
-];
-
-function drawHandPose(canvas, coords) {
-  if (!canvas || !coords || coords.length !== 42) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  const scale = Math.min(w, h) * 0.38;
-  const cx = w / 2, cy = h * 0.65;
-  const pts = [];
-  for (let i = 0; i < 21; i++) pts.push({ x: cx + coords[i*2]*scale, y: cy + coords[i*2+1]*scale });
-  ctx.lineWidth = Math.max(3, Math.round(w/60));
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineCap = 'round';
-  for (const [i,j] of HAND_CONNECTIONS) {
-    ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke();
-  }
-  for (let i = 0; i < 21; i++) {
-    const r = Math.max(3, Math.round(w/45));
-    ctx.beginPath(); ctx.arc(pts[i].x,pts[i].y, i===0?r*1.3:r, 0, 2*Math.PI);
-    ctx.fillStyle = i<=4?'#10b981':'#38bdf8'; ctx.fill();
-    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
-  }
-}
 
 function shuffle(arr) { return [...arr].sort(() => 0.5 - Math.random()); }
 
 export default function ListenView({ onSelectPracticeSign }) {
-  const [mode, setMode] = useState('words'); // 'words' | 'alphabet'
+  const [mode, setMode] = useState('words');
   const [currentSign, setCurrentSign] = useState(null);
   const [choices, setChoices] = useState([]);
   const [revealed, setRevealed] = useState(false);
   const [isCorrect, setIsCorrect] = useState(null);
-  const [canonicalPoses, setCanonicalPoses] = useState({});
   const [xpEvent, setXPEvent] = useState(null);
   const [sessionScore, setSessionScore] = useState({ correct: 0, total: 0 });
   const [isReplaying, setIsReplaying] = useState(false);
+  const [is3DLoaded, setIs3DLoaded] = useState(false);
 
-  const canvasRef = useRef(null);
+  const canvas3DRef = useRef(null);
+  const viewer3DRef = useRef(null);
   const videoRef = useRef(null);
 
-  // Load canonical poses for alphabet
+  // Init 3D viewer once
   useEffect(() => {
-    fetch('./models/canonical_hands.json')
-      .then(r => r.json())
-      .then(d => setCanonicalPoses(d))
-      .catch(() => {});
+    if (!canvas3DRef.current || viewer3DRef.current) return;
+    const viewer = new StudyHand3DViewer(canvas3DRef.current);
+    viewer3DRef.current = viewer;
+    viewer.init().then(() => setIs3DLoaded(true));
+    return () => {
+      viewer3DRef.current?.dispose();
+      viewer3DRef.current = null;
+    };
   }, []);
 
   const pickQuestion = useCallback((currentMode) => {
@@ -79,21 +55,22 @@ export default function ListenView({ onSelectPracticeSign }) {
     pickQuestion(mode);
   }, [mode, pickQuestion]);
 
-  // Draw hand pose for alphabet / words without video
+  // Update 3D pose for non-video signs
   useEffect(() => {
-    if (!currentSign) return;
+    if (!currentSign || !viewer3DRef.current) return;
     const hasVideo = mode === 'words' && WORD_VIDEOS[currentSign];
-    if (!hasVideo && canvasRef.current && canonicalPoses[currentSign]) {
-      drawHandPose(canvasRef.current, canonicalPoses[currentSign]);
+    if (!hasVideo) {
+      const handshapeKey = WORD_HANDSHAPES[currentSign] || currentSign;
+      viewer3DRef.current.setLetterPose(handshapeKey);
     }
-  }, [currentSign, canonicalPoses, mode]);
+  }, [currentSign, mode, is3DLoaded]);
 
   const handleAnswer = (opt) => {
     if (revealed) return;
     const correct = opt === currentSign;
     setRevealed(true);
     setIsCorrect(correct);
-    setSessionScore(s => ({ correct: s.correct + (correct?1:0), total: s.total + 1 }));
+    setSessionScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
 
     Progress.updateReceptive(currentSign, correct);
     if (correct) {
@@ -102,7 +79,6 @@ export default function ListenView({ onSelectPracticeSign }) {
       setTimeout(() => setXPEvent(null), 2200);
     }
 
-    // Auto-advance after 1500ms
     setTimeout(() => pickQuestion(mode), 1500);
   };
 
@@ -136,9 +112,12 @@ export default function ListenView({ onSelectPracticeSign }) {
 
       {/* Mode toggle */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
-        {[{ id:'words', label:'Mots (8)' }, { id:'alphabet', label:'Alphabet' }].map(m => (
+        {[
+          { id: 'words', label: `Mots (${PRACTICE_WORDS.length})` },
+          { id: 'alphabet', label: 'Alphabet' }
+        ].map(m => (
           <button key={m.id} onClick={() => setMode(m.id)}
-            style={{ padding: '8px 18px', borderRadius: '20px', border: mode===m.id?'1px solid var(--accent,#00f0ff)':'1px solid rgba(255,255,255,0.1)', background: mode===m.id?'rgba(0,240,255,0.1)':'transparent', color: mode===m.id?'var(--accent,#00f0ff)':'var(--text-muted)', cursor: 'pointer', fontSize: '13px', fontWeight: 600, transition: 'all 0.2s' }}>
+            style={{ padding: '8px 18px', borderRadius: '20px', border: mode === m.id ? '1px solid var(--accent,#00f0ff)' : '1px solid rgba(255,255,255,0.1)', background: mode === m.id ? 'rgba(0,240,255,0.1)' : 'transparent', color: mode === m.id ? 'var(--accent,#00f0ff)' : 'var(--text-muted)', cursor: 'pointer', fontSize: '13px', fontWeight: 600, transition: 'all 0.2s' }}>
             {m.label}
           </button>
         ))}
@@ -148,7 +127,7 @@ export default function ListenView({ onSelectPracticeSign }) {
       </div>
 
       {/* Sign display */}
-      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: '280px', justifyContent: 'center' }}>
+      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: '300px', justifyContent: 'center' }}>
         {hasVideo ? (
           <>
             <video ref={videoRef} src={WORD_VIDEOS[currentSign]} autoPlay loop muted playsInline
@@ -158,8 +137,23 @@ export default function ListenView({ onSelectPracticeSign }) {
             </button>
           </>
         ) : (
-          <canvas ref={canvasRef} width={200} height={200}
-            style={{ borderRadius: '12px', background: 'rgba(255,255,255,0.03)' }} />
+          <div style={{ position: 'relative', width: '240px', height: '240px', borderRadius: '16px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)' }}>
+            <canvas
+              ref={canvas3DRef}
+              style={{ width: '100%', height: '100%', display: 'block' }}
+              aria-label="Pose 3D de la main"
+            />
+            {!is3DLoaded && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                Chargement 3D…
+              </div>
+            )}
+            {mode === 'words' && currentSign && (
+              <div style={{ position: 'absolute', bottom: '6px', left: '50%', transform: 'translateX(-50%)', fontSize: '10px', color: 'rgba(255,255,255,0.35)', whiteSpace: 'nowrap' }}>
+                forme : {WORD_HANDSHAPES[currentSign] || currentSign}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -171,12 +165,11 @@ export default function ListenView({ onSelectPracticeSign }) {
           let textColor = 'var(--text)';
           if (revealed) {
             if (opt === currentSign) { borderColor = 'rgba(16,229,153,0.6)'; bg = 'rgba(16,229,153,0.12)'; textColor = '#10e599'; }
-            else if (opt === choices.find(c => c !== currentSign && c === opt)) { borderColor = 'rgba(255,77,109,0.5)'; bg = 'rgba(255,77,109,0.1)'; textColor = '#ff4d6d'; }
           }
           return (
             <button key={opt} onClick={() => handleAnswer(opt)} disabled={revealed}
-              style={{ padding: '14px 10px', borderRadius: '12px', border: `1px solid ${borderColor}`, background: bg, color: textColor, cursor: revealed?'default':'pointer', fontSize: '14px', fontWeight: 600, textAlign: 'center', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '18px' }}>{opt.replace('_',' ')}</span>
+              style={{ padding: '14px 10px', borderRadius: '12px', border: `1px solid ${borderColor}`, background: bg, color: textColor, cursor: revealed ? 'default' : 'pointer', fontSize: '14px', fontWeight: 600, textAlign: 'center', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+              <span style={{ fontSize: '17px' }}>{opt.replace(/_/g, ' ')}</span>
               {revealed && opt === currentSign && <CheckCircle2 size={16} color="#10e599" />}
             </button>
           );
@@ -185,15 +178,15 @@ export default function ListenView({ onSelectPracticeSign }) {
 
       {/* Feedback */}
       {revealed && (
-        <div style={{ textAlign: 'center', padding: '12px', borderRadius: '12px', background: isCorrect?'rgba(16,229,153,0.1)':'rgba(255,77,109,0.1)', border: `1px solid ${isCorrect?'rgba(16,229,153,0.3)':'rgba(255,77,109,0.3)'}`, marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+        <div style={{ textAlign: 'center', padding: '12px', borderRadius: '12px', background: isCorrect ? 'rgba(16,229,153,0.1)' : 'rgba(255,77,109,0.1)', border: `1px solid ${isCorrect ? 'rgba(16,229,153,0.3)' : 'rgba(255,77,109,0.3)'}`, marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
           {isCorrect
             ? <><CheckCircle2 size={18} color="#10e599" /> <span style={{ color: '#10e599', fontWeight: 600 }}>Correct ! +5 XP</span></>
-            : <><XCircle size={18} color="#ff4d6d" /> <span style={{ color: '#ff4d6d', fontWeight: 600 }}>C'était : {currentSign?.replace('_',' ')}</span></>
+            : <><XCircle size={18} color="#ff4d6d" /> <span style={{ color: '#ff4d6d', fontWeight: 600 }}>C'était : {currentSign?.replace(/_/g, ' ')}</span></>
           }
         </div>
       )}
 
-      {/* Skip button */}
+      {/* Skip */}
       <div style={{ textAlign: 'center' }}>
         <button onClick={() => pickQuestion(mode)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}>
           <RefreshCw size={12} /> Passer
