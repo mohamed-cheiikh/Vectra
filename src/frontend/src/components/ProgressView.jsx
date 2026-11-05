@@ -155,7 +155,7 @@ export default function ProgressView({ onSelectPracticeSign }) {
                 onMouseEnter={e => e.target.style.background = 'rgba(0,240,255,0.18)'}
                 onMouseLeave={e => e.target.style.background = 'rgba(0,240,255,0.08)'}
               >
-                {id.replace('_', ' ')}
+                {id.replace(/_/g, ' ')}
               </button>
             ))}
           </div>
@@ -173,7 +173,7 @@ export default function ProgressView({ onSelectPracticeSign }) {
               const s = allStats[id];
               const avg = s?.avgScore || 0;
               return (
-                <button key={id} title={`${id.replace('_',' ')} — ${avg > 0 ? Math.round(avg*100)+'%' : 'Non pratiqué'}`}
+                <button key={id} title={`${id.replace(/_/g,' ')} — ${avg > 0 ? Math.round(avg*100)+'%' : 'Non pratiqué'}`}
                   onClick={() => onSelectPracticeSign?.(id)}
                   style={{ padding: '6px 4px', borderRadius: '8px', border: scoreBorder(avg), background: scoreColor(avg), color: 'var(--text)', cursor: 'pointer', fontSize: '11px', fontWeight: 600, textAlign: 'center', transition: 'transform 0.15s', lineHeight: 1.3 }}
                   onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'}
