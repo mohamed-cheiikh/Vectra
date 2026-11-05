@@ -31,6 +31,7 @@ export default function ListenView({ onSelectPracticeSign }) {
     viewer3DRef.current = viewer;
     viewer.init().then(() => setIs3DLoaded(true));
     return () => {
+      if (answerTimerRef.current) clearTimeout(answerTimerRef.current);
       viewer3DRef.current?.dispose();
       viewer3DRef.current = null;
     };
@@ -65,6 +66,8 @@ export default function ListenView({ onSelectPracticeSign }) {
     }
   }, [currentSign, mode, is3DLoaded]);
 
+  const answerTimerRef = useRef(null);
+
   const handleAnswer = (opt) => {
     if (revealed) return;
     const correct = opt === currentSign;
@@ -77,10 +80,10 @@ export default function ListenView({ onSelectPracticeSign }) {
       Gamification.addXP(5, 'receptive');
       Gamification.updateStreak();
       setXPEvent({ amount: 5, source: 'Écoute' });
-      setTimeout(() => setXPEvent(null), 2200);
     }
 
-    setTimeout(() => pickQuestion(mode), 1500);
+    if (answerTimerRef.current) clearTimeout(answerTimerRef.current);
+    answerTimerRef.current = setTimeout(() => pickQuestion(mode), 1500);
   };
 
   const handleReplay = () => {
