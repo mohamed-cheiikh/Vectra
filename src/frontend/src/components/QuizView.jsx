@@ -1,73 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS, WORD_HANDSHAPES } from '../data/constants.js';
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
-import { 
-  Award, 
-  HelpCircle, 
-  CheckCircle2, 
-  XCircle, 
-  ArrowRight, 
-  RotateCcw, 
+import { StudyHand3DViewer } from '../three/study_hand_3d.js';
+import {
+  Award,
+  HelpCircle,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  RotateCcw,
   Sparkles,
   Target
 } from 'lucide-react';
-
-/**
- * Dessin invariant des 21 repères d'articulation de la main sur un canvas 2D
- */
-function drawHandPose(canvas, coords) {
-  if (!canvas || !coords || coords.length !== 42) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  const HAND_CONNECTIONS = [
-    [0, 1], [1, 2], [2, 5], [5, 9], [9, 13], [13, 17], [17, 0],
-    [2, 3], [3, 4],
-    [5, 6], [6, 7], [7, 8],
-    [9, 10], [10, 11], [11, 12],
-    [13, 14], [14, 15], [15, 16],
-    [17, 18], [18, 19], [19, 20]
-  ];
-
-  const scale = Math.min(w, h) * 0.38;
-  const cx = w / 2;
-  const cy = h * 0.65;
-
-  const pts = [];
-  for (let i = 0; i < 21; i++) {
-    const px = cx + coords[i * 2] * scale;
-    const py = cy + coords[i * 2 + 1] * scale;
-    pts.push({ x: px, y: py });
-  }
-
-  // Liens des os (Bleu ciel lumineux)
-  ctx.lineWidth = Math.max(3, Math.round(w / 60));
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const [i, j] of HAND_CONNECTIONS) {
-    ctx.beginPath();
-    ctx.moveTo(pts[i].x, pts[i].y);
-    ctx.lineTo(pts[j].x, pts[j].y);
-    ctx.stroke();
-  }
-
-  // Articulations (Pouce vert émeraude, reste cyan)
-  const radius = Math.max(3, Math.round(w / 45));
-  for (let i = 0; i < 21; i++) {
-    ctx.beginPath();
-    ctx.arc(pts[i].x, pts[i].y, i === 0 ? radius * 1.3 : radius, 0, 2 * Math.PI);
-    ctx.fillStyle = i <= 4 ? '#10b981' : '#38bdf8';
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-}
 
 export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) {
   const [questions, setQuestions] = useState([]);
@@ -78,8 +24,22 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
   const [masteredSigns, setMasteredSigns] = useState([]);
   const [reviewSigns, setReviewSigns] = useState([]);
   const [dueCount, setDueCount] = useState(0);
+  const [is3DLoaded, setIs3DLoaded] = useState(false);
 
-  const canvasRef = useRef(null);
+  const canvas3DRef = useRef(null);
+  const viewer3DRef = useRef(null);
+
+  // Init 3D viewer once on mount
+  useEffect(() => {
+    if (!canvas3DRef.current || viewer3DRef.current) return;
+    const viewer = new StudyHand3DViewer(canvas3DRef.current);
+    viewer3DRef.current = viewer;
+    viewer.init().then(() => setIs3DLoaded(true));
+    return () => {
+      viewer3DRef.current?.dispose();
+      viewer3DRef.current = null;
+    };
+  }, []);
 
   // Initialiser une nouvelle session de 5 questions — SRS-driven
   const startNewQuiz = () => {
@@ -113,12 +73,12 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
 
   const currentQ = questions[currentIndex];
 
-  // Dessin sur canvas à chaque changement de question
+  // Update 3D pose on question change
   useEffect(() => {
-    if (currentQ && canvasRef.current && canonicalPoses[currentQ.targetId]) {
-      drawHandPose(canvasRef.current, canonicalPoses[currentQ.targetId]);
-    }
-  }, [currentQ, canonicalPoses]);
+    if (!currentQ || !viewer3DRef.current) return;
+    const handshapeKey = WORD_HANDSHAPES[currentQ.targetId] || currentQ.targetId;
+    viewer3DRef.current.setLetterPose(handshapeKey);
+  }, [currentQ, is3DLoaded]);
 
   const handleSelectOption = (opt) => {
     if (selectedOption !== null || !currentQ) return;
@@ -202,25 +162,30 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
             Quelle lettre dactylologique correspond à cette pose de main ?
           </h3>
 
-          {/* Zone Aperçu de la Pose */}
-          <div style={{ 
-            width: '200px', 
-            height: '200px', 
-            borderRadius: '20px', 
-            background: '#030509', 
-            border: '1px solid rgba(56, 189, 248, 0.25)', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(56, 189, 248, 0.05)'
+          {/* Zone Aperçu 3D Réaliste */}
+          <div style={{
+            width: '240px',
+            height: '240px',
+            borderRadius: '20px',
+            background: '#030509',
+            border: '1px solid rgba(56,189,248,0.2)',
+            overflow: 'hidden',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+            position: 'relative',
           }}>
-            <canvas 
-              ref={canvasRef} 
-              width="200" 
-              height="200" 
-              style={{ width: '100%', height: '100%' }}
-              aria-label="Aperçu géométrique de la pose de la main"
+            <canvas
+              ref={canvas3DRef}
+              style={{ width: '100%', height: '100%', display: 'block' }}
+              aria-label="Pose 3D réaliste de la main"
             />
+            {!is3DLoaded && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                Chargement 3D…
+              </div>
+            )}
+            <div style={{ position: 'absolute', bottom: '6px', right: '8px', fontSize: '10px', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }}>
+              glisser pour tourner
+            </div>
           </div>
 
           {/* Grille des 4 Choix */}
