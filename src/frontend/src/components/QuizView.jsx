@@ -4,6 +4,7 @@ import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
+import XPToast from './XPToast.jsx';
 import {
   Award,
   HelpCircle,
@@ -25,6 +26,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
   const [reviewSigns, setReviewSigns] = useState([]);
   const [dueCount, setDueCount] = useState(0);
   const [is3DLoaded, setIs3DLoaded] = useState(false);
+  const [xpEvent, setXPEvent] = useState(null);
 
   const canvas3DRef = useRef(null);
   const viewer3DRef = useRef(null);
@@ -97,6 +99,8 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     if (isCorrect) {
       Gamification.addXP(5, 'practice');
       Gamification.updateStreak();
+      setXPEvent({ amount: 5, source: currentQ.targetId });
+      setTimeout(() => setXPEvent(null), 2200);
       setScore(prev => prev + 1);
       setMasteredSigns(prev => [...prev, currentQ.targetId]);
     } else {
@@ -419,6 +423,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
         </div>
       )}
 
+      <XPToast xpEvent={xpEvent} />
     </div>
   );
 }
