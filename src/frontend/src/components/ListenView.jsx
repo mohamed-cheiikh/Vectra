@@ -24,7 +24,7 @@ export default function ListenView({ onSelectPracticeSign }) {
   const viewer3DRef = useRef(null);
   const videoRef = useRef(null);
 
-  // Init 3D viewer once
+  // Init 3D viewer once on mount — canvas is always in DOM so this runs reliably
   useEffect(() => {
     if (!canvas3DRef.current || viewer3DRef.current) return;
     const viewer = new StudyHand3DViewer(canvas3DRef.current);
@@ -127,16 +127,10 @@ export default function ListenView({ onSelectPracticeSign }) {
       </div>
 
       {/* Sign display */}
-      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: '300px', justifyContent: 'center' }}>
-        {hasVideo ? (
-          <>
-            <video ref={videoRef} src={WORD_VIDEOS[currentSign]} autoPlay loop muted playsInline
-              style={{ maxHeight: '220px', maxWidth: '100%', borderRadius: '12px', objectFit: 'contain' }} />
-            <button onClick={handleReplay} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px', transition: 'all 0.2s' }}>
-              <Play size={12} /> {isReplaying ? 'En cours...' : 'Rejouer'}
-            </button>
-          </>
-        ) : (
+      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: '300px', justifyContent: 'center', position: 'relative' }}>
+
+        {/* 3D canvas — always mounted so the viewer initialises on first render */}
+        <div style={{ visibility: hasVideo ? 'hidden' : 'visible', position: hasVideo ? 'absolute' : 'relative', pointerEvents: hasVideo ? 'none' : 'auto' }}>
           <div style={{ position: 'relative', width: '240px', height: '240px', borderRadius: '16px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)' }}>
             <canvas
               ref={canvas3DRef}
@@ -154,6 +148,17 @@ export default function ListenView({ onSelectPracticeSign }) {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Video layer — shown on top when the sign has a video */}
+        {hasVideo && (
+          <>
+            <video ref={videoRef} src={WORD_VIDEOS[currentSign]} autoPlay loop muted playsInline
+              style={{ maxHeight: '220px', maxWidth: '100%', borderRadius: '12px', objectFit: 'contain' }} />
+            <button onClick={handleReplay} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px', transition: 'all 0.2s' }}>
+              <Play size={12} /> {isReplaying ? 'En cours...' : 'Rejouer'}
+            </button>
+          </>
         )}
       </div>
 
