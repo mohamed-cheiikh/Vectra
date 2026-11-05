@@ -103,6 +103,13 @@ export default function ProgressView({ onSelectPracticeSign }) {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Re-read store when window regains focus so XP reflects activity in other tabs/sessions
+  useEffect(() => {
+    const onFocus = () => refresh();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refresh]);
+
   const xpInLevel = gameState.xp % 100;
   const earnedBadges = new Set(gameState.badges);
 
@@ -122,6 +129,13 @@ export default function ProgressView({ onSelectPracticeSign }) {
             <div style={{ height: '100%', borderRadius: '3px', background: 'var(--accent, #00f0ff)', width: `${xpInLevel}%`, transition: 'width 0.5s ease' }} />
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{xpInLevel}/100 XP pour niveau {gameState.level + 1}</div>
+          <div style={{ marginTop: '10px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {[['Pratique', gameState.xpSources?.practice || 0, '#00f0ff'], ['Écoute', gameState.xpSources?.receptive || 0, '#10e599'], ['Paires', gameState.xpSources?.minimalPairs || 0, '#fbbf24']].map(([label, val, color]) => (
+              <span key={label} style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>
+                <span style={{ color }}>{val}</span> {label}
+              </span>
+            ))}
+          </div>
         </div>
 
         {/* Streak */}
