@@ -49,25 +49,28 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
   const handshapeKey = WORD_HANDSHAPES[selectedSign] || selectedSign;
   const currentSignData = catalog[selectedSign] || catalog[selectedSign.replace('_', '-')] || {};
 
-  // Initialisation et cycle de vie Three.js
+  // Initialisation et cycle de vie Three.js — init once, update pose on sign change
   useEffect(() => {
-    if (!isWord && canvas3DRef.current) {
-      if (!viewer3DRef.current) {
-        const viewer = new StudyHand3DViewer(canvas3DRef.current);
-        viewer3DRef.current = viewer;
-        viewer.init().then(() => {
-          setIs3DLoaded(true);
-          viewer.setLetterPose(handshapeKey);
-        });
-      } else {
-        viewer3DRef.current.setLetterPose(handshapeKey);
-      }
+    if (!canvas3DRef.current) return;
+    if (!viewer3DRef.current) {
+      const viewer = new StudyHand3DViewer(canvas3DRef.current);
+      viewer3DRef.current = viewer;
+      viewer.init().then(() => {
+        setIs3DLoaded(true);
+        if (!isWord) viewer.setLetterPose(handshapeKey);
+      });
+    } else if (!isWord) {
+      viewer3DRef.current.setLetterPose(handshapeKey);
     }
-
-    return () => {
-      // Nettoyage lors du démontage ou changement de mode
-    };
+    return () => {};
   }, [isWord, selectedSign, handshapeKey]);
+
+  useEffect(() => {
+    return () => {
+      viewer3DRef.current?.dispose();
+      viewer3DRef.current = null;
+    };
+  }, []);
 
   // Changement d'angle de caméra 3D
   const handleAngleChange = (angle) => {
