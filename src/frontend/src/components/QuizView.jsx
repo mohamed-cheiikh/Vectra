@@ -117,6 +117,15 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     }
   };
 
+  // Keyboard: Enter advances to next question once an option is selected
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Enter' && selectedOption !== null) handleNext();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedOption, currentIndex, questions.length]);
+
   const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
 
   return (
