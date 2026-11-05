@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Headphones, RefreshCw, CheckCircle2, XCircle, Play } from 'lucide-react';
+import { Headphones, RefreshCw, CheckCircle2, XCircle, Play, MapPin, Move, Users } from 'lucide-react';
 import { STATIC_ALPHABET, PRACTICE_WORDS, WORD_VIDEOS, WORD_HANDSHAPES, DESCRIPTIONS } from '../data/constants.js';
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
@@ -8,6 +8,40 @@ import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import XPToast from './XPToast.jsx';
 
 function shuffle(arr) { return [...arr].sort(() => 0.5 - Math.random()); }
+
+const LOCATION_LABELS = {
+  forehead: 'Front / tempe',
+  chin: 'Menton / lèvres',
+  chest: 'Poitrine',
+  mouth: 'Bouche',
+  neutral_space: 'Espace neutre',
+  non_dominant_palm: 'Paume de support',
+  cheek: 'Joue',
+};
+
+const MOVEMENT_LABELS = {
+  none: null, static: null,
+  outward_slight_arc: 'Arc vers l\'avant',
+  forward_downward_arc: 'Arc avant-bas',
+  circular_clockwise: 'Cercles horaires',
+  rubbing_fist_circular_chest: 'Cercles sur poitrine',
+  upward_elevation: 'Soulèvement vers le haut',
+  double_tap_chin: 'Double tapotement menton',
+  nodding_down_twice: 'Double hochement bas',
+  tapping_fingers_cross: 'Doigts croisés tapotent',
+  double_tap: 'Double tapotement',
+  circular_motion: 'Mouvement circulaire',
+  touch_together: 'Mains se rejoignent',
+  circular_outward: 'Cercle vers l\'extérieur',
+  double_clap: 'Double frappe',
+  hook_cross: 'Index en crochet croisés',
+  chin_to_forward: 'Du menton vers l\'avant',
+  flip_downward: 'Retournement vers le bas',
+  tilting_to_mouth: 'Inclinaison vers la bouche',
+  shake_lateral: 'Agitation latérale',
+  shake_body: 'Tremblement corps',
+  open_outward: 'Ouverture vers l\'extérieur',
+};
 
 export default function ListenView({ onSelectPracticeSign }) {
   const [mode, setMode] = useState('words');
@@ -19,10 +53,15 @@ export default function ListenView({ onSelectPracticeSign }) {
   const [sessionScore, setSessionScore] = useState({ correct: 0, total: 0 });
   const [isReplaying, setIsReplaying] = useState(false);
   const [is3DLoaded, setIs3DLoaded] = useState(false);
+  const [catalog, setCatalog] = useState({});
 
   const canvas3DRef = useRef(null);
   const viewer3DRef = useRef(null);
   const videoRef = useRef(null);
+
+  useEffect(() => {
+    fetch('./data/signs_catalog.json').then(r => r.json()).then(setCatalog).catch(() => {});
+  }, []);
 
   // Init 3D viewer once on mount — canvas is always in DOM so this runs reliably
   useEffect(() => {
@@ -97,6 +136,14 @@ export default function ListenView({ onSelectPracticeSign }) {
 
   const hasVideo = mode === 'words' && currentSign && WORD_VIDEOS[currentSign];
 
+  // Derived movement data for non-video words
+  const catEntry = currentSign ? (catalog[currentSign] || catalog[currentSign.replace(/_/g, '-')] || {}) : {};
+  const signDesc = currentSign ? DESCRIPTIONS[currentSign] : null;
+  const locLabel = LOCATION_LABELS[catEntry.location] || null;
+  const movLabel = MOVEMENT_LABELS[catEntry.movement] || null;
+  const isTwoHands = catEntry.dominant_hand?.startsWith('two_hands') || false;
+  const showMovCard = mode === 'words' && !hasVideo && currentSign && (signDesc || movLabel || locLabel || isTwoHands);
+
   return (
     <div style={{ maxWidth: '640px', margin: '0 auto', padding: '0 16px 60px' }}>
 
@@ -131,7 +178,7 @@ export default function ListenView({ onSelectPracticeSign }) {
       </div>
 
       {/* Sign display */}
-      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: '300px', justifyContent: 'center', position: 'relative' }}>
+      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '24px', marginBottom: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minHeight: showMovCard ? 'auto' : '300px', justifyContent: 'center', position: 'relative' }}>
 
         {/* 3D canvas — always mounted so the viewer initialises on first render */}
         <div style={{ visibility: hasVideo ? 'hidden' : 'visible', position: hasVideo ? 'absolute' : 'relative', pointerEvents: hasVideo ? 'none' : 'auto' }}>
@@ -163,6 +210,36 @@ export default function ListenView({ onSelectPracticeSign }) {
               <Play size={12} /> {isReplaying ? 'En cours...' : 'Rejouer'}
             </button>
           </>
+        )}
+
+        {/* Movement card — shown for words without video so the user understands the motion */}
+        {showMovCard && (
+          <div style={{ width: '100%', maxWidth: '300px', background: 'rgba(0,240,255,0.04)', border: '1px solid rgba(0,240,255,0.15)', borderRadius: '12px', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {/* Tags */}
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+              {isTwoHands && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', padding: '2px 7px', borderRadius: '20px', background: 'rgba(251,191,36,0.15)', border: '1px solid rgba(251,191,36,0.3)', color: '#fbbf24' }}>
+                  <Users size={9} /> 2 mains
+                </span>
+              )}
+              {locLabel && catEntry.location !== 'neutral_space' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', padding: '2px 7px', borderRadius: '20px', background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)', color: '#38bdf8' }}>
+                  <MapPin size={9} /> {locLabel}
+                </span>
+              )}
+              {movLabel && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', padding: '2px 7px', borderRadius: '20px', background: 'rgba(16,229,153,0.1)', border: '1px solid rgba(16,229,153,0.25)', color: '#10e599' }}>
+                  <Move size={9} /> {movLabel}
+                </span>
+              )}
+            </div>
+            {/* Full description */}
+            {signDesc && (
+              <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.72)', lineHeight: 1.55 }}>
+                {signDesc}
+              </p>
+            )}
+          </div>
         )}
       </div>
 
