@@ -144,6 +144,8 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       };
       Progress.update(targetSign, evalResult);
       Gamification.addXP(10, 'practice');
+      Gamification.updateStreak();
+      Gamification.recordValidationTime();
       setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
       const t = setTimeout(() => setXPEvent(null), 2200);
       return () => clearTimeout(t);

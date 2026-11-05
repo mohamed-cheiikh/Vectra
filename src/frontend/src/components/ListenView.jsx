@@ -75,6 +75,7 @@ export default function ListenView({ onSelectPracticeSign }) {
     Progress.updateReceptive(currentSign, correct);
     if (correct) {
       Gamification.addXP(5, 'receptive');
+      Gamification.updateStreak();
       setXPEvent({ amount: 5, source: 'Écoute' });
       setTimeout(() => setXPEvent(null), 2200);
     }

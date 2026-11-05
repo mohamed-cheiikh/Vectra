@@ -187,11 +187,12 @@ export default function MinimalPairsView() {
         sidesCompletedRef.current = newSides;
         setSidesCompleted([...newSides]);
         setScore(s => ({ correct: s.correct + 1, total: s.total + 1 }));
-        Progress.updateReceptive(targetSign, true);
+        Progress.updateMinimalPair(targetSign, 1.0);
 
         const bothDone = newSides[0] && newSides[1];
         if (bothDone) {
           Gamification.addXP(20, 'minimalPairs');
+          Gamification.updateStreak();
           setXPEvent({ amount: 20, source: 'Paires minimales' });
           setTimeout(() => setXPEvent(null), 2200);
 

@@ -24,7 +24,7 @@ export const Gamification = {
     if (!store.xpSources) store.xpSources = { practice: 0, receptive: 0, minimalPairs: 0 };
     store.xpSources[source] = (store.xpSources[source] || 0) + amount;
     SRS.saveStore();
-    const newBadges = this.checkBadges(store.signs || {});
+    const newBadges = this.checkBadges(store.signStats || {});
     return { total: store.xp, level: store.level, newBadges };
   },
 

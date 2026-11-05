@@ -4,7 +4,6 @@
  */
 
 import { SRS } from './srs.js';
-import { Gamification } from './gamification.js';
 
 const PARAM_NAMES = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
 
@@ -52,27 +51,14 @@ export const Progress = {
     }
 
     SRS.recordResult(signId, evalResult.score);
-    const { newBadges } = Gamification.addXP(10, 'practice');
-    Gamification.updateStreak();
-    Gamification.recordValidationTime();
-    Gamification.checkBadges(store.signStats);
-
-    return newBadges;
   },
 
   updateReceptive(signId, correct) {
-    const score = correct ? 1.0 : 0.2;
-    SRS.recordResult(signId, score);
-    Gamification.addXP(5, 'receptive');
-    Gamification.updateStreak();
+    SRS.recordResult(signId, correct ? 1.0 : 0.2);
   },
 
   updateMinimalPair(signId, score) {
     SRS.recordResult(signId, score);
-    if (score >= 0.8) {
-      Gamification.addXP(20, 'minimalPairs');
-    }
-    Gamification.updateStreak();
   },
 
   getAll() {

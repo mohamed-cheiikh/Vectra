@@ -86,7 +86,9 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
 
     const isCorrect = opt === currentQ.correctId;
     const srsScore = isCorrect ? 1.0 : 0.2;
-    SRS.recordResult(currentQ.targetId, srsScore);
+    if (!isCorrect) {
+      SRS.recordResult(currentQ.targetId, 0.2);
+    }
     Progress.update(currentQ.targetId, {
       status: isCorrect ? 'validated' : 'searching',
       score: srsScore,
@@ -94,6 +96,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     });
     if (isCorrect) {
       Gamification.addXP(5, 'practice');
+      Gamification.updateStreak();
       setScore(prev => prev + 1);
       setMasteredSigns(prev => [...prev, currentQ.targetId]);
     } else {
