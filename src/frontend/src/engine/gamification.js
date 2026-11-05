@@ -4,6 +4,7 @@
  */
 
 import { SRS } from './srs.js';
+import { PRACTICE_WORDS } from '../data/constants.js';
 
 const BADGE_DEFS = [
   { id: 'first_sign',      label: 'Premier Signe',      icon: 'Award',      check: (s, store) => Object.values(s).some(v => v.successes >= 1) },
@@ -13,7 +14,7 @@ const BADGE_DEFS = [
   { id: 'minimal_pair',    label: 'Expert Paires',       icon: 'GitMerge',   check: (s, store) => (store.xpSources?.minimalPairs || 0) >= 200 },
   { id: 'phonology_ace',   label: 'As de Phonologie',   icon: 'Target',     check: (s) => Object.values(s).some(v => v.paramScores && Object.values(v.paramScores).every(p => p >= 0.9)) },
   { id: 'speed_signer',    label: 'Signeur Rapide',      icon: 'Zap',        check: (s, store) => { const t = store.recentValidationTimes || []; if (t.length < 3) return false; const last3 = t.slice(-3); return (last3[2] - last3[0]) < 9000; } },
-  { id: 'full_vocab',      label: 'Vocabulaire Complet', icon: 'BookOpen',   check: (s) => ['HELLO','THANK_YOU','PLEASE','HELP','SORRY','NAME','WATER','YES','MORE','I_LOVE_YOU','HOME','FAMILY','SCHOOL','FRIEND'].every(w => s[w]?.successes >= 1) },
+  { id: 'full_vocab',      label: 'Vocabulaire Complet', icon: 'BookOpen',   check: (s) => PRACTICE_WORDS.every(w => s[w]?.successes >= 1) },
 ];
 
 export const Gamification = {
