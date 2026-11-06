@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 // URL du backend tutor (configurable via variable d'environnement Vite)
 const BACKEND_URL = import.meta.env?.VITE_BACKEND_URL ?? 'http://localhost:8000';
@@ -21,6 +21,13 @@ const BACKEND_URL = import.meta.env?.VITE_BACKEND_URL ?? 'http://localhost:8000'
 export function useTutor() {
   const [tutorMessage, setTutorMessage] = useState('');
   const [engineStatus, setEngineStatus] = useState('Moteur Prêt');
+  const [isBackendOnline, setIsBackendOnline] = useState(false);
+
+  useEffect(() => {
+    fetch(`${BACKEND_URL}/health`, { signal: AbortSignal.timeout(3000) })
+      .then(r => r.ok && setIsBackendOnline(true))
+      .catch(() => {});
+  }, []);
 
   /**
    * Appelle le backend /feedback pour obtenir un retour LLM enrichi.
@@ -66,7 +73,8 @@ export function useTutor() {
       return message || null;
     } catch (err) {
       console.warn('[useTutor] Erreur appel backend feedback :', err);
-      setEngineStatus('Studio Opérationnel');
+      setEngineStatus('Mode hors ligne');
+      setIsBackendOnline(false);
       return null;
     }
   };
@@ -76,5 +84,6 @@ export function useTutor() {
     engineStatus,
     setEngineStatus,
     fetchTutorFeedback,
+    isBackendOnline,
   };
 }
