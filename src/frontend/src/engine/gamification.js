@@ -1,20 +1,99 @@
 /**
- * Gamification — XP, séries quotidiennes, 8 badges
+ * Gamification — XP, séries quotidiennes, badges progressifs à 3 paliers
  * Partage le store signcoach_progress_v1 avec SRS et Progress
  */
 
 import { SRS } from './srs.js';
 import { PRACTICE_WORDS } from '../data/constants.js';
 
+// Each badge has up to 3 tiers. The stored badge ID is `${id}_${tier.level}`.
+// Legacy single badges (level 1 only) are migrated automatically.
 const BADGE_DEFS = [
-  { id: 'first_sign',      label: 'Premier Signe',      icon: 'Award',      check: (s, store) => Object.values(s).some(v => v.successes >= 1) },
-  { id: 'alphabet_master', label: 'Maître Alphabet',     icon: 'Star',       check: (s) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').every(l => s[l]?.avgScore >= 0.8) },
-  { id: 'week_streak',     label: 'Semaine Parfaite',    icon: 'Flame',      check: (s, store) => store.streak >= 7 },
-  { id: 'receptive_pro',   label: 'Pro de l\'Écoute',    icon: 'Headphones', check: (s, store) => (store.xpSources?.receptive || 0) >= 100 },
-  { id: 'minimal_pair',    label: 'Expert Paires',       icon: 'GitMerge',   check: (s, store) => (store.xpSources?.minimalPairs || 0) >= 200 },
-  { id: 'phonology_ace',   label: 'As de Phonologie',   icon: 'Target',     check: (s) => Object.values(s).some(v => v.paramScores && Object.values(v.paramScores).every(p => p >= 0.9)) },
-  { id: 'speed_signer',    label: 'Signeur Rapide',      icon: 'Zap',        check: (s, store) => { const t = store.recentValidationTimes || []; if (t.length < 3) return false; const last3 = t.slice(-3); return (last3[2] - last3[0]) < 9000; } },
-  { id: 'full_vocab',      label: 'Vocabulaire Complet', icon: 'BookOpen',   check: (s) => PRACTICE_WORDS.every(w => s[w]?.successes >= 1) },
+  {
+    id: 'first_sign', label: 'Premier Signe', icon: 'Award',
+    tiers: [
+      { level: 1, label: 'Départ', threshold: 1 },
+      { level: 2, label: 'Habitué', threshold: 5 },
+      { level: 3, label: 'Vétéran', threshold: 20 },
+    ],
+    check: (s, store, tier) => Object.values(s).filter(v => v.successes >= 1).length >= tier.threshold,
+  },
+  {
+    id: 'alphabet_master', label: 'Maître Alphabet', icon: 'Star',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 0.6 },
+      { level: 2, label: 'Argent', threshold: 0.75 },
+      { level: 3, label: 'Or', threshold: 0.9 },
+    ],
+    check: (s, tier) => {
+      const scores = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => s[l]?.avgScore || 0);
+      return scores.every(sc => sc >= tier.threshold);
+    },
+  },
+  {
+    id: 'week_streak', label: 'Série Quotidienne', icon: 'Flame',
+    tiers: [
+      { level: 1, label: '3 jours', threshold: 3 },
+      { level: 2, label: '7 jours', threshold: 7 },
+      { level: 3, label: '30 jours', threshold: 30 },
+    ],
+    check: (s, store, tier) => (store.streak || 0) >= tier.threshold,
+  },
+  {
+    id: 'receptive_pro', label: "Pro de l'Écoute", icon: 'Headphones',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 50 },
+      { level: 2, label: 'Argent', threshold: 200 },
+      { level: 3, label: 'Or', threshold: 500 },
+    ],
+    check: (s, store, tier) => (store.xpSources?.receptive || 0) >= tier.threshold,
+  },
+  {
+    id: 'minimal_pair', label: 'Expert Paires', icon: 'GitMerge',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 50 },
+      { level: 2, label: 'Argent', threshold: 200 },
+      { level: 3, label: 'Or', threshold: 500 },
+    ],
+    check: (s, store, tier) => (store.xpSources?.minimalPairs || 0) >= tier.threshold,
+  },
+  {
+    id: 'phonology_ace', label: 'As de Phonologie', icon: 'Target',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 1 },
+      { level: 2, label: 'Argent', threshold: 3 },
+      { level: 3, label: 'Or', threshold: 7 },
+    ],
+    check: (s, store, tier) => {
+      const perfectSigns = Object.values(s).filter(v =>
+        v.paramScores && Object.values(v.paramScores).every(p => p >= 0.9)
+      ).length;
+      return perfectSigns >= tier.threshold;
+    },
+  },
+  {
+    id: 'speed_signer', label: 'Signeur Rapide', icon: 'Zap',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 9000 },
+      { level: 2, label: 'Argent', threshold: 7000 },
+      { level: 3, label: 'Or', threshold: 5000 },
+    ],
+    check: (s, store, tier) => {
+      const t = store.recentValidationTimes || [];
+      if (t.length < 3) return false;
+      const last3 = t.slice(-3);
+      return (last3[2] - last3[0]) < tier.threshold;
+    },
+  },
+  {
+    id: 'full_vocab', label: 'Vocabulaire Complet', icon: 'BookOpen',
+    tiers: [
+      { level: 1, label: 'Bronze', threshold: 5 },
+      { level: 2, label: 'Argent', threshold: 12 },
+      { level: 3, label: 'Or', threshold: PRACTICE_WORDS.length },
+    ],
+    check: (s, store, tier) => PRACTICE_WORDS.filter(w => s[w]?.successes >= 1).length >= tier.threshold,
+  },
 ];
 
 export const Gamification = {
@@ -52,9 +131,12 @@ export const Gamification = {
     if (!store.badges) store.badges = [];
     const newBadges = [];
     for (const def of BADGE_DEFS) {
-      if (!store.badges.includes(def.id) && def.check(allStats, store)) {
-        store.badges.push(def.id);
-        newBadges.push(def.id);
+      for (const tier of def.tiers) {
+        const tierId = `${def.id}_${tier.level}`;
+        if (!store.badges.includes(tierId) && def.check(allStats, store, tier)) {
+          store.badges.push(tierId);
+          newBadges.push(tierId);
+        }
       }
     }
     if (newBadges.length > 0) SRS.saveStore();
