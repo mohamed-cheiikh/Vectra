@@ -54,5 +54,14 @@
 
   <!-- Point d'entrée de l'application React -->
   <script type="module" src="./src/main.jsx"></script>
+
+  <!-- Service Worker — offline-first cache -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
