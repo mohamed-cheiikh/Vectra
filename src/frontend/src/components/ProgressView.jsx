@@ -76,6 +76,13 @@ export default function ProgressView({ onSelectPracticeSign }) {
   const [allStats, setAllStats] = useState({});
   const [badgeDefs, setBadgeDefs] = useState([]);
   const [radarData, setRadarData] = useState({});
+  const [isLeftHanded, setIsLeftHanded] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
+
+  const toggleLefty = () => {
+    const next = !isLeftHanded;
+    setIsLeftHanded(next);
+    localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+  };
 
   const refresh = useCallback(() => {
     setGameState(Gamification.getState());
@@ -150,6 +157,15 @@ export default function ProgressView({ onSelectPracticeSign }) {
           <Award size={28} color="#fbbf24" />
           <div style={{ fontSize: '32px', fontWeight: 700, color: '#fbbf24' }}>{earnedBadges.size}</div>
           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>badge{earnedBadges.size !== 1 ? 's' : ''} débloqué{earnedBadges.size !== 1 ? 's' : ''}</div>
+        </div>
+
+        {/* Left-handed toggle */}
+        <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
+          <div style={{ fontSize: '24px', marginBottom: '4px' }}>✋</div>
+          <button onClick={toggleLefty} style={{ padding: '6px 14px', borderRadius: '20px', border: isLeftHanded ? '1px solid rgba(0,240,255,0.5)' : '1px solid rgba(255,255,255,0.15)', background: isLeftHanded ? 'rgba(0,240,255,0.12)' : 'transparent', color: isLeftHanded ? 'var(--accent,#00f0ff)' : 'var(--text-muted)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+            {isLeftHanded ? 'Gaucher ✓' : 'Droitier'}
+          </button>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Mode main</div>
         </div>
       </div>
 

@@ -208,10 +208,24 @@ export function getPalmNormalVector(landmarks) {
 }
 
 /**
+ * Mirrors X-axis landmark coordinates around 0.5 for left-handed users.
+ * MediaPipe returns image-space coordinates; negating X around the midpoint
+ * maps a left-hand gesture to its right-hand phonological equivalent.
+ */
+export function mirrorLandmarks(landmarks) {
+  if (!landmarks) return landmarks;
+  return landmarks.map(lm => ({ ...lm, x: 1.0 - lm.x }));
+}
+
+/**
  * Fonction pure d'évaluation d'un signe ASL
  */
-export function evaluateSign(frameContext = {}, signSpec = null, trackerState = null) {
-  const { hands = [], body = null, rawClassifierPred = null } = frameContext;
+export function evaluateSign(frameContext = {}, signSpec = null, trackerState = null, isLeftHanded = false) {
+  let { hands = [], body = null, rawClassifierPred = null } = frameContext;
+
+  if (isLeftHanded && hands.length > 0) {
+    hands = hands.map(h => ({ ...h, landmarks: mirrorLandmarks(h.landmarks) }));
+  }
   const handCount = hands.length;
 
   // Cas 0 : Aucune main détectée

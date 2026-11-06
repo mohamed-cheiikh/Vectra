@@ -247,7 +247,8 @@ export function useRecognition({
                 sequencePred: seqPred
               };
 
-              evalResult = evaluateSign(frameContext, currentTarget, motionSummary);
+              const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
+              evalResult = evaluateSign(frameContext, currentTarget, motionSummary, isLeftHanded);
             } else {
               // MODE ALPHABET (26 LETTRES) : Dactylologie dédiée (MLP + Configuration doigts)
               evalResult = evaluateAlphabetSign({
