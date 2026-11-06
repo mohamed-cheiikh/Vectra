@@ -256,21 +256,40 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
       {/* ── Badges ── */}
       <section style={{ marginBottom: '32px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>Badges</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px' }}>
           {badgeDefs.map(def => {
-            const unlocked = earnedBadges.has(def.id);
             const Icon = ICON_MAP[def.icon] || Award;
+            const tiers = def.tiers || [{ level: 1, label: '' }];
+            const unlockedTiers = tiers.filter(t => earnedBadges.has(`${def.id}_${t.level}`));
+            const highestTier = unlockedTiers.length > 0 ? unlockedTiers[unlockedTiers.length - 1] : null;
+            const nextTier = tiers.find(t => !earnedBadges.has(`${def.id}_${t.level}`));
+            const allUnlocked = unlockedTiers.length === tiers.length;
+            const tierColors = { 1: '#cd7f32', 2: '#c0c0c0', 3: '#fbbf24' };
+            const activeColor = highestTier ? tierColors[highestTier.level] : 'rgba(255,255,255,0.3)';
             return (
               <div key={def.id} style={{
-                padding: '14px 10px', borderRadius: '12px', textAlign: 'center',
-                background: unlocked ? 'rgba(251,191,36,0.1)' : 'rgba(255,255,255,0.03)',
-                border: unlocked ? '1px solid rgba(251,191,36,0.4)' : '1px solid rgba(255,255,255,0.07)',
-                opacity: unlocked ? 1 : 0.45,
+                padding: '14px 12px', borderRadius: '12px', textAlign: 'center',
+                background: highestTier ? `rgba(251,191,36,0.07)` : 'rgba(255,255,255,0.03)',
+                border: highestTier ? `1px solid ${activeColor}44` : '1px solid rgba(255,255,255,0.07)',
+                opacity: highestTier ? 1 : 0.5,
                 transition: 'all 0.2s',
               }}>
-                <Icon size={22} color={unlocked ? '#fbbf24' : 'rgba(255,255,255,0.3)'} style={{ marginBottom: '6px' }} />
-                <div style={{ fontSize: '11px', fontWeight: 600, color: unlocked ? '#fbbf24' : 'var(--text-muted)', lineHeight: 1.3 }}>{def.label}</div>
-                {!unlocked && <div style={{ fontSize: '9px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', marginTop: '3px' }}>Verrouillé</div>}
+                <Icon size={22} color={activeColor} style={{ marginBottom: '6px' }} />
+                <div style={{ fontSize: '11px', fontWeight: 700, color: highestTier ? activeColor : 'var(--text-muted)', lineHeight: 1.3, marginBottom: '6px' }}>{def.label}</div>
+                {/* Tier dots */}
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '4px', marginBottom: '5px' }}>
+                  {tiers.map(t => (
+                    <div key={t.level} title={t.label} style={{ width: '10px', height: '10px', borderRadius: '50%', background: earnedBadges.has(`${def.id}_${t.level}`) ? tierColors[t.level] : 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                  ))}
+                </div>
+                {allUnlocked
+                  ? <div style={{ fontSize: '9px', color: '#fbbf24' }}>Maîtrisé ✓</div>
+                  : highestTier
+                    ? <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>{highestTier.label} · niveau {highestTier.level}/{tiers.length}</div>
+                    : nextTier
+                      ? <div style={{ fontSize: '9px', color: 'var(--text-ghost, rgba(255,255,255,0.3))' }}>Prochain : {nextTier.label}</div>
+                      : null
+                }
               </div>
             );
           })}
