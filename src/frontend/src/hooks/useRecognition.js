@@ -6,6 +6,20 @@ import { extractBodyFrame } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
 
 /**
+ * Compute average luminance from a 16×12 CanvasRenderingContext2D already
+ * drawn with the current video frame. Separated so callers can test it.
+ */
+export function measureLuminance16x12(ctx) {
+  const imgData = ctx.getImageData(0, 0, 16, 12).data;
+  let total = 0;
+  const pxCount = imgData.length / 4;
+  for (let i = 0; i < imgData.length; i += 4) {
+    total += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+  }
+  return Math.round(total / pxCount);
+}
+
+/**
  * useRecognition
  *
  * Encapsule toute la logique de reconnaissance temps réel :
@@ -137,7 +151,7 @@ export function useRecognition({
             setFps(avgFps);
           }
 
-          // Mesure périodique de luminosité (~toutes les 20 frames)
+          // Luminance — sampled from a 16×12 downscale every 20 frames (not every frame)
           if (!stateRef.current.lumFrameCount) stateRef.current.lumFrameCount = 0;
           stateRef.current.lumFrameCount++;
           if (stateRef.current.lumFrameCount % 20 === 0) {
@@ -149,13 +163,7 @@ export function useRecognition({
             }
             try {
               stateRef.current.lumCtx.drawImage(video, 0, 0, 16, 12);
-              const imgData = stateRef.current.lumCtx.getImageData(0, 0, 16, 12).data;
-              let totalLum = 0;
-              const pxCount = imgData.length / 4;
-              for (let i = 0; i < imgData.length; i += 4) {
-                totalLum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
-              }
-              setLightingLuminance(Math.round(totalLum / pxCount));
+              setLightingLuminance(measureLuminance16x12(stateRef.current.lumCtx));
             } catch (_lumErr) {}
           }
 
