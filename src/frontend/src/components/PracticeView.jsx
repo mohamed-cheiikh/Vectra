@@ -19,6 +19,7 @@ import {
 import FingerGrid from './practice/FingerGrid.jsx';
 import PhonologyPanel from './practice/PhonologyPanel.jsx';
 import TutorCard from './practice/TutorCard.jsx';
+import SignSelectorBar from './practice/SignSelectorBar.jsx';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
 import { useCamera } from '../hooks/useCamera.js';
@@ -281,82 +282,14 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     <div className="practice-studio" style={{ width: '100%', maxWidth: '1600px', margin: '0 auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
       {/* 1. Barre Supérieure : Rail de Sélection Rapide des Signes */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '16px',
-        background: 'rgba(13, 19, 34, 0.65)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        borderRadius: '16px',
-        padding: '12px 20px',
-        backdropFilter: 'blur(16px)'
-      }}>
-        {/* Titre & Statut */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 240, 255, 0.15)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', fontWeight: 800 }}>
-            🤟
-          </div>
-          <div>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', color: '#fff' }}>
-              Studio Réalité Mixte
-            </h1>
-            <span style={{ fontSize: '11px', color: 'var(--text-ghost)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isCameraActive ? '#10e599' : '#64748b' }} />
-              {engineStatus}
-            </span>
-          </div>
-        </div>
-
-        {/* Onglets Catégorie */}
-        <div style={{ display: 'flex', background: 'rgba(6, 8, 15, 0.7)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-          <button
-            onClick={() => { setSelectedCategory('alphabet'); handleSelectSign('A'); }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '7px',
-              border: 'none',
-              background: selectedCategory === 'alphabet' ? 'var(--primary)' : 'transparent',
-              color: selectedCategory === 'alphabet' ? '#040810' : 'var(--text-muted)',
-              fontWeight: 700,
-              fontSize: '12px',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Alphabet (A-Z)
-          </button>
-        </div>
-
-        {/* Rail de sélection fluide des lettres */}
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', maxWidth: '100%', padding: '4px 0', scrollbarWidth: 'none' }}>
-          {STATIC_ALPHABET.map(s => {
-            const isTarget = s === targetSign;
-            return (
-              <button
-                key={s}
-                onClick={() => handleSelectSign(s)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  border: isTarget ? '1.5px solid var(--primary)' : '1px solid rgba(255, 255, 255, 0.08)',
-                  background: isTarget ? 'rgba(0, 240, 255, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isTarget ? '#fff' : 'var(--text-muted)',
-                  fontWeight: 800,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  boxShadow: isTarget ? '0 0 12px rgba(0, 240, 255, 0.3)' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {s.replace('_', ' ')}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SignSelectorBar
+        targetSign={targetSign}
+        selectedCategory={selectedCategory}
+        isCameraActive={isCameraActive}
+        engineStatus={engineStatus}
+        onSelectSign={handleSelectSign}
+        onSelectCategory={(cat, defaultSign) => { setSelectedCategory(cat); handleSelectSign(defaultSign); }}
+      />
 
       {/* 2. Cockpit Tri-Panels Studio */}
       <div className="practice-studio-grid">
