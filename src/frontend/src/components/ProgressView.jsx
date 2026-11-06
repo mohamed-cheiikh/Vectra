@@ -70,7 +70,7 @@ function RadarChart({ data }) {
   );
 }
 
-export default function ProgressView({ onSelectPracticeSign }) {
+export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const [gameState, setGameState] = useState({ xp: 0, level: 1, streak: 0, badges: [] });
   const [dueList, setDueList] = useState([]);
   const [allStats, setAllStats] = useState({});
@@ -119,9 +119,28 @@ export default function ProgressView({ onSelectPracticeSign }) {
 
   const xpInLevel = gameState.xp % 100;
   const earnedBadges = new Set(gameState.badges);
+  const dueCount = dueList.length;
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px 60px' }}>
+
+      {/* ── SRS Auto-Session Banner ── */}
+      {dueCount > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(0,240,255,0.07)', border: '1px solid rgba(0,240,255,0.25)', borderRadius: '14px', padding: '14px 20px', marginBottom: '24px', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent,#00f0ff)' }}>
+              Révision disponible
+            </span>
+            <span style={{ fontSize: '13px', color: 'var(--text-muted)', marginLeft: '8px' }}>
+              {dueCount} signe{dueCount > 1 ? 's' : ''} à revoir maintenant
+            </span>
+          </div>
+          <button onClick={() => setActiveView ? setActiveView('practice') : onSelectPracticeSign?.(dueList[0])}
+            style={{ padding: '8px 18px', borderRadius: '20px', border: 'none', background: 'var(--accent,#00f0ff)', color: '#000', cursor: 'pointer', fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            Commencer →
+          </button>
+        </div>
+      )}
 
       {/* ── Header Stats ── */}
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '32px' }}>

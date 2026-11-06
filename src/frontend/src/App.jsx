@@ -92,7 +92,7 @@ export default function App() {
 
         {currentMode === 'progress' && (
           <ErrorBoundary>
-            <ProgressView onSelectPracticeSign={handleSelectPracticeSign} />
+            <ProgressView onSelectPracticeSign={handleSelectPracticeSign} setActiveView={setCurrentMode} />
           </ErrorBoundary>
         )}
 
