@@ -8,6 +8,7 @@ import ComponentCanvas from './components/ComponentCanvas.jsx';
 import ListenView from './components/ListenView.jsx';
 import MinimalPairsView from './components/MinimalPairsView.jsx';
 import ProgressView from './components/ProgressView.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { ShieldCheck, Cpu, Sparkles, Terminal } from 'lucide-react';
 
 export default function App() {
@@ -38,48 +39,64 @@ export default function App() {
       {/* Conteneur Principal de Vue */}
       <main style={{ flex: 1, paddingTop: '100px', paddingBottom: '60px', width: '100%' }}>
         {currentMode === 'practice' && (
-          <PracticeView 
-            initialSign={selectedSign}
-            onSignChange={setSelectedSign}
-            onNavigateToStudy={(s) => {
-              setSelectedSign(s);
-              setCurrentMode('study');
-            }}
-          />
+          <ErrorBoundary>
+            <PracticeView
+              initialSign={selectedSign}
+              onSignChange={setSelectedSign}
+              onNavigateToStudy={(s) => {
+                setSelectedSign(s);
+                setCurrentMode('study');
+              }}
+            />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'study' && (
-          <StudyView 
-            initialSign={selectedSign}
-            onSelectPracticeSign={handleSelectPracticeSign}
-          />
+          <ErrorBoundary>
+            <StudyView
+              initialSign={selectedSign}
+              onSelectPracticeSign={handleSelectPracticeSign}
+            />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'quiz' && (
-          <QuizView 
-            canonicalPoses={canonicalPoses}
-            onSelectPracticeSign={handleSelectPracticeSign}
-          />
+          <ErrorBoundary>
+            <QuizView
+              canonicalPoses={canonicalPoses}
+              onSelectPracticeSign={handleSelectPracticeSign}
+            />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'listen' && (
-          <ListenView onSelectPracticeSign={handleSelectPracticeSign} />
+          <ErrorBoundary>
+            <ListenView onSelectPracticeSign={handleSelectPracticeSign} />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'pairs' && (
-          <MinimalPairsView onSelectPracticeSign={handleSelectPracticeSign} />
+          <ErrorBoundary>
+            <MinimalPairsView onSelectPracticeSign={handleSelectPracticeSign} />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'progress' && (
-          <ProgressView onSelectPracticeSign={handleSelectPracticeSign} />
+          <ErrorBoundary>
+            <ProgressView onSelectPracticeSign={handleSelectPracticeSign} />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'collector' && (
-          <CollectorView />
+          <ErrorBoundary>
+            <CollectorView />
+          </ErrorBoundary>
         )}
 
         {currentMode === 'canvas' && (
-          <ComponentCanvas />
+          <ErrorBoundary>
+            <ComponentCanvas />
+          </ErrorBoundary>
         )}
       </main>
 
