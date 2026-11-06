@@ -604,4 +604,383 @@ export const SIGN_SPECIFICATIONS = {
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('SCHOOL Sign')"
   },
+
+  // =========================================================================
+  // EAT (Manger) — 1 main, forme O pincée, double tapotement vers la bouche
+  // Source : ASL-LEX 2.0 (ID: 0558), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'EAT': {
+    id: 'EAT',
+    label: 'EAT (Manger)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'O',
+      expectedFingers: {
+        thumb: 'folded',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'mouth', maxDistanceBodyScale: 0.45 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 55 },
+    movement: {
+      type: 'double_tap',
+      targetAnchor: 'mouth',
+      requiredTaps: 2,
+      maxIntervalMs: 1400,
+      contactThresholdBodyScale: 0.42
+    },
+    tutorTips: {
+      handshape: "Regroupez les bouts de tous les doigts contre le pouce — forme O pincée comme si vous teniez de la nourriture.",
+      location: "Approchez la main pincée vers votre bouche.",
+      movement: "Tapotez doucement deux fois vers la bouche.",
+      success: "Bravo ! Signe EAT validé avec la forme O et le double tapotement vers la bouche."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0558), Lifeprint / Dr. Bill Vicars ('EAT Sign')"
+  },
+
+  // =========================================================================
+  // DRINK (Boire) — 1 main, forme C courbée, inclinaison vers la bouche
+  // Source : ASL-LEX 2.0 (ID: 0537), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'DRINK': {
+    id: 'DRINK',
+    label: 'DRINK (Boire)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'C',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      },
+      minSpreadRatio: 0.60
+    },
+    location: { targetAnchor: 'mouth', maxDistanceBodyScale: 0.55 },
+    palmOrientation: { target: 'palm_left', toleranceDegrees: 60 },
+    movement: {
+      type: 'tilting_to_mouth',
+      minTiltDegrees: 30,
+      maxIntervalMs: 1600
+    },
+    tutorTips: {
+      handshape: "Courbez tous les doigts en forme de C, comme si vous teniez un verre.",
+      location: "Tenez la forme C devant votre bouche.",
+      movement: "Inclinez la main vers la bouche comme si vous buviez dans un verre.",
+      success: "Parfait ! Signe DRINK validé avec la forme C et l'inclinaison vers la bouche."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0537), Lifeprint / Dr. Bill Vicars ('DRINK Sign')"
+  },
+
+  // =========================================================================
+  // GOOD (Bien / Bon) — 1 main B au menton, arc vers l'avant-bas
+  // Source : ASL-LEX 2.0 (ID: 0944), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'GOOD': {
+    id: 'GOOD',
+    label: 'GOOD (Bien)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'B',
+      expectedFingers: {
+        thumb: 'across_palm',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'chin', maxDistanceBodyScale: 0.50 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 50 },
+    movement: {
+      type: 'forward_downward_arc',
+      minDisplacementBodyScale: 0.20,
+      direction: 'forward',
+      maxIntervalMs: 1500
+    },
+    tutorTips: {
+      handshape: "Main plate ouverte (forme B), doigts serrés.",
+      location: "Placez le bout des doigts contre le menton.",
+      movement: "Avancez la main vers l'avant et légèrement vers le bas, comme pour présenter quelque chose de bien.",
+      contrast: "Contrairement à THANK YOU, le mouvement finit plus bas devant vous.",
+      success: "Bravo ! Signe GOOD validé avec la main plate partant du menton vers l'avant."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0944), Lifeprint / Dr. Bill Vicars ('GOOD Sign')"
+  },
+
+  // =========================================================================
+  // BAD (Mauvais) — 1 main B à la bouche, retournement vers le bas
+  // Source : ASL-LEX 2.0 (ID: 0135), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'BAD': {
+    id: 'BAD',
+    label: 'BAD (Mauvais)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'B',
+      expectedFingers: {
+        thumb: 'across_palm',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'mouth', maxDistanceBodyScale: 0.50 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 55 },
+    movement: {
+      type: 'flip_downward',
+      minFlipDegrees: 90,
+      maxIntervalMs: 1400
+    },
+    tutorTips: {
+      handshape: "Main plate (forme B), doigts serrés, paume vers vous au départ.",
+      location: "Placez la main plate près de la bouche.",
+      movement: "Retournez la main vers le bas d'un mouvement net — paume finit vers le bas.",
+      contrast: "GOOD part du menton vers l'avant ; BAD part de la bouche et se retourne.",
+      success: "Parfait ! Signe BAD validé avec le retournement de la main depuis la bouche."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0135), Lifeprint / Dr. Bill Vicars ('BAD Sign')"
+  },
+
+  // =========================================================================
+  // WORK (Travailler) — 2 mains, poings S, tapotement poignet sur poignet
+  // Source : ASL-LEX 2.0 (ID: 2561), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'WORK': {
+    id: 'WORK',
+    label: 'WORK (Travailler)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'stacked',
+      maxInterHandDistanceBodyScale: 0.40,
+      verticalOrder: 'active_above_support'
+    },
+    handshape: {
+      baseShape: 'S',
+      expectedFingers: {
+        thumb: 'across_fingers',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_down', toleranceDegrees: 55 },
+    movement: {
+      type: 'double_tap',
+      requiredTaps: 2,
+      maxIntervalMs: 1400,
+      contactThresholdBodyScale: 0.35
+    },
+    tutorTips: {
+      handshape: "Fermez les deux mains en poings (forme S).",
+      location: "Tenez les deux poings devant vous, paume vers le bas.",
+      movement: "Tapotez le poignet dominant sur le poignet non-dominant deux fois.",
+      twoHands: "La main dominante tape sur le dessus du poignet de support.",
+      success: "Excellent ! Signe WORK validé avec le double tapotement poignet sur poignet."
+    },
+    sources: "ASL-LEX 2.0 (ID: 2561), Lifeprint / Dr. Bill Vicars ('WORK Sign')"
+  },
+
+  // =========================================================================
+  // PLAY (Jouer) — 1 main Y (pouce + auriculaire), agitation latérale
+  // Source : ASL-LEX 2.0 (ID: 1830), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'PLAY': {
+    id: 'PLAY',
+    label: 'PLAY (Jouer)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'Y',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_forward', toleranceDegrees: 55 },
+    movement: {
+      type: 'shake_lateral',
+      minShakeAmplitude: 0.06,
+      requiredShakes: 2,
+      maxIntervalMs: 1600
+    },
+    tutorTips: {
+      handshape: "Tendez uniquement le pouce et l'auriculaire (forme Y / hang loose). Les 3 doigts du milieu sont repliés.",
+      location: "Tenez la main devant vous à hauteur de poitrine.",
+      movement: "Agitez la main de gauche à droite deux fois (mouvement de poignet détendu).",
+      success: "Bravo ! Signe PLAY validé avec la forme Y et l'agitation latérale."
+    },
+    sources: "ASL-LEX 2.0 (ID: 1830), Lifeprint / Dr. Bill Vicars ('PLAY Sign')"
+  },
+
+  // =========================================================================
+  // HOT (Chaud) — 1 main C en griffe près de la bouche, retournement vers le bas
+  // Source : ASL-LEX 2.0 (ID: 1136), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'HOT': {
+    id: 'HOT',
+    label: 'HOT (Chaud)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'C',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'mouth', maxDistanceBodyScale: 0.50 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 55 },
+    movement: {
+      type: 'flip_downward',
+      minFlipDegrees: 80,
+      maxIntervalMs: 1400
+    },
+    tutorTips: {
+      handshape: "Courbez les doigts en griffe C devant la bouche.",
+      location: "Placez la main près de la bouche, comme si vous souffliez sur quelque chose de chaud.",
+      movement: "Retournez la main vers le bas d'un seul mouvement — comme pour éloigner la chaleur.",
+      contrast: "COLD utilise deux poings S qui tremblent ; HOT est une griffe qui se retourne.",
+      success: "Parfait ! Signe HOT validé avec la griffe C et le retournement depuis la bouche."
+    },
+    sources: "ASL-LEX 2.0 (ID: 1136), Lifeprint / Dr. Bill Vicars ('HOT Sign')"
+  },
+
+  // =========================================================================
+  // COLD (Froid) — 2 mains poings S, tremblement latéral du corps
+  // Source : ASL-LEX 2.0 (ID: 0394), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'COLD': {
+    id: 'COLD',
+    label: 'COLD (Froid)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'symmetric',
+      maxInterHandDistanceBodyScale: 0.80
+    },
+    handshape: {
+      baseShape: 'S',
+      expectedFingers: {
+        thumb: 'across_fingers',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'chest', maxDistanceBodyScale: 0.70 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 60 },
+    movement: {
+      type: 'shake_body',
+      minShakeAmplitude: 0.05,
+      requiredShakes: 3,
+      maxIntervalMs: 2000
+    },
+    tutorTips: {
+      handshape: "Fermez les deux mains en poings serrés (forme S).",
+      location: "Tenez les deux poings de chaque côté de la poitrine.",
+      movement: "Tremblez les deux poings de haut en bas, comme si vous aviez froid.",
+      twoHands: "Les deux mains tremblent ensemble simultanément.",
+      contrast: "HOT est une griffe près de la bouche ; COLD sont deux poings qui tremblent.",
+      success: "Bravo ! Signe COLD validé avec les deux poings S tremblant simultanément."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0394), Lifeprint / Dr. Bill Vicars ('COLD Sign')"
+  },
+
+  // =========================================================================
+  // LOVE (Amour) — 2 mains croisées sur la poitrine, bras croisés statiques
+  // Source : ASL-LEX 2.0 (ID: 1382), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'LOVE': {
+    id: 'LOVE',
+    label: 'LOVE (Amour)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'crossed',
+      maxInterHandDistanceBodyScale: 0.60
+    },
+    handshape: {
+      baseShape: 'A',
+      expectedFingers: {
+        thumb: 'extended_or_across',
+        index: 'folded',
+        middle: 'folded',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'chest', maxDistanceBodyScale: 0.45 },
+    palmOrientation: { target: 'palm_inward', toleranceDegrees: 60 },
+    movement: { type: 'static', minHoldMs: 600 },
+    tutorTips: {
+      handshape: "Fermez les deux mains en poings (forme A ou X — les bras croisés).",
+      location: "Croisez les deux bras sur la poitrine, poings vers les épaules opposées.",
+      movement: "Maintenez la position croisée sur la poitrine un instant.",
+      twoHands: "Le bras dominant se croise par-dessus le bras non-dominant.",
+      contrast: "I LOVE YOU utilise une seule main avec 3 doigts tendus ; LOVE croise les deux bras.",
+      success: "Parfait ! Signe LOVE validé avec les deux bras croisés sur la poitrine."
+    },
+    sources: "ASL-LEX 2.0 (ID: 1382), Lifeprint / Dr. Bill Vicars ('LOVE Sign')"
+  },
+
+  // =========================================================================
+  // BOOK (Livre) — 2 mains plates B symétriques, ouverture vers l'extérieur
+  // Source : ASL-LEX 2.0 (ID: 0252), Lifeprint / Dr. Bill Vicars
+  // =========================================================================
+  'BOOK': {
+    id: 'BOOK',
+    label: 'BOOK (Livre)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'symmetric',
+      maxInterHandDistanceBodyScale: 0.70
+    },
+    handshape: {
+      baseShape: 'B',
+      expectedFingers: {
+        thumb: 'across_palm',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_upward', toleranceDegrees: 55 },
+    movement: {
+      type: 'open_outward',
+      minOpeningBodyScale: 0.18,
+      maxIntervalMs: 1600
+    },
+    tutorTips: {
+      handshape: "Les deux mains plates (forme B), paumes vers le haut, jointes au centre.",
+      location: "Tenez les deux mains plates devant vous, côté pouce se touchant.",
+      movement: "Ouvrez les deux mains vers l'extérieur comme les deux pages d'un livre qu'on ouvre.",
+      twoHands: "Les deux mains s'ouvrent symétriquement, comme un livre.",
+      success: "Excellent ! Signe BOOK validé avec l'ouverture symétrique des deux mains plates."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0252), Lifeprint / Dr. Bill Vicars ('BOOK Sign')"
+  },
 };
