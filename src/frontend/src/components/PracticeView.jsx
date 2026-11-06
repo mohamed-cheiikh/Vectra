@@ -13,7 +13,8 @@ import {
   WORD_VIDEOS,
   DESCRIPTIONS,
   FINGER_SYMBOLS,
-  EXPECTED_FINGER_STATES
+  EXPECTED_FINGER_STATES,
+  VOCAB_9_CLASSES
 } from '../data/constants.js';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
@@ -269,6 +270,8 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   // ─── Valeurs dérivées ─────────────────────────────────────────────────────
   const currentHandshape = WORD_HANDSHAPES[targetSign] || targetSign;
   const isCurrentMatched = evalStatus === 'validated';
+  const isWordMode = PRACTICE_WORDS.includes(targetSign);
+  const isUnrecognizedByClassifier = isWordMode && !VOCAB_9_CLASSES.includes(targetSign);
 
   // ─── Rendu ────────────────────────────────────────────────────────────────
   return (
@@ -572,6 +575,21 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
 
         {/* COLONNE CENTRALE : Scène Caméra MR & Superposition 3D */}
         <div className="practice-col-camera">
+
+          {/* Degradation notice for signs outside the ML classifier's scope */}
+          {isUnrecognizedByClassifier && (
+            <div style={{ background: 'rgba(251,191,36,0.07)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '14px', padding: '14px 18px', marginBottom: '14px' }}>
+              <p style={{ margin: '0 0 6px', fontSize: '13px', fontWeight: 700, color: '#fbbf24' }}>
+                ⚠️ Signe non reconnu par la caméra
+              </p>
+              <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
+                Ce signe n'est pas encore couvert par le modèle de reconnaissance. La détection par caméra n'est pas disponible pour <strong>{targetSign.replace(/_/g, ' ')}</strong>.
+              </p>
+              <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>
+                Entraîne-toi à l'identifier dans le <strong>Mode Écoute</strong>, ou consulte la fiche dans <strong>Étude</strong>.
+              </p>
+            </div>
+          )}
 
           <div style={{
             position: 'relative',

@@ -74,9 +74,12 @@ export const PRACTICE_WORDS = [
   'EAT', 'DRINK', 'GOOD', 'BAD', 'WORK', 'PLAY', 'HOT', 'COLD', 'LOVE', 'BOOK'
 ];
 
+// Words that the SequenceClassifier model can actually recognize.
+// The other 16 vocabulary words fall through to 'OTHER' and use
+// phonological spec evaluation only (no sequence model support).
 export const VOCAB_9_CLASSES = [
-  ...PRACTICE_WORDS,
-  'OTHER'
+  'HELLO', 'THANK_YOU', 'PLEASE', 'HELP',
+  'SORRY', 'NAME', 'WATER', 'YES',
 ];
 
 export const WORD_HANDSHAPES = {
