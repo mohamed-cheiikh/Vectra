@@ -9,12 +9,14 @@ import ListenView from './components/ListenView.jsx';
 import MinimalPairsView from './components/MinimalPairsView.jsx';
 import ProgressView from './components/ProgressView.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import OnboardingModal from './components/OnboardingModal.jsx';
 import { ShieldCheck, Cpu, Sparkles, Terminal } from 'lucide-react';
 
 export default function App() {
   const [currentMode, setCurrentMode] = useState('practice');
   const [selectedSign, setSelectedSign] = useState('A');
   const [canonicalPoses, setCanonicalPoses] = useState({});
+  const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('signcoach_onboarded'));
 
   // Charger les poses canoniques de référence pour le quiz et les aperçus
   useEffect(() => {
@@ -32,7 +34,14 @@ export default function App() {
 
   return (
     <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--text)', position: 'relative' }}>
-      
+
+      {!onboarded && (
+        <OnboardingModal onDone={() => {
+          localStorage.setItem('signcoach_onboarded', '1');
+          setOnboarded(true);
+        }} />
+      )}
+
       {/* Barre de Navigation Supérieure Flottante */}
       <Navbar currentMode={currentMode} onSelectMode={setCurrentMode} />
 
