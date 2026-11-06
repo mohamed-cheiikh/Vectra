@@ -22,6 +22,7 @@ import { useRecognition } from '../hooks/useRecognition.js';
 import { useTutor } from '../hooks/useTutor.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
+import { audio } from '../engine/audio.js';
 import XPToast from './XPToast.jsx';
 
 export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onSignChange }) {
@@ -146,6 +147,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       Gamification.addXP(10, 'practice');
       Gamification.updateStreak();
       Gamification.recordValidationTime();
+      audio.playXP();
       setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
       const t = setTimeout(() => setXPEvent(null), 2200);
       return () => clearTimeout(t);

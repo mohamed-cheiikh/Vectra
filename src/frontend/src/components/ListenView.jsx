@@ -4,6 +4,7 @@ import { STATIC_ALPHABET, PRACTICE_WORDS, WORD_VIDEOS, WORD_HANDSHAPES, DESCRIPT
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
+import { audio } from '../engine/audio.js';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import XPToast from './XPToast.jsx';
 
@@ -119,6 +120,9 @@ export default function ListenView({ onSelectPracticeSign }) {
       Gamification.addXP(5, 'receptive');
       Gamification.updateStreak();
       setXPEvent({ amount: 5, source: 'Écoute' });
+      audio.playSuccess();
+    } else {
+      audio.playError();
     }
 
     if (answerTimerRef.current) clearTimeout(answerTimerRef.current);

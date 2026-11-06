@@ -3,6 +3,7 @@ import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS, WORD_HANDSHAPES } from '
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
+import { audio } from '../engine/audio.js';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
 import XPToast from './XPToast.jsx';
 import {
@@ -103,8 +104,10 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
       setTimeout(() => setXPEvent(null), 2200);
       setScore(prev => prev + 1);
       setMasteredSigns(prev => [...prev, currentQ.targetId]);
+      audio.playSuccess();
     } else {
       setReviewSigns(prev => [...prev, currentQ.targetId]);
+      audio.playError();
     }
   };
 
