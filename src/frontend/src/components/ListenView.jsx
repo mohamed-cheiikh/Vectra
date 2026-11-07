@@ -97,6 +97,17 @@ export default function ListenView({ onSelectPracticeSign }) {
     pickQuestion(mode);
   }, [mode, pickQuestion]);
 
+  // Keyboard shortcuts: 1-4 pick answer, Space replays video
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); handleReplay(); return; }
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < choices.length && !revealed) handleAnswer(choices[idx]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   // Update 3D pose for non-video signs
   useEffect(() => {
     if (!currentSign || !viewer3DRef.current) return;
