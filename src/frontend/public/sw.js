@@ -6,6 +6,7 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/data/signs_catalog.json',
+  '/models/canonical_hands.json',
 ];
 
 self.addEventListener('install', (event) => {
