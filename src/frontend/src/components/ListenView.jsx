@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Headphones, RefreshCw, CheckCircle2, XCircle, Play, MapPin, Move, Users } from 'lucide-react';
 import { STATIC_ALPHABET, PRACTICE_WORDS, WORD_VIDEOS, WORD_HANDSHAPES, DESCRIPTIONS } from '../data/constants.js';
+import { SIGN_SPECIFICATIONS } from '../recognition/sign_specifications.js';
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
@@ -268,12 +269,19 @@ export default function ListenView({ onSelectPracticeSign }) {
 
       {/* Feedback */}
       {revealed && (
-        <div style={{ textAlign: 'center', padding: '12px', borderRadius: '12px', background: isCorrect ? 'rgba(16,229,153,0.1)' : 'rgba(255,77,109,0.1)', border: `1px solid ${isCorrect ? 'rgba(16,229,153,0.3)' : 'rgba(255,77,109,0.3)'}`, marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          {isCorrect
-            ? <><CheckCircle2 size={18} color="#10e599" /> <span style={{ color: '#10e599', fontWeight: 600 }}>Correct ! +5 XP</span></>
-            : <><XCircle size={18} color="#ff4d6d" /> <span style={{ color: '#ff4d6d', fontWeight: 600 }}>C'était : {currentSign?.replace(/_/g, ' ')}</span></>
-          }
-        </div>
+        <>
+          <div style={{ textAlign: 'center', padding: '12px', borderRadius: '12px', background: isCorrect ? 'rgba(16,229,153,0.1)' : 'rgba(255,77,109,0.1)', border: `1px solid ${isCorrect ? 'rgba(16,229,153,0.3)' : 'rgba(255,77,109,0.3)'}`, marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+            {isCorrect
+              ? <><CheckCircle2 size={18} color="#10e599" /> <span style={{ color: '#10e599', fontWeight: 600 }}>Correct ! +5 XP</span></>
+              : <><XCircle size={18} color="#ff4d6d" /> <span style={{ color: '#ff4d6d', fontWeight: 600 }}>C'était : {currentSign?.replace(/_/g, ' ')}</span></>
+            }
+          </div>
+          {!isCorrect && SIGN_SPECIFICATIONS[currentSign]?.tutorTips?.contrast && (
+            <div style={{ padding: '8px 12px', borderRadius: '10px', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)', marginBottom: '12px', fontSize: '12px', color: '#fbbf24' }}>
+              💡 {SIGN_SPECIFICATIONS[currentSign].tutorTips.contrast}
+            </div>
+          )}
+        </>
       )}
 
       {/* Skip */}
