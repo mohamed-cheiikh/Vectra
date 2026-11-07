@@ -8,6 +8,7 @@ import { evaluateAlphabetSign } from '../recognition/alphabet_evaluator.js';
 import { evaluateSign } from '../recognition/sign_evaluator.js';
 import { extractBodyFrame } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
+import { audio } from '../engine/audio.js';
 import XPToast from './XPToast.jsx';
 
 const MINIMAL_PAIRS = [
@@ -163,7 +164,8 @@ export default function MinimalPairsView() {
           rawClassifierPred: null,
           sequencePred: null,
         };
-        evalResult = evaluateSign(frameContext, targetSign, motionSummary);
+        const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
+        evalResult = evaluateSign(frameContext, targetSign, motionSummary, isLeftHanded);
       }
 
       const pct = Math.round((evalResult.score || 0) * 100);
@@ -189,10 +191,12 @@ export default function MinimalPairsView() {
         setScore(s => ({ correct: s.correct + 1, total: s.total + 1 }));
         Progress.updateMinimalPair(targetSign, 1.0);
 
+        audio.playSuccess();
         const bothDone = newSides[0] && newSides[1];
         if (bothDone) {
           Gamification.addXP(20, 'minimalPairs');
           Gamification.updateStreak();
+          audio.playXP();
           setXPEvent({ amount: 20, source: 'Paires minimales' });
           setTimeout(() => setXPEvent(null), 2200);
 
