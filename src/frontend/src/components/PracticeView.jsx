@@ -231,6 +231,22 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     }
   }, [targetSign, isWordTarget]);
 
+  // ArrowLeft/Right navigate between signs in the current category
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const signs = selectedCategory === 'alphabet' ? STATIC_ALPHABET : PRACTICE_WORDS;
+      const idx = signs.indexOf(targetSign);
+      if (idx === -1) return;
+      const next = e.key === 'ArrowRight'
+        ? signs[(idx + 1) % signs.length]
+        : signs[(idx - 1 + signs.length) % signs.length];
+      handleSelectSign(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [targetSign, selectedCategory]);
+
   // ─── Handlers UI ──────────────────────────────────────────────────────────
   const handlePbrAngleChange = (angle) => {
     setPbrViewAngle(angle);
