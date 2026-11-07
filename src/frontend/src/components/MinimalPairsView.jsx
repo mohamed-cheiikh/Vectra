@@ -264,6 +264,30 @@ export default function MinimalPairsView() {
     sidesCompletedRef.current = sidesCompleted;
   });
 
+  // ArrowRight/N skips to next pair
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'n') {
+        const nextIdx = pairIndexRef.current + 1;
+        if (nextIdx >= MINIMAL_PAIRS.length) { setShowSummary(true); return; }
+        pairIndexRef.current = nextIdx;
+        setPairIndex(nextIdx);
+        activeSideRef.current = 0;
+        setActiveSide(0);
+        sidesCompletedRef.current = [false, false];
+        setSidesCompleted([false, false]);
+        setMatchPercent(0);
+        setEvalStatus('no_hand');
+        stateRef.current.consecutiveValidFrames = 0;
+        stateRef.current.temporalTracker = null;
+        targetSignRef.current = MINIMAL_PAIRS[nextIdx].pair[0];
+        advancingRef.current = false;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const currentPair = MINIMAL_PAIRS[pairIndex];
   const paramColor = PARAM_COLORS[currentPair.param] || '#00f0ff';
 
