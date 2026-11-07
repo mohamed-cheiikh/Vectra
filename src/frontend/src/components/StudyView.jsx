@@ -109,6 +109,25 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
     }
   };
 
+  // ArrowLeft/Right navigate between signs, Space toggles video play
+  useEffect(() => {
+    const onKey = (e) => {
+      const signs = category === 'alphabet' ? STATIC_ALPHABET : PRACTICE_WORDS;
+      if (e.key === 'ArrowRight') {
+        const idx = signs.indexOf(selectedSign);
+        if (idx !== -1) handleSelectSign(signs[(idx + 1) % signs.length]);
+      } else if (e.key === 'ArrowLeft') {
+        const idx = signs.indexOf(selectedSign);
+        if (idx !== -1) handleSelectSign(signs[(idx - 1 + signs.length) % signs.length]);
+      } else if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        toggleVideoPlay();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedSign, category]);
+
   return (
     <div className="study-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%', maxWidth: '1440px', margin: '0 auto', padding: '0 16px' }}>
       
