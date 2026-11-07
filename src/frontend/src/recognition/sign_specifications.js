@@ -53,6 +53,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Dressez uniquement 3 doigts (Index, Majeur, Annulaire) en W. Repliez bien l'auriculaire.",
       location: "Approchez le côté de votre index contre votre menton.",
       movement: "Tapotez doucement le menton à deux reprises.",
+      contrast: "Attention : même double tapotement que PLEASE mais au MENTON (non sur la poitrine).",
       success: "Parfait ! Signe WATER exécuté avec la forme W et les 2 tapotements conformes au menton."
     },
     sources: "ASL-LEX 2.0 (ID: 2542), Lifeprint / Dr. Bill Vicars ('WATER Sign')"
@@ -112,6 +113,7 @@ export const SIGN_SPECIFICATIONS = {
       dominant: "Formez un poing compact avec le pouce dressé vers le haut (forme A).",
       support: "Gardez votre main de soutien bien plate, paume tournée vers le ciel.",
       movement: "Soulevez les deux mains ensemble vers le haut.",
+      contrast: "Attention : c'est le seul signe de base à 2 mains avec soulèvement. YES est un poing seul qui hoche.",
       success: "Excellent ! Le poing A sur la main de soutien avec élévation est validé pour HELP."
     },
     sources: "ASL-LEX 2.0 (ID: 1109), Lifeprint ('HELP Sign')"
@@ -250,6 +252,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Posez votre paume à plat sur votre poitrine (sous le menton).",
       handshape: "Ouvrez bien votre main à plat (forme B). La main fermée en poing correspond à SORRY.",
       movement: "Décrivez des cercles calmes dans le sens horaire sur votre poitrine.",
+      contrast: "Attention : même endroit que SORRY mais main OUVERTE plate (non en poing). WATER est au menton.",
       success: "Excellent ! La paume plate décrivant des cercles sur la poitrine est validée pour PLEASE."
     },
     sources: "ASL-LEX 2.0 (ID: 1812), Lifeprint ('PLEASE Sign')"
@@ -295,6 +298,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Placez votre main au centre de votre poitrine.",
       handshape: "Fermez la main en poing (forme A). La main plate ouverte correspond à PLEASE.",
       movement: "Frottez doucement la poitrine en mouvements circulaires.",
+      contrast: "Attention : même endroit que PLEASE mais main FERMÉE en poing (non plate).",
       success: "Bravo ! Le poing fermé décrivant des cercles sur la poitrine est validé pour SORRY."
     },
     sources: "ASL-LEX 2.0 (ID: 2154), Lifeprint ('SORRY Sign')"
@@ -351,6 +355,7 @@ export const SIGN_SPECIFICATIONS = {
       twoHands: "Ce signe requiert impérativement vos deux mains en forme H (Index et Majeur tendus collés).",
       handshape: "Tendez uniquement l'index et le majeur serrés, les autres doigts repliés.",
       movement: "Tapotez l'index et le majeur de votre main dominante deux fois en croix sur ceux de l'autre main.",
+      contrast: "Attention : seul signe à 2 mains en H — ne pas confondre avec FRIEND (doigts en crochet) ou SCHOOL (double frappe).",
       success: "Superbe ! Vos deux mains en H tapotant en croix à 2 reprises sont validées pour NAME."
     },
     sources: "ASL-LEX 2.0 (ID: 1598), Lifeprint ('NAME Sign')"
@@ -395,6 +400,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Fermez complètement la main en poing (forme S).",
       location: "Placez votre poing devant vous à hauteur de poitrine.",
       movement: "Hochez le poignet de haut en bas deux fois, comme une tête qui dit oui.",
+      contrast: "Attention : HELP utilise aussi un poing mais avec 2 mains et un soulèvement vers le haut, non un hochement.",
       success: "Parfait ! Le poing S avec hochement vertical du poignet est validé pour YES."
     },
     sources: "ASL-LEX 2.0 (ID: 2603), Lifeprint ('YES Sign')"
@@ -425,6 +431,7 @@ export const SIGN_SPECIFICATIONS = {
     tutorTips: {
       handshape: "Tendez le pouce, l'index ET l'auriculaire. Les deux doigts du milieu restent fermement repliés.",
       location: "Tenez la main devant vous, paume vers votre interlocuteur.",
+      contrast: "Attention : statique paume vers l'avant — différent de PLAY (forme Y avec agitation) ou LOVE (croix sur poitrine).",
       success: "Parfait ! Signe I LOVE YOU (ILY) validé avec la bonne configuration des trois doigts."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('I LOVE YOU Sign')"
@@ -456,6 +463,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Pincez tous les bouts des doigts contre le pouce — forme O serrée.",
       location: "Approchez la main du coin de la bouche / menton.",
       movement: "Tapotez deux fois près du menton/joue.",
+      contrast: "Attention : même forme O que EAT/MORE mais le mouvement part de la bouche vers la JOUE (non tapotements au menton).",
       success: "Excellent ! Signe HOME validé avec la forme O et le double tapotement au menton."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('HOME Sign')"
@@ -492,6 +500,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Commencez les deux mains devant la poitrine, paumes se faisant face.",
       movement: "Décrivez un grand cercle vers l'extérieur avec les deux mains simultanément.",
       twoHands: "Les deux mains doivent bouger ensemble et symétriquement.",
+      contrast: "Attention : deux mains F en cercle — différent de FRIEND (index X) ou MORE (deux O qui se tapotent).",
       success: "Bravo ! Signe FAMILY validé avec les deux mains en F et le mouvement circulaire."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('FAMILY Sign')"
@@ -528,6 +537,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Gardez les deux mains devant la poitrine à hauteur confortable.",
       movement: "Tapotez les bouts des doigts des deux mains l'un contre l'autre deux fois.",
       twoHands: "Les deux mains doivent se rejoindre au centre.",
+      contrast: "Attention : deux mains en O qui se tapotent — différent de SCHOOL (claque paume) et FRIEND (index en X).",
       success: "Parfait ! Signe MORE validé avec les deux formes O en tapotement."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('MORE Sign')"
@@ -564,6 +574,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Tenez les deux mains devant vous à hauteur de poitrine.",
       movement: "Accrochez les deux index et échangez leur position (retournez les mains).",
       twoHands: "Les deux index se croisent et s'accrochent mutuellement.",
+      contrast: "Attention : deux index en crochet qui s'accrochent — différent de NAME (index+majeur en H croisés).",
       success: "Excellent ! Signe FRIEND validé avec les deux index en X s'accrochant mutuellement."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('FRIEND Sign')"
@@ -600,6 +611,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Maintenez les deux mains devant vous à hauteur de poitrine.",
       movement: "Clappez la main dominante sur la paume immobile deux fois.",
       twoHands: "La main non-dominante est le 'pupitre', la main dominante claque dessus.",
+      contrast: "Attention : claque sur paume support (B) — différent de MORE (deux O se tapotent ensemble).",
       success: "Parfait ! Signe SCHOOL validé avec le double claquement sur la paume d'appui."
     },
     sources: "ASL-LEX 2.0, Lifeprint / Dr. Bill Vicars ('SCHOOL Sign')"
@@ -637,6 +649,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Regroupez les bouts de tous les doigts contre le pouce — forme O pincée comme si vous teniez de la nourriture.",
       location: "Approchez la main pincée vers votre bouche.",
       movement: "Tapotez doucement deux fois vers la bouche.",
+      contrast: "Attention : forme O à la bouche comme EAT — DRINK utilise une forme C et incline comme pour boire dans un verre.",
       success: "Bravo ! Signe EAT validé avec la forme O et le double tapotement vers la bouche."
     },
     sources: "ASL-LEX 2.0 (ID: 0558), Lifeprint / Dr. Bill Vicars ('EAT Sign')"
@@ -673,6 +686,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Courbez tous les doigts en forme de C, comme si vous teniez un verre.",
       location: "Tenez la forme C devant votre bouche.",
       movement: "Inclinez la main vers la bouche comme si vous buviez dans un verre.",
+      contrast: "Attention : même zone bouche que EAT mais forme C (non O) et inclinaison (non tapotement).",
       success: "Parfait ! Signe DRINK validé avec la forme C et l'inclinaison vers la bouche."
     },
     sources: "ASL-LEX 2.0 (ID: 0537), Lifeprint / Dr. Bill Vicars ('DRINK Sign')"
@@ -788,6 +802,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Tenez les deux poings devant vous, paume vers le bas.",
       movement: "Tapotez le poignet dominant sur le poignet non-dominant deux fois.",
       twoHands: "La main dominante tape sur le dessus du poignet de support.",
+      contrast: "Attention : deux poings S, poignets qui se tapotent — différent de SCHOOL (paume B) ou MORE (doigts O).",
       success: "Excellent ! Signe WORK validé avec le double tapotement poignet sur poignet."
     },
     sources: "ASL-LEX 2.0 (ID: 2561), Lifeprint / Dr. Bill Vicars ('WORK Sign')"
@@ -824,6 +839,7 @@ export const SIGN_SPECIFICATIONS = {
       handshape: "Tendez uniquement le pouce et l'auriculaire (forme Y / hang loose). Les 3 doigts du milieu sont repliés.",
       location: "Tenez la main devant vous à hauteur de poitrine.",
       movement: "Agitez la main de gauche à droite deux fois (mouvement de poignet détendu).",
+      contrast: "Attention : I_LOVE_YOU utilise aussi la forme Y mais elle est statique — PLAY nécessite l'agitation latérale.",
       success: "Bravo ! Signe PLAY validé avec la forme Y et l'agitation latérale."
     },
     sources: "ASL-LEX 2.0 (ID: 1830), Lifeprint / Dr. Bill Vicars ('PLAY Sign')"
@@ -979,6 +995,7 @@ export const SIGN_SPECIFICATIONS = {
       location: "Tenez les deux mains plates devant vous, côté pouce se touchant.",
       movement: "Ouvrez les deux mains vers l'extérieur comme les deux pages d'un livre qu'on ouvre.",
       twoHands: "Les deux mains s'ouvrent symétriquement, comme un livre.",
+      contrast: "Attention : deux mains B qui s'OUVRENT — différent de SCHOOL (claque) ou MORE (tapotement O).",
       success: "Excellent ! Signe BOOK validé avec l'ouverture symétrique des deux mains plates."
     },
     sources: "ASL-LEX 2.0 (ID: 0252), Lifeprint / Dr. Bill Vicars ('BOOK Sign')"
