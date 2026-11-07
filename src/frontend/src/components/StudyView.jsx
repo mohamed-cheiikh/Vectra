@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StudyHand3DViewer } from '../three/study_hand_3d.js';
-import { 
-  STATIC_ALPHABET, 
-  PRACTICE_WORDS, 
-  WORD_HANDSHAPES, 
-  WORD_VIDEOS, 
-  DESCRIPTIONS, 
-  FINGER_SYMBOLS 
+import {
+  STATIC_ALPHABET,
+  PRACTICE_WORDS,
+  WORD_HANDSHAPES,
+  WORD_VIDEOS,
+  DESCRIPTIONS,
+  FINGER_SYMBOLS
 } from '../data/constants.js';
+import { SIGN_SPECIFICATIONS } from '../recognition/sign_specifications.js';
 import { 
   BookOpen, 
   Eye, 
@@ -48,6 +49,7 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
   const videoUrl = WORD_VIDEOS[selectedSign] || WORD_VIDEOS[selectedSign.replace('_', '-')];
   const handshapeKey = WORD_HANDSHAPES[selectedSign] || selectedSign;
   const currentSignData = catalog[selectedSign] || catalog[selectedSign.replace('_', '-')] || {};
+  const signSpec = SIGN_SPECIFICATIONS[selectedSign] || null;
 
   // Initialisation et cycle de vie Three.js — init once, update pose on sign change
   useEffect(() => {
@@ -475,19 +477,26 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
               Recommandations Ergonomiques & Lisibilité
             </h4>
             <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: '#94a3b8' }}>
-              {(currentSignData?.tutor_tips || [
-                "Gardez le poignet souple sans casser l'axe avant-bras / main.",
-                "Détendez vos épaules et gardez le coude stable à 45°.",
-                "Vérifiez la lisibilité des phalanges pour votre interlocuteur."
-              ]).map((tip, idx) => (
-                <li key={idx} style={{ lineHeight: 1.5 }}>{tip}</li>
-              ))}
+              {signSpec?.tutorTips
+                ? Object.entries(signSpec.tutorTips).map(([key, tip]) => (
+                    <li key={key} style={{ lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 700, color: '#cbd5e1', textTransform: 'capitalize' }}>{key} : </span>{tip}
+                    </li>
+                  ))
+                : (currentSignData?.tutor_tips || [
+                    "Gardez le poignet souple sans casser l'axe avant-bras / main.",
+                    "Détendez vos épaules et gardez le coude stable à 45°.",
+                    "Vérifiez la lisibilité des phalanges pour votre interlocuteur."
+                  ]).map((tip, idx) => (
+                    <li key={idx} style={{ lineHeight: 1.5 }}>{tip}</li>
+                  ))
+              }
             </ul>
           </div>
 
           {/* Source de validation scientifique */}
           <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-            <span>Source : {currentSignData?.validation?.source || 'WLASL / SignSchool / FSP 3D Scan'}</span>
+            <span>Source : {signSpec?.sources || currentSignData?.validation?.source || 'WLASL / SignSchool / FSP 3D Scan'}</span>
             <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>
               ✓ Validé Référentiel ASL
             </span>
