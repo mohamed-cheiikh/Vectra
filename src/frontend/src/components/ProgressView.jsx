@@ -296,6 +296,46 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
         </div>
       </section>
 
+      {/* ── Top Weak Signs ── */}
+      {(() => {
+        const practiced = Object.entries(allStats)
+          .filter(([, s]) => s.successes > 0)
+          .sort(([, a], [, b]) => (a.avgScore || 0) - (b.avgScore || 0))
+          .slice(0, 5);
+        if (practiced.length === 0) return null;
+        return (
+          <section style={{ marginBottom: '32px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>
+              Signes à renforcer
+            </h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {practiced.map(([id, s]) => {
+                const pct = Math.round((s.avgScore || 0) * 100);
+                const weakParam = Object.entries(s.paramScores || {}).sort(([, a], [, b]) => a - b)[0];
+                const paramLabel = weakParam ? { handshape: 'Forme', location: 'Position', orientation: 'Orientation', movement: 'Mouvement', two_hands: 'Bi-manuel' }[weakParam[0]] : null;
+                return (
+                  <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,77,109,0.06)', border: '1px solid rgba(255,77,109,0.2)' }}>
+                    <button onClick={() => onSelectPracticeSign?.(id)}
+                      style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid rgba(255,77,109,0.4)', background: 'rgba(255,77,109,0.1)', color: '#ff4d6d', cursor: 'pointer', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
+                      {id.replace(/_/g, ' ')}
+                    </button>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '3px' }}>
+                        <span>{paramLabel ? `↓ ${paramLabel}` : '↓ Score'}</span>
+                        <span style={{ color: '#ff4d6d', fontWeight: 600 }}>{pct}%</span>
+                      </div>
+                      <div style={{ height: '4px', borderRadius: '2px', background: 'rgba(255,255,255,0.08)' }}>
+                        <div style={{ height: '100%', borderRadius: '2px', width: `${pct}%`, background: '#ff4d6d' }} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Reset button */}
       <div style={{ textAlign: 'center' }}>
         <button
