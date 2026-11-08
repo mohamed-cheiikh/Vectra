@@ -120,14 +120,19 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     }
   };
 
-  // Keyboard: Enter advances to next question once an option is selected
+  // Keyboard: 1-4 picks an option, Enter advances after selection
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Enter' && selectedOption !== null) handleNext();
+      if (e.key === 'Enter' && selectedOption !== null) { handleNext(); return; }
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < 4 && currentQ && selectedOption === null) {
+        const opt = currentQ.options[idx];
+        if (opt) handleSelectOption(opt);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedOption, currentIndex, questions.length]);
+  }, [selectedOption, currentIndex, questions.length, currentQ]);
 
   const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
 
