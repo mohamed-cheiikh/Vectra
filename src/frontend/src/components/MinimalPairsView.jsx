@@ -77,7 +77,7 @@ function drawSkeleton(canvas, landmarks) {
   }
 }
 
-export default function MinimalPairsView() {
+export default function MinimalPairsView({ onSelectPracticeSign }) {
   const [pairIndex, setPairIndex] = useState(0);
   const [activeSide, setActiveSide] = useState(0);
   const [score, setScore] = useState({ correct: 0, total: 0 });
@@ -319,11 +319,20 @@ export default function MinimalPairsView() {
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '4px' }}>signes validés</div>
         </div>
-        <button
-          onClick={() => { setShowSummary(false); setPairIndex(0); setActiveSide(0); setSidesCompleted([false, false]); setScore({ correct: 0, total: 0 }); pairIndexRef.current = 0; activeSideRef.current = 0; sidesCompletedRef.current = [false, false]; }}
-          style={{ padding: '12px 28px', borderRadius: '12px', background: 'var(--accent,#00f0ff)', color: '#0a0a10', fontWeight: 700, border: 'none', cursor: 'pointer', fontSize: '15px' }}>
-          Recommencer
-        </button>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => { setShowSummary(false); setPairIndex(0); setActiveSide(0); setSidesCompleted([false, false]); setScore({ correct: 0, total: 0 }); pairIndexRef.current = 0; activeSideRef.current = 0; sidesCompletedRef.current = [false, false]; }}
+            style={{ padding: '12px 28px', borderRadius: '12px', background: 'var(--accent,#00f0ff)', color: '#0a0a10', fontWeight: 700, border: 'none', cursor: 'pointer', fontSize: '15px' }}>
+            Recommencer
+          </button>
+          {onSelectPracticeSign && (
+            <button
+              onClick={() => onSelectPracticeSign(MINIMAL_PAIRS[0].pair[0])}
+              style={{ padding: '12px 28px', borderRadius: '12px', background: 'transparent', color: 'var(--accent,#00f0ff)', fontWeight: 700, border: '1px solid rgba(0,240,255,0.4)', cursor: 'pointer', fontSize: '15px' }}>
+              Pratiquer avec caméra →
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -375,6 +384,14 @@ export default function MinimalPairsView() {
               <div style={{ marginTop: '6px', display: 'inline-block', padding: '2px 8px', borderRadius: '20px', background: `${paramColor}22`, color: paramColor, fontSize: '11px', fontWeight: 600 }}>
                 {PARAM_LABELS[currentPair.param]}
               </div>
+              {onSelectPracticeSign && isDone && (
+                <div style={{ marginTop: '8px' }}>
+                  <button onClick={() => onSelectPracticeSign(sign)}
+                    style={{ padding: '3px 10px', borderRadius: '8px', border: '1px solid rgba(16,229,153,0.4)', background: 'transparent', color: '#10e599', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}>
+                    Pratiquer
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
