@@ -5,12 +5,16 @@
  * before the first user gesture.
  */
 
+let _ctx = null;
+
 function getCtx() {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  const ctx = new Ctx();
-  if (ctx.state === 'suspended') ctx.resume();
-  return ctx;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!_ctx || _ctx.state === 'closed') _ctx = new Ctx();
+    if (_ctx.state === 'suspended') _ctx.resume();
+    return _ctx;
+  } catch (_) { return null; }
 }
 
 function playTone(frequency, duration, type = 'sine', gainPeak = 0.25) {
