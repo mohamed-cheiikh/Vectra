@@ -82,7 +82,8 @@ const st = SRS.getStore();
 st.signStats = { 'A': { attempts:1, successes:1, avgScore:0.9, paramScores:{} } };
 SRS.saveStore();
 const newB = Gamification.checkBadges({ 'A': { successes: 1, avgScore: 0.9, paramScores: {} } });
-assert(newB.includes('first_sign'), `badge first_sign débloqué (got [${newB}])`);
+// Tiered badge system: first_sign unlocks as 'first_sign_1'
+assert(newB.some(b => b.startsWith('first_sign')), `badge first_sign(_1) débloqué (got [${newB}])`);
 
 console.log('\n7. Gamification — série quotidienne');
 SRS._store = null;
