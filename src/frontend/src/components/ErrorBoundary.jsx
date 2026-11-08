@@ -29,16 +29,28 @@ export default class ErrorBoundary extends React.Component {
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 20px' }}>
             {this.state.error?.message || 'Une erreur inattendue s\'est produite dans ce module.'}
           </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              padding: '10px 24px', borderRadius: '20px', border: 'none',
-              background: 'rgba(255,77,109,0.2)', color: '#ff4d6d',
-              cursor: 'pointer', fontSize: '14px', fontWeight: 600
-            }}
-          >
-            Recharger la page
-          </button>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => this.setState({ hasError: false, error: null })}
+              style={{
+                padding: '10px 24px', borderRadius: '20px', border: '1px solid rgba(255,77,109,0.4)',
+                background: 'transparent', color: '#ff4d6d',
+                cursor: 'pointer', fontSize: '14px', fontWeight: 600
+              }}
+            >
+              Réessayer
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              style={{
+                padding: '10px 24px', borderRadius: '20px', border: 'none',
+                background: 'rgba(255,77,109,0.2)', color: '#ff4d6d',
+                cursor: 'pointer', fontSize: '14px', fontWeight: 600
+              }}
+            >
+              Recharger la page
+            </button>
+          </div>
         </div>
       );
     }
