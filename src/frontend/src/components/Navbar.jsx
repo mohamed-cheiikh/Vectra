@@ -37,7 +37,15 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
     const next = !isLefty;
     setIsLefty(next);
     localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+    window.dispatchEvent(new CustomEvent('signcoach-lefty-change', { detail: { isLefty: next } }));
   };
+
+  // Stay in sync when another widget toggles the setting
+  useEffect(() => {
+    const onSync = (e) => setIsLefty(e.detail.isLefty);
+    window.addEventListener('signcoach-lefty-change', onSync);
+    return () => window.removeEventListener('signcoach-lefty-change', onSync);
+  }, []);
 
   // Close overflow on outside click
   useEffect(() => {

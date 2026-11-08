@@ -82,7 +82,14 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
     const next = !isLeftHanded;
     setIsLeftHanded(next);
     localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+    window.dispatchEvent(new CustomEvent('signcoach-lefty-change', { detail: { isLefty: next } }));
   };
+
+  useEffect(() => {
+    const onSync = (e) => setIsLeftHanded(e.detail.isLefty);
+    window.addEventListener('signcoach-lefty-change', onSync);
+    return () => window.removeEventListener('signcoach-lefty-change', onSync);
+  }, []);
 
   const refresh = useCallback(() => {
     setGameState(Gamification.getState());
