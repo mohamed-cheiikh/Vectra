@@ -149,11 +149,24 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         checks: evaluationChecks,
       };
       Progress.update(targetSign, evalResult);
-      Gamification.addXP(10, 'practice');
+      const { newBadges } = Gamification.addXP(10, 'practice');
       Gamification.updateStreak();
       Gamification.recordValidationTime();
       audio.playXP();
-      setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
+      if (newBadges && newBadges.length > 0) {
+        audio.playStreak();
+        const badgeDefs = Gamification.getBadgeDefs();
+        const badgeLabel = (() => {
+          const [id, level] = newBadges[0].split('_').reduce((acc, p, i, arr) =>
+            i === arr.length - 1 ? [arr.slice(0, -1).join('_'), p] : acc, ['', '']);
+          const def = badgeDefs.find(d => d.id === id);
+          const tier = def?.tiers.find(t => String(t.level) === String(level));
+          return def ? `${def.label} ${tier?.label || ''}` : newBadges[0];
+        })();
+        setXPEvent({ amount: 10, source: `🏅 Badge : ${badgeLabel}` });
+      } else {
+        setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
+      }
       const t = setTimeout(() => setXPEvent(null), 2200);
       return () => clearTimeout(t);
     }
