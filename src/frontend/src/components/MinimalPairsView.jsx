@@ -12,18 +12,23 @@ import { audio } from '../engine/audio.js';
 import XPToast from './XPToast.jsx';
 
 const MINIMAL_PAIRS = [
-  { pair: ['A', 'S'],           param: 'handshape',   hint: 'Position du pouce' },
-  { pair: ['C', 'O'],           param: 'handshape',   hint: 'Degré de courbure' },
-  { pair: ['M', 'N'],           param: 'handshape',   hint: '3 vs 2 doigts sur le pouce' },
-  { pair: ['U', 'V'],           param: 'handshape',   hint: 'Doigts serrés vs écartés' },
-  { pair: ['R', 'U'],           param: 'handshape',   hint: "Croisement de l'index" },
-  { pair: ['K', 'P'],           param: 'orientation', hint: 'Main vers le haut vs vers le bas' },
-  { pair: ['G', 'H'],           param: 'handshape',   hint: 'Index seul vs index+majeur' },
-  { pair: ['HELLO', 'THANK_YOU'], param: 'location',  hint: 'Tempe vs menton/lèvres' },
-  { pair: ['WATER', 'PLEASE'],  param: 'location',    hint: 'Menton vs sternum' },
-  { pair: ['SORRY', 'PLEASE'],  param: 'movement',    hint: 'Cercle vs frottement' },
-  { pair: ['MORE', 'SCHOOL'],   param: 'two_hands',   hint: 'Mains jointes vs frappe' },
-  { pair: ['HELP', 'YES'],      param: 'handshape',   hint: 'Poing A avec soutien vs poing seul' },
+  { pair: ['A', 'S'],             param: 'handshape',   hint: 'Position du pouce' },
+  { pair: ['C', 'O'],             param: 'handshape',   hint: 'Degré de courbure' },
+  { pair: ['M', 'N'],             param: 'handshape',   hint: '3 vs 2 doigts sur le pouce' },
+  { pair: ['U', 'V'],             param: 'handshape',   hint: 'Doigts serrés vs écartés' },
+  { pair: ['R', 'U'],             param: 'handshape',   hint: "Croisement de l'index" },
+  { pair: ['K', 'P'],             param: 'orientation', hint: 'Main vers le haut vs vers le bas' },
+  { pair: ['G', 'H'],             param: 'handshape',   hint: 'Index seul vs index+majeur' },
+  { pair: ['HELLO', 'THANK_YOU'], param: 'location',    hint: 'Tempe vs menton/lèvres' },
+  { pair: ['WATER', 'PLEASE'],    param: 'location',    hint: 'Menton vs sternum' },
+  { pair: ['SORRY', 'PLEASE'],    param: 'movement',    hint: 'Cercle (poing) vs frottement (main plate)' },
+  { pair: ['MORE', 'SCHOOL'],     param: 'two_hands',   hint: 'Mains jointes vs frappe' },
+  { pair: ['HELP', 'YES'],        param: 'handshape',   hint: 'Poing A avec soutien vs poing seul' },
+  { pair: ['EAT', 'DRINK'],       param: 'handshape',   hint: 'O pincé à la bouche vs C qui s\'incline' },
+  { pair: ['GOOD', 'BAD'],        param: 'movement',    hint: 'Paume tournée vers le haut vs vers le bas' },
+  { pair: ['WORK', 'COLD'],       param: 'movement',    hint: 'Tapotement de poignet vs tremblement' },
+  { pair: ['LOVE', 'COLD'],       param: 'location',    hint: 'Bras croisés sur poitrine vs tremblement devant soi' },
+  { pair: ['PLAY', 'I_LOVE_YOU'], param: 'movement',    hint: 'Agitation latérale vs statique' },
 ];
 
 const PARAM_LABELS = {
