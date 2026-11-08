@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, TrendingUp, RotateCcw } from 'lucide-react';
+import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, TrendingUp, RotateCcw, Download } from 'lucide-react';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { SRS } from '../engine/srs.js';
@@ -357,8 +357,21 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
         );
       })()}
 
-      {/* Reset button */}
-      <div style={{ textAlign: 'center' }}>
+      {/* Reset / Export buttons */}
+      <div style={{ textAlign: 'center', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <button
+          onClick={() => {
+            const store = SRS.getStore();
+            const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'signcoach_progress.json'; a.click();
+            URL.revokeObjectURL(url);
+          }}
+          style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid rgba(0,240,255,0.25)', background: 'transparent', color: 'rgba(0,240,255,0.7)', cursor: 'pointer', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          <Download size={12} /> Télécharger mes données
+        </button>
         <button
           onClick={() => { if (window.confirm('Réinitialiser toute la progression ? (irréversible)')) { Progress.reset(); refresh(); } }}
           style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid rgba(255,77,109,0.3)', background: 'transparent', color: 'rgba(255,77,109,0.7)', cursor: 'pointer', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
