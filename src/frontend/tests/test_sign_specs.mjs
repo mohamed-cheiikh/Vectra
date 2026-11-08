@@ -61,9 +61,16 @@ for (const word of NEW_WORDS) {
   assert(validateEntry(word), `${word} has all required fields`);
 }
 
+// ── 2 surfaced words (v3.2.1) ─────────────────────────────────────────────────
+console.log('\n2b. Surfaced existing YAML entries (NO, FINISH)');
+const SURFACED_WORDS = ['NO', 'FINISH'];
+for (const word of SURFACED_WORDS) {
+  assert(validateEntry(word), `${word} has all required fields`);
+}
+
 // ── sources field on all entries ──────────────────────────────────────────────
-console.log('\n3. All 24 entries cite ASL-LEX or Lifeprint sources');
-for (const word of [...ORIGINAL_WORDS, ...NEW_WORDS]) {
+console.log('\n3. All 26 entries cite ASL-LEX or Lifeprint sources');
+for (const word of [...ORIGINAL_WORDS, ...NEW_WORDS, ...SURFACED_WORDS]) {
   const src = SIGN_SPECIFICATIONS[word]?.sources || '';
   assert(
     src.includes('ASL-LEX') || src.includes('Lifeprint'),
@@ -72,7 +79,7 @@ for (const word of [...ORIGINAL_WORDS, ...NEW_WORDS]) {
 }
 
 // ── Spot-check phonological values ───────────────────────────────────────────
-console.log('\n4. Phonological spot-checks');
+console.log('\n4. Phonological spot-checks for all 26 words');
 assert(SIGN_SPECIFICATIONS['EAT'].location.targetAnchor === 'mouth', 'EAT targets mouth');
 assert(SIGN_SPECIFICATIONS['DRINK'].location.targetAnchor === 'mouth', 'DRINK targets mouth');
 assert(SIGN_SPECIFICATIONS['GOOD'].location.targetAnchor === 'chin', 'GOOD starts at chin');
@@ -82,6 +89,8 @@ assert(SIGN_SPECIFICATIONS['COLD'].twoHands.required === true, 'COLD requires tw
 assert(SIGN_SPECIFICATIONS['BOOK'].twoHands.required === true, 'BOOK requires two hands');
 assert(SIGN_SPECIFICATIONS['PLAY'].twoHands.required === false, 'PLAY is unimanual');
 assert(SIGN_SPECIFICATIONS['HOT'].location.targetAnchor === 'mouth', 'HOT starts at mouth');
+assert(SIGN_SPECIFICATIONS['NO'].twoHands.required === false, 'NO is unimanual');
+assert(SIGN_SPECIFICATIONS['FINISH'].twoHands.required === true, 'FINISH requires two hands');
 
 // ── mirrorLandmarks ───────────────────────────────────────────────────────────
 console.log('\n5. mirrorLandmarks flips X around 0.5');
@@ -95,6 +104,6 @@ assert(mirrored[0].z === 0.0, 'z unchanged by mirror');
 
 // ── Résumé ────────────────────────────────────────────────────────────────────
 console.log(`\n${'='.repeat(60)}`);
-console.log(`Résultats Tests Sign Specs : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);
+console.log(`Résultats Tests Sign Specs (26 mots) : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);
 console.log('='.repeat(60));
 if (failed > 0) process.exit(1);
