@@ -27,6 +27,7 @@ const MOVEMENT_LABELS = {
   forward_downward_arc: 'Arc avant-bas',
   circular_clockwise: 'Cercles horaires',
   rubbing_fist_circular_chest: 'Cercles sur poitrine',
+  rubbing_chest_circular: 'Cercles sur poitrine',
   upward_elevation: 'Soulèvement vers le haut',
   double_tap_chin: 'Double tapotement menton',
   nodding_down_twice: 'Double hochement bas',
@@ -43,6 +44,14 @@ const MOVEMENT_LABELS = {
   shake_lateral: 'Agitation latérale',
   shake_body: 'Tremblement corps',
   open_outward: 'Ouverture vers l\'extérieur',
+  outward_flick: 'Pivot sec vers le bas',
+  tilting_wrist_back: 'Inclinaison du poignet (boire)',
+  wrist_waggle_side_to_side: 'Agitation latérale du poignet',
+  shivering_toward_body: 'Frisson vers le corps',
+  crossing_arms_onto_chest: 'Bras croisés sur la poitrine',
+  opening_palms_outward: 'Ouverture des paumes (livre)',
+  snapping_closure_twice: 'Double claquement de doigts',
+  wrist_tap_twice: 'Double tapotement de poignet',
 };
 
 export default function ListenView({ onSelectPracticeSign }) {
