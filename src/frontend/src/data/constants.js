@@ -151,6 +151,12 @@ export const PHONOLOGY_TRANSLATIONS = {
   'hook_cross': 'Croisement des index en crochet (ami)',
   'cheek': 'Joue / Côté du visage',
   'palm_upward': 'Paume tournée vers le haut (plateau d\'appui)',
+  'tilting_wrist_back': 'Inclinaison du poignet vers l\'arrière (boire)',
+  'wrist_waggle_side_to_side': 'Agitation latérale du poignet (Y main)',
+  'shivering_toward_body': 'Tremblement / frisson vers le corps (froid)',
+  'crossing_arms_onto_chest': 'Bras croisés pressés sur la poitrine (amour)',
+  'opening_palms_outward': 'Ouverture des deux paumes vers l\'extérieur (livre)',
+  'wrist_tap_twice': 'Double tapotement de poignet',
 
   // Configurations de mains
   'one_hand': '1 main dominante',
