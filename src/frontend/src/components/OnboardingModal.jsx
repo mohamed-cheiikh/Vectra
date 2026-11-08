@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Hand, Headphones, Award, ChevronRight, ChevronLeft } from 'lucide-react';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
 
-const STEPS = [
+const INFO_STEPS = [
   {
     icon: '👋',
     title: 'Bienvenue dans SignCoach MR',
@@ -24,10 +24,21 @@ const STEPS = [
   },
 ];
 
+const HANDEDNESS_STEP_INDEX = INFO_STEPS.length;
+const TOTAL_STEPS = INFO_STEPS.length + 1;
+
 export default function OnboardingModal({ onDone }) {
   const [step, setStep] = useState(0);
-  const isLast = step === STEPS.length - 1;
-  const current = STEPS[step];
+  const [isLefty, setIsLefty] = useState(false);
+
+  const isHandednessStep = step === HANDEDNESS_STEP_INDEX;
+  const isLast = step === TOTAL_STEPS - 1;
+  const current = step < INFO_STEPS.length ? INFO_STEPS[step] : null;
+
+  const handleDone = () => {
+    localStorage.setItem('signcoach_lefty', isLefty ? 'true' : 'false');
+    onDone();
+  };
 
   return (
     <div style={{
@@ -43,7 +54,7 @@ export default function OnboardingModal({ onDone }) {
       }}>
         {/* Progress dots */}
         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-          {STEPS.map((_, i) => (
+          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
             <div key={i} style={{
               width: i === step ? '20px' : '8px', height: '8px', borderRadius: '4px',
               background: i === step ? 'var(--accent,#00f0ff)' : 'rgba(255,255,255,0.15)',
@@ -52,16 +63,57 @@ export default function OnboardingModal({ onDone }) {
           ))}
         </div>
 
-        {/* Content */}
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '48px', marginBottom: '16px', lineHeight: 1 }}>{current.icon}</div>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 12px', color: 'var(--text,#fff)' }}>
-            {current.title}
-          </h2>
-          <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.75)', lineHeight: 1.65, margin: 0 }}>
-            {current.body}
-          </p>
-        </div>
+        {/* Info step content */}
+        {current && (
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px', lineHeight: 1 }}>{current.icon}</div>
+            <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 12px', color: 'var(--text,#fff)' }}>
+              {current.title}
+            </h2>
+            <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.75)', lineHeight: 1.65, margin: 0 }}>
+              {current.body}
+            </p>
+          </div>
+        )}
+
+        {/* Handedness step */}
+        {isHandednessStep && (
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px', lineHeight: 1 }}>✋</div>
+            <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 8px', color: 'var(--text,#fff)' }}>
+              Quelle est ta main dominante ?
+            </h2>
+            <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.6)', margin: '0 0 20px', lineHeight: 1.5 }}>
+              SignCoach adapte la détection à ta latéralité. Tu pourras changer ce réglage à tout moment dans les paramètres.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button
+                onClick={() => setIsLefty(false)}
+                style={{
+                  flex: 1, padding: '16px 12px', borderRadius: '16px', cursor: 'pointer',
+                  border: !isLefty ? '2px solid var(--accent,#00f0ff)' : '2px solid rgba(255,255,255,0.12)',
+                  background: !isLefty ? 'rgba(0,240,255,0.1)' : 'transparent',
+                  color: !isLefty ? 'var(--accent,#00f0ff)' : 'var(--text-muted)',
+                  fontSize: '15px', fontWeight: 700, transition: 'all 0.2s',
+                }}
+              >
+                🤜 Droitier
+              </button>
+              <button
+                onClick={() => setIsLefty(true)}
+                style={{
+                  flex: 1, padding: '16px 12px', borderRadius: '16px', cursor: 'pointer',
+                  border: isLefty ? '2px solid var(--accent,#00f0ff)' : '2px solid rgba(255,255,255,0.12)',
+                  background: isLefty ? 'rgba(0,240,255,0.1)' : 'transparent',
+                  color: isLefty ? 'var(--accent,#00f0ff)' : 'var(--text-muted)',
+                  fontSize: '15px', fontWeight: 700, transition: 'all 0.2s',
+                }}
+              >
+                🤛 Gaucher
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Navigation */}
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', marginTop: '4px' }}>
@@ -76,7 +128,7 @@ export default function OnboardingModal({ onDone }) {
             </button>
           ) : <div />}
 
-          <button onClick={isLast ? onDone : () => setStep(s => s + 1)} style={{
+          <button onClick={isLast ? handleDone : () => setStep(s => s + 1)} style={{
             display: 'flex', alignItems: 'center', gap: '4px',
             padding: '10px 24px', borderRadius: '20px', border: 'none',
             background: 'var(--accent,#00f0ff)', color: '#000',
