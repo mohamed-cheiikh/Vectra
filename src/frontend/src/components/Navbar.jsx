@@ -1,10 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal } from 'lucide-react';
+import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand } from 'lucide-react';
 
 export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const current = currentMode || activeMode;
   const [showOverflow, setShowOverflow] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [isLefty, setIsLefty] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
   const overflowRef = useRef(null);
+  const settingsRef = useRef(null);
 
   const tabs = [
     { id: 'practice', label: 'Pratiquer', icon: Camera },
@@ -20,6 +23,12 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
     { id: 'canvas',    label: 'Canvas',     icon: LayoutGrid },
   ];
 
+  const toggleLefty = () => {
+    const next = !isLefty;
+    setIsLefty(next);
+    localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+  };
+
   // Close overflow on outside click
   useEffect(() => {
     if (!showOverflow) return;
@@ -31,6 +40,18 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [showOverflow]);
+
+  // Close settings on outside click
+  useEffect(() => {
+    if (!showSettings) return;
+    const handler = (e) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target)) {
+        setShowSettings(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showSettings]);
 
   const handleSelect = (id) => {
     onSelectMode(id);
@@ -75,6 +96,60 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
               </button>
             );
           })}
+
+          {/* Settings menu */}
+          <div ref={settingsRef} style={{ position: 'relative' }}>
+            <button
+              className="nav-tab"
+              onClick={() => setShowSettings(v => !v)}
+              aria-label="Paramètres"
+              title="Paramètres"
+              style={{ padding: '6px 10px', fontSize: '12px' }}
+            >
+              <Settings size={14} />
+            </button>
+            {showSettings && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                background: 'rgba(10,10,16,0.96)', border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '12px', padding: '10px 12px', minWidth: '200px',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.5)', backdropFilter: 'blur(12px)',
+                zIndex: 200,
+              }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  Paramètres
+                </div>
+                <button
+                  onClick={toggleLefty}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    width: '100%', padding: '8px 4px', borderRadius: '8px',
+                    border: 'none', background: 'transparent',
+                    color: isLefty ? 'var(--accent,#00f0ff)' : 'var(--text-muted)',
+                    cursor: 'pointer', fontSize: '13px', fontWeight: 500,
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Hand size={14} />
+                    Mode gaucher
+                  </span>
+                  <span style={{
+                    width: '32px', height: '18px', borderRadius: '9px',
+                    background: isLefty ? 'var(--accent,#00f0ff)' : 'rgba(255,255,255,0.15)',
+                    position: 'relative', transition: 'background 0.2s', flexShrink: 0,
+                  }}>
+                    <span style={{
+                      position: 'absolute', top: '2px',
+                      left: isLefty ? '16px' : '2px',
+                      width: '14px', height: '14px', borderRadius: '50%',
+                      background: isLefty ? '#000' : '#fff',
+                      transition: 'left 0.2s',
+                    }} />
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Overflow menu */}
           <div ref={overflowRef} style={{ position: 'relative' }}>
