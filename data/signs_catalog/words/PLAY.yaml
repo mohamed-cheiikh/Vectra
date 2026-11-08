@@ -11,7 +11,7 @@ handshape:
     ring: folded
     pinky: extended
 location: neutral_space
-movement: circular_clockwise
+movement: wrist_waggle_side_to_side
 orientation: palm_forward
 non_manual_reminder: Expression détendue et joyeuse ; légèrement souriante pour refléter l'idée de jeu et de plaisir.
 common_mistakes:

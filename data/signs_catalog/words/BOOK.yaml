@@ -11,7 +11,7 @@ handshape:
     ring: extended
     pinky: extended
 location: neutral_space
-movement: circular_outward
+movement: opening_palms_outward
 orientation: palm_upward
 non_manual_reminder: Expression neutre ou studieuse ; le regard peut descendre vers les mains comme si vous lisiez réellement.
 common_mistakes:

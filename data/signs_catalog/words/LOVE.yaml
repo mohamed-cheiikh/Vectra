@@ -11,7 +11,7 @@ handshape:
     ring: folded
     pinky: folded
 location: chest
-movement: touch_together
+movement: crossing_arms_onto_chest
 orientation: palm_inward
 non_manual_reminder: Expression chaleureuse et sincère — sourire doux, regard bienveillant ; inclinez légèrement la tête pour renforcer l'émotion.
 common_mistakes:

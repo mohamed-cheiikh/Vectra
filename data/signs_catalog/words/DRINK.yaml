@@ -11,7 +11,7 @@ handshape:
     ring: curved
     pinky: curved
 location: mouth
-movement: circular_clockwise
+movement: tilting_wrist_back
 orientation: palm_left
 non_manual_reminder: Inclinez légèrement la tête en arrière comme si vous buviez réellement ; expression de satisfaction possible.
 common_mistakes:
