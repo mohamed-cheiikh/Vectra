@@ -1,12 +1,12 @@
 """
 SignCoach MR — Suite Complète de Tests Automatisés du Tuteur & RAG (Phase 6)
 Vérifie rigoureusement :
- 1. La validité des 34 fiches de signes (schema.yaml)
+ 1. La validité des 53 fiches de signes (schema.yaml)
  2. La règle des 3 phrases courtes maximum (Annexe A)
  3. Le traitement des confiances faibles (Règle 6)
  4. Le comportement sur fiches manquantes (Règle 1 : aucune invention)
  5. Le ciblage anatomique précis des doigts erronés
- 6. Plus de 35 cas de tests variés pour l'alphabet et le vocabulaire
+ 6. Plus de 40 cas de tests variés pour l'alphabet et le vocabulaire
 """
 
 import pytest
@@ -20,7 +20,7 @@ client = TestClient(app)
 
 # 1. Vérification du Catalogue et du Schéma YAML
 def test_catalog_has_all_cards():
-    assert len(catalog.cards) >= 34, f"Attendu >= 34 fiches, trouvé {len(catalog.cards)}"
+    assert len(catalog.cards) >= 53, f"Attendu >= 53 fiches, trouvé {len(catalog.cards)}"
     # Vérifier l'alphabet A-Z
     for letter_code in range(65, 91):
         letter = chr(letter_code)
@@ -29,11 +29,18 @@ def test_catalog_has_all_cards():
         assert card["gloss"] == letter
         assert card["theme"] == "alphabet"
 
-    # Vérifier les mots clés
+    # Vérifier les mots clés (politesse/besoins)
     for word in ["HELLO", "THANK-YOU", "PLEASE", "YES", "NO", "HELP", "WATER", "FINISH"]:
         card = catalog.get_card(word)
         assert card is not None, f"Fiche manquante pour le mot {word}"
         assert card["theme"] in ["politeness", "needs", "people"]
+
+    # Vérifier les nouveaux mots ajoutés (actions/basic/emotions)
+    for word in ["EAT", "DRINK", "GOOD", "BAD", "WORK", "PLAY", "HOT", "COLD", "LOVE", "BOOK"]:
+        card = catalog.get_card(word)
+        assert card is not None, f"Fiche manquante pour le nouveau mot {word}"
+        assert card["handshape"] is not None
+        assert card["theme"] in ["needs", "basic", "actions", "emotions"]
 
 # 2. Test des Règles Fondamentales du Tuteur (Annexe A)
 def test_rule_1_missing_card_no_invention():
@@ -98,13 +105,24 @@ TEST_CASES_LETTERS = [
     ("D", "1", 0.68, {"thumb": False, "middle": False}, False),
     ("U", "V", 0.82, {"index": False, "middle": False}, False),
     ("V", "U", 0.78, {"index": False, "middle": False}, False),
-    # Cas de vocabulaire
+    # Cas de vocabulaire — originaux
     ("HELLO", "HELLO", 0.90, {}, True),
     ("THANK-YOU", "THANK-YOU", 0.88, {}, True),
     ("PLEASE", "PLEASE", 0.85, {}, True),
     ("YES", "YES", 0.92, {}, True),
     ("NO", "NO", 0.91, {}, True),
     ("WATER", "WATER", 0.89, {}, True),
+    # Cas de vocabulaire — nouveaux signes
+    ("EAT", "EAT", 0.91, {}, True),
+    ("DRINK", "DRINK", 0.88, {}, True),
+    ("GOOD", "GOOD", 0.93, {}, True),
+    ("BAD", "BAD", 0.86, {}, True),
+    ("WORK", "WORK", 0.87, {}, True),
+    ("PLAY", "PLAY", 0.90, {}, True),
+    ("HOT", "HOT", 0.85, {}, True),
+    ("COLD", "COLD", 0.89, {}, True),
+    ("LOVE", "LOVE", 0.94, {}, True),
+    ("BOOK", "BOOK", 0.91, {}, True),
 ]
 
 @pytest.mark.parametrize("target, detected, conf, bad_fingers, expected_success", TEST_CASES_LETTERS)
@@ -139,13 +157,13 @@ def test_api_health():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
-    assert data["total_signs"] >= 34
+    assert data["total_signs"] >= 53
 
 def test_api_get_signs():
     response = client.get("/signs")
     assert response.status_code == 200
     data = response.json()
-    assert data["count"] >= 34
+    assert data["count"] >= 53
     assert len(data["alphabet"]) == 26
 
 def test_api_get_single_sign():
