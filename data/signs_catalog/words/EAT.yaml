@@ -1,0 +1,28 @@
+gloss: EAT
+type: word_isolated
+theme: needs
+dominant_hand: one_hand
+handshape:
+  description: Main en O plat — le pouce et les quatre doigts courbés se rejoignent en pointe, comme pour porter de la nourriture à la bouche. Deux tapotements répétés contre les lèvres.
+  fingers_state:
+    thumb: opposed
+    index: curved
+    middle: curved
+    ring: curved
+    pinky: curved
+location: mouth
+movement: double_tap
+orientation: palm_inward
+non_manual_reminder: Expression neutre ou légère anticipation ; la bouche peut s'entreouvrir légèrement comme pour manger.
+common_mistakes:
+- Utiliser une main ouverte à plat au lieu de la forme O pincée (confond avec GOOD ou PLEASE).
+- N'effectuer qu'un seul tapotement au lieu de deux.
+- Placer la main trop loin des lèvres sans contact léger.
+tutor_tips:
+- Pincez le bout de tous vos doigts contre le pouce, formant un cercle (lettre O).
+- Amenez doucement la pointe vers les lèvres et tapotez deux fois.
+- Le mouvement part du poignet, pas du coude.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

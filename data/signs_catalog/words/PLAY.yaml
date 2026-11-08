@@ -1,0 +1,28 @@
+gloss: PLAY
+type: word_isolated
+theme: actions
+dominant_hand: one_hand
+handshape:
+  description: Main en Y — pouce et auriculaire tendus vers l'extérieur, les trois autres doigts repliés en poing. La main s'agite de gauche à droite par un mouvement détendu du poignet.
+  fingers_state:
+    thumb: extended
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: extended
+location: neutral_space
+movement: circular_clockwise
+orientation: palm_forward
+non_manual_reminder: Expression détendue et joyeuse ; légèrement souriante pour refléter l'idée de jeu et de plaisir.
+common_mistakes:
+- Utiliser les deux mains (PLAY est unimanuel).
+- Bouger le coude ou l'épaule au lieu du seul poignet.
+- Tenir la main rigide sans agitation fluide.
+tutor_tips:
+- Formez le Y (pouce + auriculaire tendus, reste en poing).
+- Gardez le poignet souple et agitez la main de gauche à droite de façon détendue.
+- Le mouvement part exclusivement du poignet — l'avant-bras reste stable.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

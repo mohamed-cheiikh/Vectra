@@ -1,0 +1,28 @@
+gloss: HOT
+type: word_isolated
+theme: basic
+dominant_hand: one_hand
+handshape:
+  description: Main en griffe (doigts courbés et écartés, forme 5-claw), placée devant la bouche. Le poignet effectue une rotation brusque vers le bas, éloignant la main de la bouche comme pour rejeter une chose brûlante.
+  fingers_state:
+    thumb: extended
+    index: curved
+    middle: curved
+    ring: curved
+    pinky: curved
+location: mouth
+movement: outward_flick
+orientation: palm_inward
+non_manual_reminder: Expression d'inconfort ou de chaleur intense — bouche entrouverte, sourcils légèrement relevés.
+common_mistakes:
+- Utiliser un mouvement lent au lieu d'un pivot brusque du poignet.
+- Partir du front ou du cou au lieu de devant la bouche.
+- Fermer la main en poing (confond avec SORRY ou WORK).
+tutor_tips:
+- Courbez tous vos doigts en griffe et placez la paume face à votre bouche.
+- D'un coup de poignet sec, retournez la main vers le bas et l'extérieur.
+- La vitesse et la brusquerie du mouvement expriment la chaleur.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

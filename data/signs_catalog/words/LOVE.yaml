@@ -1,0 +1,28 @@
+gloss: LOVE
+type: word_isolated
+theme: emotions
+dominant_hand: two_hands_symmetric
+handshape:
+  description: Les deux bras croisés sur la poitrine (forme S des deux mains, poings fermés), dans un geste d'auto-étreinte. Les poings peuvent être fermés ou les bras croisés avec les paumes ouvertes contre les épaules.
+  fingers_state:
+    thumb: across_palm
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: chest
+movement: touch_together
+orientation: palm_inward
+non_manual_reminder: Expression chaleureuse et sincère — sourire doux, regard bienveillant ; inclinez légèrement la tête pour renforcer l'émotion.
+common_mistakes:
+- Confondre avec COLD — LOVE croise les bras sur la poitrine (étreinte), COLD tremble les poings devant soi.
+- Tenir les bras sans les croiser réellement (manque de netteté du signe).
+- Expression neutre : LOVE requiert une expression faciale positive marquée.
+tutor_tips:
+- Croisez les deux bras sur la poitrine, poings fermés (ou paumes sur épaules opposées).
+- Pressez légèrement comme dans une auto-étreinte sincère.
+- L'expression du visage est aussi importante que la gestuelle pour ce signe émotionnel.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

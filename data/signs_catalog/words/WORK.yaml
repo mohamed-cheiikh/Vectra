@@ -1,0 +1,28 @@
+gloss: WORK
+type: word_isolated
+theme: actions
+dominant_hand: two_hands_asymmetric
+handshape:
+  description: Les deux mains fermées en poing (forme S), pouce replié par-dessus les doigts. La main dominante tape deux fois le poignet de la main non dominante, mimant l'effort répété du travail.
+  fingers_state:
+    thumb: across_palm
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: double_tap
+orientation: palm_inward
+non_manual_reminder: Expression concentrée ou sérieuse évoquant l'effort ; légère tension dans les épaules.
+common_mistakes:
+- N'effectuer qu'un seul tapotement au lieu de deux.
+- Utiliser des mains ouvertes à plat au lieu des poings S.
+- Bouger le coude au lieu de garder les avant-bras stables et de taper avec le poignet.
+tutor_tips:
+- Formez un poing S des deux mains, pouce à l'extérieur.
+- Placez la main non dominante, poing horizontal, en appui.
+- Tapez deux fois le côté du poignet non dominant avec la partie latérale du poing dominant.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

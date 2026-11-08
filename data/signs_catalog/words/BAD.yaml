@@ -1,0 +1,28 @@
+gloss: BAD
+type: word_isolated
+theme: basic
+dominant_hand: one_hand
+handshape:
+  description: Main plate ouverte (forme B), doigts serrés et tendus. Posée initialement près de la bouche, paume vers l'intérieur, puis projetée vers l'avant-bas en se retournant brusquement paume vers le bas.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: mouth
+movement: forward_downward_arc
+orientation: palm_inward_to_forward
+non_manual_reminder: Expression faciale désapprobatrice — froncement de sourcils léger ou moue.
+common_mistakes:
+- Partir du menton au lieu de la bouche (confond avec GOOD).
+- Oublier de retourner la paume vers le bas à la fin du mouvement.
+- Mouvement trop lent ; BAD a un geste net et décisif.
+tutor_tips:
+- Posez la main plate près de votre bouche, le dos de la main vers vous, paume face à vous.
+- Lancez la main vers l'avant-bas en un arc, en retournant la paume face au sol.
+- Le retournement de paume est la clé : il exprime le rejet.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

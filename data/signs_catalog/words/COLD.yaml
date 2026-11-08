@@ -1,0 +1,28 @@
+gloss: COLD
+type: word_isolated
+theme: basic
+dominant_hand: two_hands_symmetric
+handshape:
+  description: Les deux mains fermées en poing (forme S), pouce replié par-dessus les doigts. Les deux poings se rapprochent du corps en tremblant, mimant un frisson de froid.
+  fingers_state:
+    thumb: across_palm
+    index: folded
+    middle: folded
+    ring: folded
+    pinky: folded
+location: neutral_space
+movement: snapping_closure_twice
+orientation: palm_inward
+non_manual_reminder: Haussez les épaules et resserrez le corps comme en frissonnant de froid ; expression d'inconfort ou de grelottement.
+common_mistakes:
+- Utiliser des mains ouvertes à plat au lieu des poings S.
+- Ne pas trembler/vibrer les mains (confond avec WORK qui tape).
+- Oublier l'expression corporelle de frisson qui renforce le sens.
+tutor_tips:
+- Fermez les deux mains en poing S serré.
+- Approchez les poings de votre torse en leur faisant mimer un frisson rapide de gauche à droite.
+- Exagérez légèrement le frisson corporel pour rendre le signe expressif et clair.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

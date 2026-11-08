@@ -1,0 +1,28 @@
+gloss: BOOK
+type: word_isolated
+theme: basic
+dominant_hand: two_hands_symmetric
+handshape:
+  description: Les deux mains plates (forme B), paumes jointes et doigts pointant vers l'avant, s'écartent comme on ouvre un livre, les bords externes restant en contact.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: neutral_space
+movement: circular_outward
+orientation: palm_upward
+non_manual_reminder: Expression neutre ou studieuse ; le regard peut descendre vers les mains comme si vous lisiez réellement.
+common_mistakes:
+- Confondre avec SCHOOL — SCHOOL claque les deux paumes l'une contre l'autre, BOOK ouvre les deux mains comme un livre.
+- Séparer complètement les deux mains (les bords externes des paumes restent en contact dans BOOK).
+- Orienter les doigts vers le haut au lieu de vers l'avant.
+tutor_tips:
+- Joignez les deux paumes plates, doigts vers l'avant (comme un livre fermé).
+- Ouvrez les mains vers l'extérieur en gardant le contact entre les paumes des pouces.
+- Mimez exactement le geste d'ouvrir un livre posé à plat devant vous.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

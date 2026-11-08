@@ -1,0 +1,28 @@
+gloss: GOOD
+type: word_isolated
+theme: basic
+dominant_hand: one_hand
+handshape:
+  description: Main plate ouverte (forme B), doigts serrés et tendus. Part du menton, paume vers l'intérieur, puis s'avance en arc fluide, paume tournée vers le haut, pour déposer positivement.
+  fingers_state:
+    thumb: across_palm
+    index: extended
+    middle: extended
+    ring: extended
+    pinky: extended
+location: chin
+movement: chin_to_forward
+orientation: palm_upward_base
+non_manual_reminder: Hoche légèrement la tête pour renforcer l'approbation ; expression positive et ouverte.
+common_mistakes:
+- Partir de la bouche ou du front au lieu du menton (confond avec THANK_YOU ou HELLO).
+- Garder la paume vers l'intérieur tout au long du mouvement au lieu de la retourner vers le haut.
+- Mouvement trop court et trop brusque.
+tutor_tips:
+- Placez la main plate (B) près du menton, le dos de la main vers vous.
+- Avancez la main vers votre interlocuteur en retournant la paume vers le haut, comme pour offrir quelque chose.
+- Terminez avec la paume visible et tournée vers le ciel.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'

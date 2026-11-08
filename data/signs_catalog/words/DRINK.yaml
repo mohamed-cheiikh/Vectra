@@ -1,0 +1,28 @@
+gloss: DRINK
+type: word_isolated
+theme: needs
+dominant_hand: one_hand
+handshape:
+  description: Main en C — pouce et doigts courbés forment la lettre C. Le pouce pointe vers les lèvres. Le poignet s'incline vers le haut comme pour boire dans un verre imaginaire.
+  fingers_state:
+    thumb: extended
+    index: curved
+    middle: curved
+    ring: curved
+    pinky: curved
+location: mouth
+movement: circular_clockwise
+orientation: palm_left
+non_manual_reminder: Inclinez légèrement la tête en arrière comme si vous buviez réellement ; expression de satisfaction possible.
+common_mistakes:
+- Utiliser une forme O pincée (confond avec EAT — EAT tapote, DRINK incline).
+- Plier le coude au lieu de pivoter uniquement le poignet.
+- Ne pas incliner suffisamment pour mimer le geste de boire.
+tutor_tips:
+- Formez la lettre C avec la main, pouce face aux lèvres.
+- Gardez la main immobile et faites pivoter le poignet vers le haut, comme pour vider un verre.
+- L'axe du mouvement est le poignet, pas le coude.
+validation:
+  source: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
+  verified_by: Relecteur Linguistique ASL
+  date: '2026-11-06'
