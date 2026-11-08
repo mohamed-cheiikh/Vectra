@@ -1,18 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand } from 'lucide-react';
+import { SRS } from '../engine/srs.js';
 
 export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const current = currentMode || activeMode;
   const [showOverflow, setShowOverflow] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isLefty, setIsLefty] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
+  const [dueCount, setDueCount] = useState(() => SRS.getToReview().length);
   const overflowRef = useRef(null);
   const settingsRef = useRef(null);
+
+  // Refresh due count when tab becomes visible or on mount
+  useEffect(() => {
+    const refresh = () => setDueCount(SRS.getToReview().length);
+    document.addEventListener('visibilitychange', refresh);
+    const id = setInterval(refresh, 60000);
+    return () => { document.removeEventListener('visibilitychange', refresh); clearInterval(id); };
+  }, []);
 
   const tabs = [
     { id: 'practice', label: 'Pratiquer', icon: Camera },
     { id: 'study',    label: 'Voir (3D)', icon: Eye },
-    { id: 'listen',   label: 'Écouter',   icon: Headphones },
+    { id: 'listen',   label: 'Écouter',   icon: Headphones, badge: dueCount > 0 ? dueCount : null },
     { id: 'pairs',    label: 'Paires',    icon: GitMerge },
     { id: 'quiz',     label: 'Quiz',      icon: Award },
     { id: 'progress', label: 'Progrès',   icon: TrendingUp },
@@ -88,11 +98,22 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
                 role="tab"
                 aria-selected={isActive}
                 aria-controls={`view-${tab.id}`}
-                style={{ padding: '6px 10px', fontSize: '12px', gap: '4px' }}
+                style={{ padding: '6px 10px', fontSize: '12px', gap: '4px', position: 'relative' }}
               >
                 <Icon size={14} aria-hidden="true" />
                 <span style={{ display: 'none' }} className="nav-label">{tab.label}</span>
                 <span className="nav-label-visible">{tab.label}</span>
+                {tab.badge != null && (
+                  <span style={{
+                    position: 'absolute', top: '2px', right: '2px',
+                    background: '#f59e0b', color: '#000',
+                    borderRadius: '8px', fontSize: '9px', fontWeight: 800,
+                    padding: '1px 4px', lineHeight: '14px', minWidth: '14px',
+                    textAlign: 'center',
+                  }}>
+                    {tab.badge > 99 ? '99+' : tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}
