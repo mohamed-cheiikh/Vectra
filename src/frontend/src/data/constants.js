@@ -52,7 +52,9 @@ export const DESCRIPTIONS = {
   'HOT': "Main en griffe devant la bouche qui se retourne brusquement vers le bas.",
   'COLD': "Les deux poings (S) se rapprochent du corps en tremblant — frisson de froid.",
   'LOVE': "Les deux bras croisés (poings S) se pressent contre la poitrine — étreinte.",
-  'BOOK': "Les deux mains plates (B) paumes jointes s'écartent comme on ouvre un livre."
+  'BOOK': "Les deux mains plates (B) paumes jointes s'écartent comme on ouvre un livre.",
+  'NO': "Index et majeur claquent deux fois sur le pouce tendu — pince horizontale rapide.",
+  'FINISH': "Les deux mains ouvertes (5) basculement vif paumes vers l'extérieur — signe de fin net."
 };
 
 export const WORD_VIDEOS = {
@@ -71,7 +73,8 @@ export const PRACTICE_WORDS = [
   'HELLO', 'THANK_YOU', 'PLEASE', 'HELP',
   'SORRY', 'NAME', 'WATER', 'YES',
   'I_LOVE_YOU', 'HOME', 'FAMILY', 'MORE', 'FRIEND', 'SCHOOL',
-  'EAT', 'DRINK', 'GOOD', 'BAD', 'WORK', 'PLAY', 'HOT', 'COLD', 'LOVE', 'BOOK'
+  'EAT', 'DRINK', 'GOOD', 'BAD', 'WORK', 'PLAY', 'HOT', 'COLD', 'LOVE', 'BOOK',
+  'NO', 'FINISH'
 ];
 
 // Words that the SequenceClassifier model can actually recognize.
@@ -107,7 +110,9 @@ export const WORD_HANDSHAPES = {
   'HOT': 'C',
   'COLD': 'S',
   'LOVE': 'S',
-  'BOOK': 'B'
+  'BOOK': 'B',
+  'NO': 'H',
+  'FINISH': 'B'
 };
 
 export const PHONOLOGY_TRANSLATIONS = {
@@ -142,6 +147,7 @@ export const PHONOLOGY_TRANSLATIONS = {
   'nodding_down_twice': 'Deux hochements verticaux du poignet (oui)',
   'tapping_fingers_cross': 'Deux tapotements croisés des doigts en croix (nom)',
   'snapping_closure_twice': 'Double claquement des doigts sur le pouce (non)',
+  'snapping_closure': 'Claquement des doigts index+majeur sur le pouce',
   'outward_flick': 'Mouvement sec d\'ouverture vers l\'extérieur (fini)',
   'double_tap': 'Deux tapotements répétés',
   'circular_motion': 'Mouvement circulaire',

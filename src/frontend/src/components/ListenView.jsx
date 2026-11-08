@@ -51,6 +51,7 @@ const MOVEMENT_LABELS = {
   crossing_arms_onto_chest: 'Bras croisés sur la poitrine',
   opening_palms_outward: 'Ouverture des paumes (livre)',
   snapping_closure_twice: 'Double claquement de doigts',
+  snapping_closure: 'Claquement index+majeur sur pouce',
   wrist_tap_twice: 'Double tapotement de poignet',
 };
 

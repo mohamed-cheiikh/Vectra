@@ -1000,4 +1000,76 @@ export const SIGN_SPECIFICATIONS = {
     },
     sources: "ASL-LEX 2.0 (ID: 0252), Lifeprint / Dr. Bill Vicars ('BOOK Sign')"
   },
+
+  // NO — 1 main, index+majeur claquent sur le pouce, espace neutre
+  'NO': {
+    id: 'NO',
+    label: 'NO (Non)',
+    type: 'word',
+    twoHands: { required: false, relation: 'unimanual' },
+    handshape: {
+      baseShape: 'H',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'folded',
+        pinky: 'folded'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.70 },
+    palmOrientation: { target: 'palm_forward', toleranceDegrees: 50 },
+    movement: {
+      type: 'snapping_closure',
+      requiredSnaps: 2,
+      maxIntervalMs: 1200,
+      contactThresholdBodyScale: 0.08
+    },
+    tutorTips: {
+      handshape: "Dressez l'index et le majeur tendus, pouce également tendu vers l'avant.",
+      location: "Tenez la main devant vous en espace neutre.",
+      movement: "Faites claquer rapidement l'index et le majeur contre le pouce, deux fois.",
+      contrast: "Attention : il faut DEUX doigts (index + majeur) sur le pouce, pas l'index seul.",
+      success: "Parfait ! Signe NO validé avec le double claquement index+majeur sur pouce."
+    },
+    sources: "ASL-LEX 2.0 (ID: 1500), Lifeprint / Dr. Bill Vicars ('NO Sign')"
+  },
+
+  // FINISH (Terminé) — 2 mains 5 en espace neutre, bascule rapide vers l'extérieur
+  'FINISH': {
+    id: 'FINISH',
+    label: 'FINISH (Terminé)',
+    type: 'word',
+    twoHands: {
+      required: true,
+      relation: 'symmetric',
+      maxInterHandDistanceBodyScale: 0.80
+    },
+    handshape: {
+      baseShape: 'B',
+      expectedFingers: {
+        thumb: 'extended',
+        index: 'extended',
+        middle: 'extended',
+        ring: 'extended',
+        pinky: 'extended'
+      }
+    },
+    location: { targetAnchor: 'neutral_space', maxDistanceBodyScale: 0.90 },
+    palmOrientation: { target: 'palm_forward', toleranceDegrees: 55 },
+    movement: {
+      type: 'outward_flick',
+      requiredFlicks: 1,
+      maxIntervalMs: 1000
+    },
+    tutorTips: {
+      handshape: "Ouvrez les deux mains, tous les doigts écartés, paumes vers vous.",
+      location: "Tenez les deux mains ouvertes devant votre poitrine.",
+      movement: "Tournez vivement les deux mains vers l'extérieur en un mouvement net et décisif.",
+      twoHands: "Les deux mains effectuent le mouvement simultanément.",
+      contrast: "Attention : FINISH utilise les deux mains ouvertes — différent de GOOD (1 main B) ou PLEASE (paume plate).",
+      success: "Bravo ! Signe FINISH validé avec le basculement vif des deux mains ouvertes."
+    },
+    sources: "ASL-LEX 2.0 (ID: 0817), Lifeprint / Dr. Bill Vicars ('FINISH Sign')"
+  },
 };
