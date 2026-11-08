@@ -5,8 +5,11 @@ const CACHE_NAME = 'signcoach-v3.1.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/manifest.json',
   '/data/signs_catalog.json',
   '/models/canonical_hands.json',
+  '/models/alphabet_weights.json',
+  '/models/sequence_model_weights.json',
 ];
 
 self.addEventListener('install', (event) => {
