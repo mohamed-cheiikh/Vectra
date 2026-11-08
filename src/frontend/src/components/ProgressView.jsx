@@ -130,6 +130,7 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const todayDay = Math.floor(Date.now() / 86400000);
   const lastDay = Math.floor((gameState.lastActivity || 0) / 86400000);
   const streakAtRisk = gameState.streak > 0 && lastDay < todayDay;
+  const signOfDay = ALL_SIGNS[todayDay % ALL_SIGNS.length];
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px 60px' }}>
@@ -169,6 +170,28 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
           </button>
         </div>
       )}
+
+      {/* ── Sign of the Day ── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(167,139,250,0.07)', border: '1px solid rgba(167,139,250,0.25)', borderRadius: '14px', padding: '14px 20px', marginBottom: '24px', gap: '12px', flexWrap: 'wrap' }}>
+        <div>
+          <span style={{ fontSize: '14px', fontWeight: 700, color: '#a78bfa' }}>
+            Signe du jour
+          </span>
+          <span style={{ fontSize: '20px', fontWeight: 900, color: '#fff', marginLeft: '12px' }}>
+            {signOfDay.replace('_', ' ')}
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button onClick={() => { onSelectPracticeSign?.(signOfDay); setActiveView?.('study'); }}
+            style={{ padding: '7px 16px', borderRadius: '20px', border: '1px solid rgba(167,139,250,0.4)', background: 'transparent', color: '#a78bfa', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+            Voir (3D)
+          </button>
+          <button onClick={() => { onSelectPracticeSign?.(signOfDay); setActiveView?.('practice'); }}
+            style={{ padding: '7px 16px', borderRadius: '20px', border: 'none', background: 'rgba(167,139,250,0.2)', color: '#a78bfa', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
+            Pratiquer →
+          </button>
+        </div>
+      </div>
 
       {/* ── Header Stats ── */}
       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '32px' }}>
