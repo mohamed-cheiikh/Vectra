@@ -17,6 +17,7 @@ const BADGE_DEFS = [
       { level: 3, label: 'Vétéran', threshold: 20 },
     ],
     check: (s, store, tier) => Object.values(s).filter(v => v.successes >= 1).length >= tier.threshold,
+    getValue: (s) => Object.values(s).filter(v => v.successes >= 1).length,
   },
   {
     id: 'alphabet_master', label: 'Maître Alphabet', icon: 'Star',
@@ -29,6 +30,10 @@ const BADGE_DEFS = [
       const scores = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => s[l]?.avgScore || 0);
       return scores.every(sc => sc >= tier.threshold);
     },
+    getValue: (s) => {
+      const scores = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => s[l]?.avgScore || 0);
+      return Math.round(Math.min(...scores) * 100);
+    },
   },
   {
     id: 'week_streak', label: 'Série Quotidienne', icon: 'Flame',
@@ -38,6 +43,7 @@ const BADGE_DEFS = [
       { level: 3, label: '30 jours', threshold: 30 },
     ],
     check: (s, store, tier) => (store.streak || 0) >= tier.threshold,
+    getValue: (s, store) => store.streak || 0,
   },
   {
     id: 'receptive_pro', label: "Pro de l'Écoute", icon: 'Headphones',
@@ -47,6 +53,7 @@ const BADGE_DEFS = [
       { level: 3, label: 'Or', threshold: 500 },
     ],
     check: (s, store, tier) => (store.xpSources?.receptive || 0) >= tier.threshold,
+    getValue: (s, store) => store.xpSources?.receptive || 0,
   },
   {
     id: 'minimal_pair', label: 'Expert Paires', icon: 'GitMerge',
@@ -56,6 +63,7 @@ const BADGE_DEFS = [
       { level: 3, label: 'Or', threshold: 500 },
     ],
     check: (s, store, tier) => (store.xpSources?.minimalPairs || 0) >= tier.threshold,
+    getValue: (s, store) => store.xpSources?.minimalPairs || 0,
   },
   {
     id: 'phonology_ace', label: 'As de Phonologie', icon: 'Target',
@@ -70,6 +78,9 @@ const BADGE_DEFS = [
       ).length;
       return perfectSigns >= tier.threshold;
     },
+    getValue: (s) => Object.values(s).filter(v =>
+      v.paramScores && Object.values(v.paramScores).every(p => p >= 0.9)
+    ).length,
   },
   {
     id: 'speed_signer', label: 'Signeur Rapide', icon: 'Zap',
@@ -84,6 +95,12 @@ const BADGE_DEFS = [
       const last3 = t.slice(-3);
       return (last3[2] - last3[0]) < tier.threshold;
     },
+    getValue: (s, store) => {
+      const t = store.recentValidationTimes || [];
+      if (t.length < 3) return null;
+      const last3 = t.slice(-3);
+      return last3[2] - last3[0];
+    },
   },
   {
     id: 'full_vocab', label: 'Vocabulaire Complet', icon: 'BookOpen',
@@ -93,6 +110,7 @@ const BADGE_DEFS = [
       { level: 3, label: 'Or', threshold: PRACTICE_WORDS.length },
     ],
     check: (s, store, tier) => PRACTICE_WORDS.filter(w => s[w]?.successes >= 1).length >= tier.threshold,
+    getValue: (s) => PRACTICE_WORDS.filter(w => s[w]?.successes >= 1).length,
   },
 ];
 
@@ -157,6 +175,18 @@ export const Gamification = {
 
   getBadgeDefs() {
     return BADGE_DEFS;
+  },
+
+  getBadgeProgress(allStats) {
+    const store = SRS.getStore();
+    return BADGE_DEFS.map(def => {
+      const unlockedTierLevels = new Set((store.badges || [])
+        .filter(b => b.startsWith(`${def.id}_`))
+        .map(b => parseInt(b.split('_').pop(), 10)));
+      const nextTier = def.tiers.find(t => !unlockedTierLevels.has(t.level));
+      const current = def.getValue ? def.getValue(allStats, store) : null;
+      return { id: def.id, current, nextTier: nextTier || null };
+    });
   },
 
   recordValidationTime() {

@@ -75,6 +75,7 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const [dueList, setDueList] = useState([]);
   const [allStats, setAllStats] = useState({});
   const [badgeDefs, setBadgeDefs] = useState([]);
+  const [badgeProgress, setBadgeProgress] = useState([]);
   const [radarData, setRadarData] = useState({});
   const [isLeftHanded, setIsLeftHanded] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
 
@@ -97,6 +98,7 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
     const stats = Progress.getAll();
     setAllStats(stats);
     setBadgeDefs(Gamification.getBadgeDefs());
+    setBadgeProgress(Gamification.getBadgeProgress(stats));
 
     // Compute average radar across all practiced signs
     const params = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
@@ -308,7 +310,7 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
       <section style={{ marginBottom: '32px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', color: 'var(--text)' }}>Badges</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '10px' }}>
-          {badgeDefs.map(def => {
+          {badgeDefs.map((def, defIdx) => {
             const Icon = ICON_MAP[def.icon] || Award;
             const tiers = def.tiers || [{ level: 1, label: '' }];
             const unlockedTiers = tiers.filter(t => earnedBadges.has(`${def.id}_${t.level}`));
@@ -317,6 +319,10 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
             const allUnlocked = unlockedTiers.length === tiers.length;
             const tierColors = { 1: '#cd7f32', 2: '#c0c0c0', 3: '#fbbf24' };
             const activeColor = highestTier ? tierColors[highestTier.level] : 'rgba(255,255,255,0.3)';
+            const prog = badgeProgress[defIdx];
+            const progressPct = (prog && nextTier && prog.current !== null && !allUnlocked)
+              ? Math.min(100, Math.round((prog.current / nextTier.threshold) * 100))
+              : null;
             return (
               <div key={def.id} style={{
                 padding: '14px 12px', borderRadius: '12px', textAlign: 'center',
@@ -333,6 +339,12 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
                     <div key={t.level} title={t.label} style={{ width: '10px', height: '10px', borderRadius: '50%', background: earnedBadges.has(`${def.id}_${t.level}`) ? tierColors[t.level] : 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.1)' }} />
                   ))}
                 </div>
+                {/* Progress bar toward next tier */}
+                {progressPct !== null && (
+                  <div style={{ margin: '5px 0 3px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${progressPct}%`, background: nextTier ? (tierColors[nextTier.level] || activeColor) : activeColor, transition: 'width 0.5s ease' }} />
+                  </div>
+                )}
                 {allUnlocked
                   ? <div style={{ fontSize: '9px', color: '#fbbf24' }}>Maîtrisé ✓</div>
                   : highestTier
