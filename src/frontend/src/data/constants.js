@@ -48,7 +48,7 @@ export const DESCRIPTIONS = {
   'GOOD': "Main plate (B) part du menton vers l'avant, paume vers le haut.",
   'BAD': "Main plate (B) part de la bouche et se retourne vers le bas.",
   'WORK': "Les deux poings (S) se tapent l'un sur l'autre au niveau du poignet — geste de travail répété.",
-  'PLAY': "Les deux mains en Y (pouce + auriculaire) s'agitent simultanément de gauche à droite.",
+  'PLAY': "Main en Y (pouce + auriculaire tendus) s'agite de gauche à droite — mouvement détendu de poignet.",
   'HOT': "Main en griffe devant la bouche qui se retourne brusquement vers le bas.",
   'COLD': "Les deux poings (S) se rapprochent du corps en tremblant — frisson de froid.",
   'LOVE': "Les deux bras croisés (poings S) se pressent contre la poitrine — étreinte.",
