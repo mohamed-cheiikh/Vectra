@@ -120,9 +120,30 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const xpInLevel = gameState.xp % 100;
   const earnedBadges = new Set(gameState.badges);
   const dueCount = dueList.length;
+  const todayDay = Math.floor(Date.now() / 86400000);
+  const lastDay = Math.floor((gameState.lastActivity || 0) / 86400000);
+  const streakAtRisk = gameState.streak > 0 && lastDay < todayDay;
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px 60px' }}>
+
+      {/* ── Streak At Risk Banner ── */}
+      {streakAtRisk && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,120,73,0.08)', border: '1px solid rgba(255,120,73,0.35)', borderRadius: '14px', padding: '14px 20px', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#ff7849' }}>
+              🔥 Série en danger !
+            </span>
+            <span style={{ fontSize: '13px', color: 'var(--text-muted)', marginLeft: '8px' }}>
+              Pratiquez aujourd'hui pour maintenir votre série de {gameState.streak} jour{gameState.streak > 1 ? 's' : ''}
+            </span>
+          </div>
+          <button onClick={() => setActiveView ? setActiveView('practice') : onSelectPracticeSign?.(null)}
+            style={{ padding: '8px 18px', borderRadius: '20px', border: 'none', background: '#ff7849', color: '#000', cursor: 'pointer', fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            Pratiquer maintenant →
+          </button>
+        </div>
+      )}
 
       {/* ── SRS Auto-Session Banner ── */}
       {dueCount > 0 && (

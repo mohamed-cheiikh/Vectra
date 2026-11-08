@@ -151,6 +151,7 @@ export const Gamification = {
       streak: store.streak || 0,
       badges: store.badges || [],
       xpSources: store.xpSources || { practice: 0, receptive: 0, minimalPairs: 0 },
+      lastActivity: store.lastActivity || 0,
     };
   },
 
