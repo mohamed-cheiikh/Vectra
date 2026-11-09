@@ -179,9 +179,9 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
               {dueCount} signe{dueCount > 1 ? 's' : ''} à revoir maintenant
             </span>
           </div>
-          <button onClick={() => setActiveView ? setActiveView('practice') : onSelectPracticeSign?.(dueList[0])}
+          <button onClick={() => { onSelectPracticeSign?.(dueList[0]); setActiveView?.('listen'); }}
             style={{ padding: '8px 18px', borderRadius: '20px', border: 'none', background: 'var(--accent,#00f0ff)', color: '#000', cursor: 'pointer', fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-            Commencer →
+            Réviser →
           </button>
         </div>
       )}
