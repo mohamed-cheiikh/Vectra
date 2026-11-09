@@ -119,6 +119,32 @@ Progress.update('WATER', { status: 'searching', score: 0.3, checks: [] });
 const statsW = Progress.getSignStats('WATER');
 assert(statsW.successes === 0, `status=searching ignoré (got ${statsW.successes})`);
 
+// ── Gamification.getBadgeProgress ──────────────────────────────────────────
+console.log('\n11. Gamification.getBadgeProgress — retourne current et nextTier');
+SRS._store = null;
+const bpStats = { 'A': { attempts:3, successes:3, avgScore:0.9, paramScores:{} } };
+const store3 = SRS.getStore();
+store3.signStats = bpStats;
+SRS.saveStore();
+const progress = Gamification.getBadgeProgress(bpStats);
+assert(Array.isArray(progress), 'getBadgeProgress retourne un tableau');
+const fpEntry = progress.find(p => p.id === 'first_sign');
+assert(fpEntry !== undefined, 'entry first_sign présente dans getBadgeProgress');
+assert(fpEntry.current === 1, `first_sign.current === 1 (got ${fpEntry?.current})`);
+assert(fpEntry.nextTier !== null, 'first_sign.nextTier non null (badge non totalement débloqué)');
+
+console.log('\n12. Gamification.getBadgeProgress — full_vocab croît avec les mots pratiqués');
+SRS._store = null;
+const vocabStats = {};
+['EAT','DRINK','GOOD'].forEach(w => { vocabStats[w] = { successes:1, avgScore:0.9, paramScores:{} }; });
+const store4 = SRS.getStore();
+store4.signStats = vocabStats;
+SRS.saveStore();
+const vp = Gamification.getBadgeProgress(vocabStats);
+const fvEntry = vp.find(p => p.id === 'full_vocab');
+assert(fvEntry !== undefined, 'entry full_vocab présente');
+assert(fvEntry.current === 3, `full_vocab.current === 3 (got ${fvEntry?.current})`);
+
 // ── Résumé ──────────────────────────────────────────────────────────────────
 console.log(`\n${'='.repeat(60)}`);
 console.log(`Résultats Tests Engines : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);
