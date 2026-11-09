@@ -138,6 +138,19 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const earnedBadges = new Set(gameState.badges);
   const dueCount = dueList.length;
   const todayDay = Math.floor(Date.now() / 86400000);
+  // Weekly activity: set of day numbers that had at least one validation in the past 7 days
+  const activeDays = (() => {
+    const store = SRS.getStore();
+    const times = store.recentValidationTimes || [];
+    const days = new Set();
+    for (const t of times) {
+      const d = Math.floor(t / 86400000);
+      if (todayDay - d < 7) days.add(d);
+    }
+    // Also include today if dailyValidations > 0
+    if ((store.dailyCountDay === todayDay) && (store.dailyValidations || 0) > 0) days.add(todayDay);
+    return days;
+  })();
   const lastDay = Math.floor((gameState.lastActivity || 0) / 86400000);
   const streakAtRisk = gameState.streak > 0 && lastDay < todayDay;
   // Prioritise unpracticed signs, then lowest-scoring — deterministic per day via seed
@@ -263,6 +276,32 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Mode main</div>
         </div>
       </div>
+
+      {/* ── Weekly Activity Heatmap ── */}
+      <section style={{ marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '10px', color: 'var(--text-muted)' }}>
+          Activité cette semaine
+        </h2>
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          {Array.from({ length: 7 }, (_, i) => {
+            const d = todayDay - 6 + i;
+            const active = activeDays.has(d);
+            const isToday = d === todayDay;
+            const dayName = new Date(d * 86400000).toLocaleDateString('fr-FR', { weekday: 'short' });
+            return (
+              <div key={d} style={{ flex: 1, textAlign: 'center' }}>
+                <div style={{ height: '32px', borderRadius: '8px', background: active ? 'rgba(16,229,153,0.4)' : 'rgba(255,255,255,0.05)', border: isToday ? '1.5px solid rgba(0,240,255,0.5)' : '1px solid rgba(255,255,255,0.08)', transition: 'background 0.3s', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {active && <span style={{ fontSize: '14px' }}>✓</span>}
+                </div>
+                <div style={{ fontSize: '10px', color: isToday ? 'var(--accent,#00f0ff)' : 'var(--text-muted)', marginTop: '4px', fontWeight: isToday ? 700 : 400, textTransform: 'capitalize' }}>{dayName}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ fontSize: '11px', color: 'var(--text-ghost)', marginTop: '6px' }}>
+          {activeDays.size}/7 jours actifs cette semaine
+        </div>
+      </section>
 
       {/* ── SRS Queue ── */}
       <section style={{ marginBottom: '32px' }}>
