@@ -29,6 +29,9 @@ const MINIMAL_PAIRS = [
   { pair: ['WORK', 'COLD'],       param: 'movement',    hint: 'Tapotement de poignet vs tremblement' },
   { pair: ['LOVE', 'COLD'],       param: 'location',    hint: 'Bras croisés sur poitrine vs tremblement devant soi' },
   { pair: ['PLAY', 'I_LOVE_YOU'], param: 'movement',    hint: 'Agitation latérale vs statique' },
+  { pair: ['YES', 'NO'],         param: 'handshape',   hint: 'Poing S (hochement) vs index+majeur H (claquement)' },
+  { pair: ['NO', 'NAME'],        param: 'movement',    hint: 'Même forme H — claquement pouce vs tapotement croisé' },
+  { pair: ['FINISH', 'BOOK'],    param: 'movement',    hint: 'Ouverture vive vers l\'extérieur vs ouverture douce de livre' },
 ];
 
 const PARAM_LABELS = {
