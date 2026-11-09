@@ -132,7 +132,12 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const todayDay = Math.floor(Date.now() / 86400000);
   const lastDay = Math.floor((gameState.lastActivity || 0) / 86400000);
   const streakAtRisk = gameState.streak > 0 && lastDay < todayDay;
-  const signOfDay = ALL_SIGNS[todayDay % ALL_SIGNS.length];
+  // Prioritise unpracticed signs, then lowest-scoring — deterministic per day via seed
+  const signOfDay = (() => {
+    const unpracticed = ALL_SIGNS.filter(id => !allStats[id] || allStats[id].successes === 0);
+    const pool = unpracticed.length > 0 ? unpracticed : ALL_SIGNS;
+    return pool[todayDay % pool.length];
+  })();
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px 60px' }}>
