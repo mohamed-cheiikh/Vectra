@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) {
+  const [quizCategory, setQuizCategory] = useState('alphabet'); // 'alphabet' | 'vocabulary'
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -45,9 +46,9 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
   }, []);
 
   // Initialiser une nouvelle session de 5 questions — SRS-driven
-  const startNewQuiz = () => {
-    const pool = [...STATIC_ALPHABET];
-    const dueList = SRS.getToReview().filter(id => STATIC_ALPHABET.includes(id));
+  const startNewQuiz = (category = quizCategory) => {
+    const pool = category === 'vocabulary' ? [...PRACTICE_WORDS] : [...STATIC_ALPHABET];
+    const dueList = SRS.getToReview().filter(id => pool.includes(id));
     setDueCount(dueList.length);
 
     // Prioritize due signs, fill with random if needed
@@ -138,20 +139,29 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     <div className="quiz-container" style={{ width: '100%', maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px', padding: '0 16px' }}>
       
       {/* En-tête du Quiz */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '4px 12px', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '9999px', fontSize: '12px', color: '#fbbf24', fontWeight: 600, marginBottom: '6px' }}>
             <Award size={14} />
             <span>Évaluation Interactive & Répétition Espacée</span>
           </div>
           <h2 style={{ fontSize: 'clamp(1.4rem, 2.5vw, 2rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            Quiz Dactylologie ASL
+            {quizCategory === 'vocabulary' ? 'Quiz Vocabulaire ASL' : 'Quiz Dactylologie ASL'}
             {dueCount > 0 && (
               <span style={{ padding: '2px 10px', borderRadius: '20px', background: 'rgba(0,240,255,0.15)', color: 'var(--accent, #00f0ff)', fontSize: '13px', fontWeight: 600 }}>
                 {dueCount} à réviser (SRS)
               </span>
             )}
           </h2>
+        </div>
+        {/* Category toggle */}
+        <div style={{ display: 'flex', background: 'rgba(6, 8, 15, 0.7)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)' }}>
+          {[{ id: 'alphabet', label: 'Alphabet A–Z' }, { id: 'vocabulary', label: `Vocabulaire (${PRACTICE_WORDS.length})` }].map(tab => (
+            <button key={tab.id} onClick={() => { setQuizCategory(tab.id); startNewQuiz(tab.id); }}
+              style={{ padding: '6px 14px', borderRadius: '7px', border: 'none', background: quizCategory === tab.id ? 'var(--primary, #00f0ff)' : 'transparent', color: quizCategory === tab.id ? '#040810' : 'var(--text-muted)', fontWeight: 700, fontSize: '12px', cursor: 'pointer', transition: 'all 0.2s ease' }}>
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {!isFinished && questions.length > 0 && (
@@ -181,8 +191,15 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
         }}>
           
           <h3 style={{ fontSize: '1.25rem', fontWeight: 700, textAlign: 'center', margin: 0, color: '#f8fafc' }}>
-            Quelle lettre dactylologique correspond à cette pose de main ?
+            {quizCategory === 'vocabulary'
+              ? 'Quel signe de vocabulaire correspond à cette description ?'
+              : 'Quelle lettre dactylologique correspond à cette pose de main ?'}
           </h3>
+          {quizCategory === 'vocabulary' && DESCRIPTIONS[currentQ?.targetId] && (
+            <div style={{ padding: '14px 20px', borderRadius: '12px', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)', fontSize: '14px', color: '#e2e8f0', lineHeight: 1.6, maxWidth: '540px', textAlign: 'center', fontStyle: 'italic' }}>
+              {DESCRIPTIONS[currentQ.targetId]}
+            </div>
+          )}
 
           {/* Zone Aperçu 3D Réaliste */}
           <div style={{
@@ -242,7 +259,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '16px 20px',
+                    padding: quizCategory === 'vocabulary' ? '12px 16px' : '16px 20px',
                     borderRadius: '14px',
                     background: btnBg,
                     border: btnBorder,
@@ -251,19 +268,29 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
                     fontSize: '18px',
                     fontWeight: 700,
                     transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.3)' : 'none'
+                    boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.3)' : 'none',
+                    gap: '10px'
                   }}
                 >
-                  <span style={{ fontSize: '24px', fontWeight: 900 }}>{opt}</span>
-                  <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
-                    {DESCRIPTIONS[opt]?.split(',')[0] || `Lettre ${opt}`}
-                  </span>
-                  {hasAnswered && isCorrectAnswer && <CheckCircle2 size={20} color="#10b981" />}
-                  {hasAnswered && isSelected && !isCorrectAnswer && <XCircle size={20} color="#ef4444" />}
+                  <span style={{ fontSize: quizCategory === 'vocabulary' ? '15px' : '24px', fontWeight: 900 }}>{opt.replace(/_/g, ' ')}</span>
+                  {quizCategory === 'alphabet' && (
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
+                      {DESCRIPTIONS[opt]?.split(',')[0] || `Lettre ${opt}`}
+                    </span>
+                  )}
+                  {hasAnswered && isCorrectAnswer && <CheckCircle2 size={20} color="#10b981" style={{ flexShrink: 0 }} />}
+                  {hasAnswered && isSelected && !isCorrectAnswer && <XCircle size={20} color="#ef4444" style={{ flexShrink: 0 }} />}
                 </button>
               );
             })}
           </div>
+
+          {/* Keyboard shortcut hint */}
+          {selectedOption === null && (
+            <div style={{ fontSize: '11px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', textAlign: 'center' }}>
+              Raccourcis clavier : touches <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>1</kbd>–<kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>4</kbd> pour choisir
+            </div>
+          )}
 
           {/* Rétroaction explicative & Bouton Suivant */}
           {selectedOption !== null && (
@@ -284,7 +311,10 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
                 )}
                 <div style={{ fontSize: '14px', color: '#f1f5f9', lineHeight: 1.5 }}>
                   <strong>{selectedOption === currentQ.correctId ? 'Excellent !' : 'Incorrect.'}</strong>{' '}
-                  C'est la lettre <strong>{currentQ.correctId}</strong> : {DESCRIPTIONS[currentQ.correctId] || 'Pose dactylologique spécifique.'}
+                  {quizCategory === 'vocabulary'
+                    ? <>C'est le signe <strong>{currentQ.correctId.replace(/_/g, ' ')}</strong>{DESCRIPTIONS[currentQ.correctId] ? ` : ${DESCRIPTIONS[currentQ.correctId]}` : '.'}</>
+                    : <>C'est la lettre <strong>{currentQ.correctId}</strong> : {DESCRIPTIONS[currentQ.correctId] || 'Pose dactylologique spécifique.'}</>
+                  }
                 </div>
               </div>
 
@@ -351,7 +381,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
               {percentage === 100 ? 'Score Parfait ! Félicitations !' : percentage >= 80 ? 'Très Bonne Maîtrise !' : 'Bon Début d\'Entraînement !'}
             </h3>
             <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '15px', maxWidth: '480px' }}>
-              Vous avez correctement identifié {score} signes sur {questions.length}. Le système Leitner adapte vos futures sessions en conséquence.
+              Vous avez correctement identifié {score} {quizCategory === 'vocabulary' ? 'mots' : 'signes'} sur {questions.length}. Le système SRS adapte vos futures sessions en conséquence.
             </p>
           </div>
 
