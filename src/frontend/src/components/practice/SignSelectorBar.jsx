@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { STATIC_ALPHABET, PRACTICE_WORDS } from '../../data/constants.js';
+import { Gamification } from '../../engine/gamification.js';
 
 function masteryDotColor(score) {
   if (!score) return null;
@@ -17,6 +18,13 @@ export default function SignSelectorBar({
   onSelectSign,
   onSelectCategory,
 }) {
+  const [gameState, setGameState] = useState(() => Gamification.getState());
+
+  useEffect(() => {
+    const onXP = () => setGameState(Gamification.getState());
+    window.addEventListener('signcoach-xp', onXP);
+    return () => window.removeEventListener('signcoach-xp', onXP);
+  }, []);
   return (
     <div style={{
       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -36,6 +44,17 @@ export default function SignSelectorBar({
           <span style={{ fontSize: '11px', color: 'var(--text-ghost)', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isCameraActive ? '#10e599' : '#64748b' }} />
             {engineStatus}
+          </span>
+        </div>
+        {/* Streak & Level mini-badge */}
+        <div style={{ display: 'flex', gap: '6px', marginLeft: '4px' }}>
+          {gameState.streak > 0 && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 8px', borderRadius: '20px', background: 'rgba(255,120,73,0.15)', border: '1px solid rgba(255,120,73,0.35)', fontSize: '11px', fontWeight: 700, color: '#ff7849' }}>
+              🔥 {gameState.streak}j
+            </span>
+          )}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 8px', borderRadius: '20px', background: 'rgba(0,240,255,0.1)', border: '1px solid rgba(0,240,255,0.25)', fontSize: '11px', fontWeight: 700, color: 'var(--primary,#00f0ff)' }}>
+            Niv.{gameState.level}
           </span>
         </div>
       </div>

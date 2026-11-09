@@ -163,6 +163,8 @@ export const Gamification = {
 
   getState() {
     const store = SRS.getStore();
+    const todayDay = Math.floor(Date.now() / 86400000);
+    const dailyValidations = store.dailyCountDay === todayDay ? (store.dailyValidations || 0) : 0;
     return {
       xp: store.xp || 0,
       level: store.level || 1,
@@ -170,6 +172,7 @@ export const Gamification = {
       badges: store.badges || [],
       xpSources: store.xpSources || { practice: 0, receptive: 0, minimalPairs: 0 },
       lastActivity: store.lastActivity || 0,
+      dailyValidations,
     };
   },
 
@@ -192,8 +195,18 @@ export const Gamification = {
   recordValidationTime() {
     const store = SRS.getStore();
     if (!store.recentValidationTimes) store.recentValidationTimes = [];
-    store.recentValidationTimes.push(Date.now());
+    const now = Date.now();
+    store.recentValidationTimes.push(now);
     if (store.recentValidationTimes.length > 10) store.recentValidationTimes.shift();
+
+    // Daily validation counter — resets on day change
+    const todayDay = Math.floor(now / 86400000);
+    if (store.dailyCountDay !== todayDay) {
+      store.dailyCountDay = todayDay;
+      store.dailyValidations = 0;
+    }
+    store.dailyValidations = (store.dailyValidations || 0) + 1;
+
     SRS.saveStore();
   },
 };

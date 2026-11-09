@@ -247,6 +247,13 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>badge{earnedBadges.size !== 1 ? 's' : ''} débloqué{earnedBadges.size !== 1 ? 's' : ''}</div>
         </div>
 
+        {/* Today's practice count */}
+        <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
+          <Target size={28} color="#10e599" />
+          <div style={{ fontSize: '32px', fontWeight: 700, color: '#10e599' }}>{gameState.dailyValidations || 0}</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>signe{(gameState.dailyValidations || 0) !== 1 ? 's' : ''} validé{(gameState.dailyValidations || 0) !== 1 ? 's' : ''} aujourd'hui</div>
+        </div>
+
         {/* Left-handed toggle */}
         <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
           <div style={{ fontSize: '24px', marginBottom: '4px' }}>✋</div>

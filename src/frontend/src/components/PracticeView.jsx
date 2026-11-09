@@ -164,6 +164,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       const { newBadges } = Gamification.addXP(10, 'practice');
       Gamification.updateStreak();
       Gamification.recordValidationTime();
+      window.dispatchEvent(new Event('signcoach-xp'));
       audio.playXP();
       if (newBadges && newBadges.length > 0) {
         audio.playStreak();
