@@ -3,6 +3,7 @@ import { Camera, GitMerge, CheckCircle2, Trophy, ChevronRight, XCircle } from 'l
 import { PRACTICE_WORDS } from '../data/constants.js';
 import { Gamification } from '../engine/gamification.js';
 import { Progress } from '../engine/progress.js';
+import { SRS } from '../engine/srs.js';
 import { useCamera } from '../hooks/useCamera.js';
 import { evaluateAlphabetSign } from '../recognition/alphabet_evaluator.js';
 import { evaluateSign } from '../recognition/sign_evaluator.js';
@@ -197,6 +198,7 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
         sidesCompletedRef.current = newSides;
         setSidesCompleted([...newSides]);
         setScore(s => ({ correct: s.correct + 1, total: s.total + 1 }));
+        SRS.recordResult(targetSign, 1.0);
         Progress.updateMinimalPair(targetSign, 1.0);
 
         audio.playSuccess();
