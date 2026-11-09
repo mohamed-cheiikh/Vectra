@@ -89,9 +89,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
 
     const isCorrect = opt === currentQ.correctId;
     const srsScore = isCorrect ? 1.0 : 0.2;
-    if (!isCorrect) {
-      SRS.recordResult(currentQ.targetId, 0.2);
-    }
+    SRS.recordResult(currentQ.targetId, srsScore);
     Progress.update(currentQ.targetId, {
       status: isCorrect ? 'validated' : 'searching',
       score: srsScore,
