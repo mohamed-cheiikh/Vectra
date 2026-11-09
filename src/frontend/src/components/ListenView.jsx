@@ -90,7 +90,7 @@ export default function ListenView({ onSelectPracticeSign }) {
 
   const pickQuestion = useCallback((currentMode) => {
     const pool = currentMode === 'words' ? PRACTICE_WORDS : STATIC_ALPHABET;
-    const dueList = SRS.getToReview().filter(id => pool.includes(id));
+    const dueList = shuffle(SRS.getToReview().filter(id => pool.includes(id)));
     const signId = dueList.length > 0
       ? dueList[0]
       : pool[Math.floor(Math.random() * pool.length)];
