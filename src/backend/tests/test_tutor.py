@@ -165,6 +165,10 @@ def test_api_get_signs():
     data = response.json()
     assert data["count"] >= 53
     assert len(data["alphabet"]) == 26
+    assert len(data["words"]) >= 26
+    for word in ["HELLO", "THANK_YOU", "EAT", "DRINK", "GOOD", "BAD",
+                 "WORK", "PLAY", "HOT", "COLD", "LOVE", "BOOK", "NO", "FINISH"]:
+        assert word in data["words"], f"Expected vocabulary word '{word}' in /signs words list"
 
 def test_api_get_single_sign():
     response = client.get("/signs/A")
@@ -172,6 +176,17 @@ def test_api_get_single_sign():
     card = response.json()
     assert card["gloss"] == "A"
     assert "description" in card["handshape"]
+
+
+def test_api_get_vocabulary_signs():
+    for word in ["NO", "FINISH", "EAT", "DRINK"]:
+        response = client.get(f"/signs/{word}")
+        assert response.status_code == 200, f"/signs/{word} returned {response.status_code}"
+        card = response.json()
+        assert card["gloss"] == word
+        assert "common_mistakes" in card
+        assert "non_manual_reminder" in card
+        assert "tutor_tips" in card
 
 def test_api_feedback_post():
     payload = {
