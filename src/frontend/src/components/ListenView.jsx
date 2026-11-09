@@ -63,6 +63,7 @@ export default function ListenView({ onSelectPracticeSign }) {
   const [isCorrect, setIsCorrect] = useState(null);
   const [xpEvent, setXPEvent] = useState(null);
   const [sessionScore, setSessionScore] = useState({ correct: 0, total: 0 });
+  const [consecutiveCorrect, setConsecutiveCorrect] = useState(0);
   const [isReplaying, setIsReplaying] = useState(false);
   const [is3DLoaded, setIs3DLoaded] = useState(false);
   const [catalog, setCatalog] = useState({});
@@ -139,11 +140,17 @@ export default function ListenView({ onSelectPracticeSign }) {
 
     Progress.updateReceptive(currentSign, correct);
     if (correct) {
-      Gamification.addXP(5, 'receptive');
+      const newStreak = consecutiveCorrect + 1;
+      setConsecutiveCorrect(newStreak);
+      const isMilestone = newStreak > 0 && newStreak % 5 === 0;
+      const xpAmount = isMilestone ? 15 : 5;
+      Gamification.addXP(xpAmount, 'receptive');
       Gamification.updateStreak();
-      setXPEvent({ amount: 5, source: 'Écoute' });
+      setXPEvent({ amount: xpAmount, source: isMilestone ? `🔥 Série de ${newStreak} !` : 'Écoute' });
       audio.playSuccess();
+      if (isMilestone) setTimeout(() => audio.playStreak?.(), 100);
     } else {
+      setConsecutiveCorrect(0);
       audio.playError();
     }
 
@@ -198,8 +205,15 @@ export default function ListenView({ onSelectPracticeSign }) {
             {m.label}
           </button>
         ))}
-        <div style={{ marginLeft: 'auto', fontSize: '13px', color: 'var(--text-muted)', alignSelf: 'center' }}>
-          Score : <strong style={{ color: 'var(--text)' }}>{sessionScore.correct}/{sessionScore.total}</strong>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {consecutiveCorrect >= 3 && (
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#ff7849', padding: '2px 8px', borderRadius: '20px', background: 'rgba(255,120,73,0.15)', border: '1px solid rgba(255,120,73,0.3)' }}>
+              🔥 {consecutiveCorrect}
+            </span>
+          )}
+          <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+            Score : <strong style={{ color: 'var(--text)' }}>{sessionScore.correct}/{sessionScore.total}</strong>
+          </span>
         </div>
       </div>
 
