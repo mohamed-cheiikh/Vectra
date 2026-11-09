@@ -225,6 +225,12 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
         })}
       </div>
 
+      {/* Keyboard shortcut hint */}
+      <div style={{ fontSize: '11px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', textAlign: 'right', marginTop: '-16px' }}>
+        <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>←</kbd> <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>→</kbd> signe précédent/suivant
+        {isWord && <> · <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>Espace</kbd> lecture vidéo</>}
+      </div>
+
       {/* Grille principale : Visionneuse (Gauche) + Fiche Pédagogique (Droite) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px', alignItems: 'stretch' }}>
         
