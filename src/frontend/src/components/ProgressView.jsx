@@ -7,6 +7,14 @@ import { STATIC_ALPHABET, PRACTICE_WORDS } from '../data/constants.js';
 
 const ALL_SIGNS = [...STATIC_ALPHABET, ...PRACTICE_WORDS];
 
+const SIGN_ABBREV = {
+  THANK_YOU: 'THX', I_LOVE_YOU: 'ILY', PLEASE: 'PLS', SORRY: 'SRY',
+  FRIEND: 'FRD', SCHOOL: 'SCH', FAMILY: 'FAM', FINISH: 'FIN',
+};
+function signLabel(id) {
+  return SIGN_ABBREV[id] || (id.length > 5 ? id.slice(0, 5) : id);
+}
+
 const ICON_MAP = { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen };
 
 function scoreColor(score) {
@@ -286,7 +294,7 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
                   onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'}
                   onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
                 >
-                  {id.length > 5 ? id.slice(0, 5) : id}
+                  {signLabel(id)}
                 </button>
               );
             })}
