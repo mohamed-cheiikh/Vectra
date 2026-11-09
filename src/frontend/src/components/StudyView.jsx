@@ -516,6 +516,28 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
             </ul>
           </div>
 
+          {/* Rappel non-manuel */}
+          {currentSignData?.non_manual_reminder && (
+            <div style={{ padding: '12px 14px', background: 'rgba(167,139,250,0.08)', borderRadius: '12px', border: '1px solid rgba(167,139,250,0.25)' }}>
+              <span style={{ fontSize: '11px', color: '#a78bfa', fontWeight: 700, textTransform: 'uppercase' }}>Expression / Bouche</span>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#c4b5fd', lineHeight: 1.5 }}>{currentSignData.non_manual_reminder}</p>
+            </div>
+          )}
+
+          {/* Erreurs fréquentes */}
+          {currentSignData?.common_mistakes?.length > 0 && (
+            <div>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, margin: '0 0 10px', color: '#fbbf24' }}>
+                ⚠️ Erreurs fréquentes à éviter
+              </h4>
+              <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: '#fde68a' }}>
+                {currentSignData.common_mistakes.map((m, i) => (
+                  <li key={i} style={{ lineHeight: 1.5 }}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Source de validation scientifique */}
           <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
             <span>Source : {signSpec?.sources || currentSignData?.validation?.source || 'WLASL / SignSchool / FSP 3D Scan'}</span>
