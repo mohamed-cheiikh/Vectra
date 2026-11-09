@@ -303,6 +303,11 @@ export default function ListenView({ onSelectPracticeSign }) {
               💡 {SIGN_SPECIFICATIONS[currentSign].tutorTips.contrast}
             </div>
           )}
+          {DESCRIPTIONS[currentSign] && (
+            <div style={{ padding: '8px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '12px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              {DESCRIPTIONS[currentSign]}
+            </div>
+          )}
         </>
       )}
 
