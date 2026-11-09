@@ -394,17 +394,14 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         {/* COLONNE CENTRALE : Scène Caméra MR & Superposition 3D */}
         <div className="practice-col-camera">
 
-          {/* Degradation notice for signs outside the ML classifier's scope */}
+          {/* Notice for signs outside the ML classifier's scope — phonological eval still active */}
           {isUnrecognizedByClassifier && (
-            <div style={{ background: 'rgba(251,191,36,0.07)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '14px', padding: '14px 18px', marginBottom: '14px' }}>
-              <p style={{ margin: '0 0 6px', fontSize: '13px', fontWeight: 700, color: '#fbbf24' }}>
-                ⚠️ Signe non reconnu par la caméra
+            <div style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: '14px', padding: '14px 18px', marginBottom: '14px' }}>
+              <p style={{ margin: '0 0 4px', fontSize: '13px', fontWeight: 700, color: '#38bdf8' }}>
+                💡 Évaluation phonologique active
               </p>
-              <p style={{ margin: '0 0 10px', fontSize: '12px', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
-                Ce signe n'est pas encore couvert par le modèle de reconnaissance. La détection par caméra n'est pas disponible pour <strong>{targetSign.replace(/_/g, ' ')}</strong>.
-              </p>
-              <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>
-                Entraîne-toi à l'identifier dans le <strong>Mode Écoute</strong>, ou consulte la fiche dans <strong>Étude</strong>.
+              <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
+                <strong>{targetSign.replace(/_/g, ' ')}</strong> est évalué sur vos 5 paramètres phonologiques (forme, emplacement, orientation, mouvement, bi-manuels). Le classificateur ML n'est pas disponible pour ce signe — consultez le <strong>Mode Écoute</strong> ou <strong>Étude</strong> pour le voir en vidéo.
               </p>
             </div>
           )}
