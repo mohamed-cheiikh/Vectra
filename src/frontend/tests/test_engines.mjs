@@ -145,6 +145,24 @@ const fvEntry = vp.find(p => p.id === 'full_vocab');
 assert(fvEntry !== undefined, 'entry full_vocab présente');
 assert(fvEntry.current === 3, `full_vocab.current === 3 (got ${fvEntry?.current})`);
 
+// ── Gamification.recordValidationTime / dailyValidations ──────────────────
+console.log('\n13. Gamification — dailyValidations s\'incrémente chaque appel');
+SRS._store = null;
+Gamification.recordValidationTime();
+Gamification.recordValidationTime();
+const stateDaily = Gamification.getState();
+assert(stateDaily.dailyValidations === 2, `dailyValidations === 2 (got ${stateDaily.dailyValidations})`);
+
+console.log('\n14. Gamification — dailyValidations repart à 1 un autre jour');
+SRS._store = null;
+const storeD = SRS.getStore();
+storeD.dailyCountDay = Math.floor(Date.now() / 86400000) - 1; // hier
+storeD.dailyValidations = 5;
+SRS.saveStore();
+Gamification.recordValidationTime();
+const stateReset = Gamification.getState();
+assert(stateReset.dailyValidations === 1, `dailyValidations réinitialisé à 1 après changement de jour (got ${stateReset.dailyValidations})`);
+
 // ── Résumé ──────────────────────────────────────────────────────────────────
 console.log(`\n${'='.repeat(60)}`);
 console.log(`Résultats Tests Engines : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);
