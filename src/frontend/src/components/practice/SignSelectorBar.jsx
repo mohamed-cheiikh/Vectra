@@ -1,11 +1,19 @@
 import React from 'react';
 import { STATIC_ALPHABET, PRACTICE_WORDS } from '../../data/constants.js';
 
+function masteryDotColor(score) {
+  if (!score) return null;
+  if (score >= 0.8) return '#10e599';
+  if (score >= 0.5) return '#fbbf24';
+  return '#ff4d6d';
+}
+
 export default function SignSelectorBar({
   targetSign,
   selectedCategory,
   isCameraActive,
   engineStatus,
+  masteryMap = {},
   onSelectSign,
   onSelectCategory,
 }) {
@@ -65,7 +73,10 @@ export default function SignSelectorBar({
               boxShadow: isTarget ? '0 0 12px rgba(0, 240, 255, 0.3)' : 'none',
               transition: 'all 0.15s ease'
             }}>
-              {s.replace(/_/g, ' ')}
+                {s.replace(/_/g, ' ')}
+              {masteryDotColor(masteryMap[s]) && (
+                <span style={{ display: 'block', width: '5px', height: '5px', borderRadius: '50%', background: masteryDotColor(masteryMap[s]), margin: '2px auto 0' }} />
+              )}
             </button>
           );
         })}

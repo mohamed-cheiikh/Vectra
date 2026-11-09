@@ -82,6 +82,17 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   });
 
   const [xpEvent, setXPEvent] = useState(null);
+  const [masteryMap, setMasteryMap] = useState({});
+
+  // Load mastery map on mount and after each validated sign
+  useEffect(() => {
+    const stats = Progress.getAll();
+    const map = {};
+    for (const [id, s] of Object.entries(stats)) {
+      map[id] = s.avgScore || 0;
+    }
+    setMasteryMap(map);
+  }, [evalStatus]);
 
   // Alphabet uniquement — pas de vocabulaire dans cette section
   const isWordTarget = false;
@@ -317,6 +328,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         selectedCategory={selectedCategory}
         isCameraActive={isCameraActive}
         engineStatus={engineStatus}
+        masteryMap={masteryMap}
         onSelectSign={handleSelectSign}
         onSelectCategory={(cat, defaultSign) => { setSelectedCategory(cat); handleSelectSign(defaultSign); }}
       />
