@@ -497,11 +497,14 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
             </h4>
             <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: '#94a3b8' }}>
               {signSpec?.tutorTips
-                ? Object.entries(signSpec.tutorTips).map(([key, tip]) => (
-                    <li key={key} style={{ lineHeight: 1.5 }}>
-                      <span style={{ fontWeight: 700, color: '#cbd5e1', textTransform: 'capitalize' }}>{key} : </span>{tip}
-                    </li>
-                  ))
+                ? Object.entries(signSpec.tutorTips).map(([key, tip]) => {
+                    const labels = { handshape: 'Forme de main', location: 'Emplacement', movement: 'Mouvement', orientation: 'Orientation', contrast: 'Attention', success: 'Bravo' };
+                    return (
+                      <li key={key} style={{ lineHeight: 1.5 }}>
+                        <span style={{ fontWeight: 700, color: '#cbd5e1' }}>{labels[key] || key} : </span>{tip}
+                      </li>
+                    );
+                  })
                 : (currentSignData?.tutor_tips || [
                     "Gardez le poignet souple sans casser l'axe avant-bras / main.",
                     "Détendez vos épaules et gardez le coude stable à 45°.",
