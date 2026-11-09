@@ -163,6 +163,20 @@ Gamification.recordValidationTime();
 const stateReset = Gamification.getState();
 assert(stateReset.dailyValidations === 1, `dailyValidations réinitialisé à 1 après changement de jour (got ${stateReset.dailyValidations})`);
 
+// ── Progress.updateReceptive ───────────────────────────────────────────────
+console.log('\n15. Progress.updateReceptive — met à jour signStats');
+SRS._store = null;
+Progress.updateReceptive('HELLO', true);
+const receptiveStats = Progress.getSignStats('HELLO');
+assert(receptiveStats.successes === 1, `successes === 1 après réponse correcte (got ${receptiveStats.successes})`);
+assert(receptiveStats.avgScore > 0, `avgScore > 0 après réponse correcte (got ${receptiveStats.avgScore})`);
+
+console.log('\n16. Progress.updateReceptive — mauvaise réponse: attempts+1, successes reste 0');
+Progress.updateReceptive('HELLO', false);
+const receptiveStats2 = Progress.getSignStats('HELLO');
+assert(receptiveStats2.attempts === 2, `attempts === 2 (got ${receptiveStats2.attempts})`);
+assert(receptiveStats2.successes === 1, `successes reste 1 après mauvaise réponse (got ${receptiveStats2.successes})`);
+
 // ── Résumé ──────────────────────────────────────────────────────────────────
 console.log(`\n${'='.repeat(60)}`);
 console.log(`Résultats Tests Engines : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);

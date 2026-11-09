@@ -137,7 +137,6 @@ export default function ListenView({ onSelectPracticeSign }) {
     setIsCorrect(correct);
     setSessionScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
 
-    SRS.recordResult(currentSign, correct ? 1.0 : 0.2);
     Progress.updateReceptive(currentSign, correct);
     if (correct) {
       Gamification.addXP(5, 'receptive');
