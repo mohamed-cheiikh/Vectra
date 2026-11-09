@@ -3,7 +3,7 @@ import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, Trendi
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { SRS } from '../engine/srs.js';
-import { STATIC_ALPHABET, PRACTICE_WORDS } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS } from '../data/constants.js';
 
 const ALL_SIGNS = [...STATIC_ALPHABET, ...PRACTICE_WORDS];
 
@@ -189,12 +189,15 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
       {/* ── Sign of the Day ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(167,139,250,0.07)', border: '1px solid rgba(167,139,250,0.25)', borderRadius: '14px', padding: '14px 20px', marginBottom: '24px', gap: '12px', flexWrap: 'wrap' }}>
         <div>
-          <span style={{ fontSize: '14px', fontWeight: 700, color: '#a78bfa' }}>
-            Signe du jour
-          </span>
-          <span style={{ fontSize: '20px', fontWeight: 900, color: '#fff', marginLeft: '12px' }}>
-            {signOfDay.replace('_', ' ')}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap', marginBottom: '4px' }}>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#a78bfa' }}>Signe du jour</span>
+            <span style={{ fontSize: '20px', fontWeight: 900, color: '#fff' }}>{signOfDay.replace(/_/g, ' ')}</span>
+          </div>
+          {DESCRIPTIONS[signOfDay] && (
+            <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5, maxWidth: '340px' }}>
+              {DESCRIPTIONS[signOfDay]}
+            </p>
+          )}
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button onClick={() => { onSelectPracticeSign?.(signOfDay); setActiveView?.('study'); }}
