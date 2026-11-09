@@ -177,6 +177,22 @@ const receptiveStats2 = Progress.getSignStats('HELLO');
 assert(receptiveStats2.attempts === 2, `attempts === 2 (got ${receptiveStats2.attempts})`);
 assert(receptiveStats2.successes === 1, `successes reste 1 après mauvaise réponse (got ${receptiveStats2.successes})`);
 
+// ── Progress.updateMinimalPair ─────────────────────────────────────────────
+console.log('\n17. Progress.updateMinimalPair — score >= 0.6 compte comme succès');
+localStorage.removeItem('signcoach_progress_v1');
+SRS._store = null;
+Progress._lastUpdateTime = 0;
+Progress.updateMinimalPair('HELLO', 0.9);
+const mpStats = Progress.getSignStats('HELLO');
+assert(mpStats.successes === 1, `successes === 1 après score 0.9 (got ${mpStats.successes})`);
+assert(mpStats.avgScore > 0, `avgScore > 0 (got ${mpStats.avgScore})`);
+
+console.log('\n18. Progress.updateMinimalPair — score < 0.6 compte tentative mais pas succès');
+Progress.updateMinimalPair('HELLO', 0.3);
+const mpStats2 = Progress.getSignStats('HELLO');
+assert(mpStats2.attempts === 2, `attempts === 2 (got ${mpStats2.attempts})`);
+assert(mpStats2.successes === 1, `successes reste 1 (got ${mpStats2.successes})`);
+
 // ── Résumé ──────────────────────────────────────────────────────────────────
 console.log(`\n${'='.repeat(60)}`);
 console.log(`Résultats Tests Engines : ${passed} réussis, ${failed} échoués sur ${passed + failed}.`);

@@ -75,6 +75,21 @@ export const Progress = {
 
   updateMinimalPair(signId, score) {
     SRS.recordResult(signId, score);
+
+    const store = SRS.getStore();
+    if (!store.signStats) store.signStats = {};
+    if (!store.signStats[signId]) store.signStats[signId] = {
+      attempts: 0, successes: 0, avgScore: 0,
+      paramScores: { handshape: 0, location: 0, orientation: 0, movement: 0, two_hands: 0 },
+    };
+    const stats = store.signStats[signId];
+    stats.attempts += 1;
+    if (score >= 0.6) {
+      stats.successes += 1;
+      const prevAvg = stats.avgScore || 0;
+      stats.avgScore = prevAvg + (score - prevAvg) / stats.successes;
+    }
+    SRS.saveStore();
   },
 
   getAll() {
