@@ -24,13 +24,17 @@ export function useTutor() {
   const [isBackendOnline, setIsBackendOnline] = useState(false);
 
   useEffect(() => {
+    // Skip probe when page is HTTPS but backend URL is HTTP (mixed-content block)
+    const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    const isHttpBackend = BACKEND_URL.startsWith('http://');
+    if (isHttpsPage && isHttpBackend) return;
+
     const probe = () => {
       fetch(`${BACKEND_URL}/health`, { signal: AbortSignal.timeout(3000) })
         .then(r => { if (r.ok) setIsBackendOnline(true); })
         .catch(() => setIsBackendOnline(false));
     };
     probe();
-    // Retry every 30 s so the UI automatically reconnects if backend starts later
     const id = setInterval(probe, 30000);
     return () => clearInterval(id);
   }, []);

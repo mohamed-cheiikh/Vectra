@@ -9,6 +9,7 @@ import {
   FINGER_SYMBOLS
 } from '../data/constants.js';
 import { SIGN_SPECIFICATIONS } from '../recognition/sign_specifications.js';
+import { SRS } from '../engine/srs.js';
 import { 
   BookOpen, 
   Eye, 
@@ -32,6 +33,7 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
   const [isPlayingVideo, setIsPlayingVideo] = useState(true);
   const [is3DLoaded, setIs3DLoaded] = useState(false);
+  const dueSet = new Set(SRS.getToReview());
 
   const canvas3DRef = useRef(null);
   const viewer3DRef = useRef(null);
@@ -201,25 +203,31 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
       >
         {(category === 'alphabet' ? STATIC_ALPHABET : PRACTICE_WORDS).map(item => {
           const isSelected = item === selectedSign;
+          const isDue = dueSet.has(item);
           return (
             <button
               key={item}
               onClick={() => handleSelectSign(item)}
+              title={isDue ? `${item.replace(/_/g, ' ')} — révision SRS disponible` : undefined}
               style={{
                 padding: '10px 18px',
                 borderRadius: '12px',
-                border: isSelected ? '1px solid var(--color-primary)' : '1px solid rgba(255, 255, 255, 0.08)',
-                background: isSelected ? 'rgba(14, 165, 233, 0.18)' : 'rgba(255, 255, 255, 0.03)',
+                border: isSelected ? '1px solid var(--color-primary)' : isDue ? '1px solid rgba(0,240,255,0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
+                background: isSelected ? 'rgba(14, 165, 233, 0.18)' : isDue ? 'rgba(0,240,255,0.06)' : 'rgba(255, 255, 255, 0.03)',
                 color: isSelected ? '#ffffff' : 'var(--text-muted)',
                 fontWeight: 700,
                 fontSize: '15px',
                 cursor: 'pointer',
                 flexShrink: 0,
                 boxShadow: isSelected ? '0 0 16px rgba(14, 165, 233, 0.3)' : 'none',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                position: 'relative',
               }}
             >
               {item.replace('_', ' ')}
+              {isDue && !isSelected && (
+                <span style={{ position: 'absolute', top: '4px', right: '4px', width: '6px', height: '6px', borderRadius: '50%', background: '#00f0ff', display: 'block' }} />
+              )}
             </button>
           );
         })}

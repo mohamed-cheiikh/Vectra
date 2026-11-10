@@ -1,6 +1,6 @@
 // SignCoach MR — Service Worker (offline-first)
 // Bump CACHE_NAME on every deploy to invalidate stale assets.
-const CACHE_NAME = 'signcoach-v3.2.0';
+const CACHE_NAME = 'signcoach-v3.4.0';
 
 const PRECACHE_URLS = [
   '/',

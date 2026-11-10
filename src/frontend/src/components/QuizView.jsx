@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS, WORD_HANDSHAPES } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS, WORD_HANDSHAPES, WORD_VIDEOS } from '../data/constants.js';
+import { SIGN_SPECIFICATIONS } from '../recognition/sign_specifications.js';
 import { SRS } from '../engine/srs.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
@@ -32,6 +33,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
 
   const canvas3DRef = useRef(null);
   const viewer3DRef = useRef(null);
+  const videoRef = useRef(null);
 
   // Init 3D viewer once on mount
   useEffect(() => {
@@ -203,31 +205,34 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
             </div>
           )}
 
-          {/* Zone Aperçu 3D Réaliste */}
-          <div style={{
-            width: '240px',
-            height: '240px',
-            borderRadius: '20px',
-            background: '#030509',
-            border: '1px solid rgba(56,189,248,0.2)',
-            overflow: 'hidden',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-            position: 'relative',
-          }}>
-            <canvas
-              ref={canvas3DRef}
-              style={{ width: '100%', height: '100%', display: 'block' }}
-              aria-label="Pose 3D réaliste de la main"
-            />
-            {!is3DLoaded && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                Chargement 3D…
-              </div>
-            )}
-            <div style={{ position: 'absolute', bottom: '6px', right: '8px', fontSize: '10px', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }}>
-              glisser pour tourner
+          {/* Zone Aperçu — Vidéo si disponible, sinon 3D */}
+          {quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId] ? (
+            <div style={{ width: '240px', borderRadius: '20px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
+              <video
+                ref={videoRef}
+                key={currentQ.targetId}
+                src={WORD_VIDEOS[currentQ.targetId]}
+                autoPlay loop muted playsInline
+                style={{ width: '100%', display: 'block' }}
+              />
             </div>
-          </div>
+          ) : (
+            <div style={{ width: '240px', height: '240px', borderRadius: '20px', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', position: 'relative' }}>
+              <canvas
+                ref={canvas3DRef}
+                style={{ width: '100%', height: '100%', display: 'block' }}
+                aria-label="Pose 3D réaliste de la main"
+              />
+              {!is3DLoaded && (
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                  Chargement 3D…
+                </div>
+              )}
+              <div style={{ position: 'absolute', bottom: '6px', right: '8px', fontSize: '10px', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }}>
+                glisser pour tourner
+              </div>
+            </div>
+          )}
 
           {/* Grille des 4 Choix */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px', width: '100%', maxWidth: '540px' }}>
@@ -317,6 +322,11 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
                     ? <>C'est le signe <strong>{currentQ.correctId.replace(/_/g, ' ')}</strong>{DESCRIPTIONS[currentQ.correctId] ? ` : ${DESCRIPTIONS[currentQ.correctId]}` : '.'}</>
                     : <>C'est la lettre <strong>{currentQ.correctId}</strong> : {DESCRIPTIONS[currentQ.correctId] || 'Pose dactylologique spécifique.'}</>
                   }
+                  {selectedOption !== currentQ.correctId && quizCategory === 'vocabulary' && SIGN_SPECIFICATIONS[currentQ.correctId]?.tutorTips?.contrast && (
+                    <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', fontSize: '13px', color: '#fde68a' }}>
+                      ⚠️ {SIGN_SPECIFICATIONS[currentQ.correctId].tutorTips.contrast}
+                    </div>
+                  )}
                 </div>
               </div>
 
