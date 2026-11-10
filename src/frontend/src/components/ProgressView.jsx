@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, TrendingUp, RotateCcw, Download } from 'lucide-react';
+import { Award, Star, Flame, Headphones, GitMerge, Target, Zap, BookOpen, TrendingUp, RotateCcw, Download, Sparkles } from 'lucide-react';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { SRS } from '../engine/srs.js';
@@ -138,6 +138,12 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const earnedBadges = new Set(gameState.badges);
   const dueCount = dueList.length;
   const todayDay = Math.floor(Date.now() / 86400000);
+  // Global accuracy stats
+  const totalAttempts = Object.values(allStats).reduce((s, v) => s + (v.attempts || 0), 0);
+  const totalSuccesses = Object.values(allStats).reduce((s, v) => s + (v.successes || 0), 0);
+  const globalAccuracy = totalAttempts > 0 ? Math.round(totalSuccesses / totalAttempts * 100) : null;
+  const masteredCount = Object.values(allStats).filter(s => (s.avgScore || 0) >= 0.8).length;
+
   // Weekly activity: set of day numbers that had at least one validation in the past 7 days
   const activeDays = (() => {
     const store = SRS.getStore();
@@ -266,6 +272,16 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
           <div style={{ fontSize: '32px', fontWeight: 700, color: '#10e599' }}>{gameState.dailyValidations || 0}</div>
           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>signe{(gameState.dailyValidations || 0) !== 1 ? 's' : ''} validé{(gameState.dailyValidations || 0) !== 1 ? 's' : ''} aujourd'hui</div>
         </div>
+
+        {/* Global accuracy */}
+        {globalAccuracy !== null && (
+          <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>
+            <Sparkles size={28} color="#a78bfa" />
+            <div style={{ fontSize: '32px', fontWeight: 700, color: '#a78bfa' }}>{masteredCount}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>signe{masteredCount !== 1 ? 's' : ''} maîtrisé{masteredCount !== 1 ? 's' : ''} (≥ 80%)</div>
+            {totalAttempts > 0 && <div style={{ fontSize: '10px', color: 'var(--text-ghost)', marginTop: '2px' }}>{globalAccuracy}% précision globale</div>}
+          </div>
+        )}
 
         {/* Left-handed toggle */}
         <div className="glass-card" style={{ flex: '1 1 140px', padding: '20px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', textAlign: 'center' }}>

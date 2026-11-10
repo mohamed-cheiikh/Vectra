@@ -11,12 +11,17 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const overflowRef = useRef(null);
   const settingsRef = useRef(null);
 
-  // Refresh due count when tab becomes visible or on mount
+  // Refresh due count when tab becomes visible, on XP event, or periodically
   useEffect(() => {
     const refresh = () => setDueCount(SRS.getToReview().length);
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('signcoach-xp', refresh);
     const id = setInterval(refresh, 60000);
-    return () => { document.removeEventListener('visibilitychange', refresh); clearInterval(id); };
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('signcoach-xp', refresh);
+      clearInterval(id);
+    };
   }, []);
 
   const tabs = [
