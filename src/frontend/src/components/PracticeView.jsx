@@ -84,7 +84,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const [xpEvent, setXPEvent] = useState(null);
   const [masteryMap, setMasteryMap] = useState({});
 
-  // Load mastery map on mount and after each validated sign
+  // Load mastery map on mount — updated after XP events (defined after evalStatus is declared below)
   useEffect(() => {
     const stats = Progress.getAll();
     const map = {};
@@ -92,7 +92,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       map[id] = s.avgScore || 0;
     }
     setMasteryMap(map);
-  }, [evalStatus]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Alphabet uniquement — pas de vocabulaire dans cette section
   const isWordTarget = false;
@@ -184,6 +184,18 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       return () => clearTimeout(t);
     }
   }, [evalStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Refresh mastery map after each XP event (after evalStatus is in scope)
+  useEffect(() => {
+    const onXP = () => {
+      const stats = Progress.getAll();
+      const map = {};
+      for (const [id, s] of Object.entries(stats)) map[id] = s.avgScore || 0;
+      setMasteryMap(map);
+    };
+    window.addEventListener('signcoach-xp', onXP);
+    return () => window.removeEventListener('signcoach-xp', onXP);
+  }, []);
 
   // ─── Synchronisation signe cible ─────────────────────────────────────────
   useEffect(() => {
