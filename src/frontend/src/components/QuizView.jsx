@@ -206,18 +206,26 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
           )}
 
           {/* Zone Aperçu — Vidéo si disponible, sinon 3D */}
-          {quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId] ? (
-            <div style={{ width: '240px', borderRadius: '20px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
-              <video
-                ref={videoRef}
-                key={currentQ.targetId}
-                src={WORD_VIDEOS[currentQ.targetId]}
-                autoPlay loop muted playsInline
-                style={{ width: '100%', display: 'block' }}
-              />
-            </div>
-          ) : (
-            <div style={{ width: '240px', height: '240px', borderRadius: '20px', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', position: 'relative' }}>
+          {/* Canvas always mounted so Three.js initializes once; shown/hidden via CSS */}
+          <div style={{ position: 'relative', width: '240px', height: '240px' }}>
+            {quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId] && (
+              <div style={{ position: 'absolute', inset: 0, zIndex: 2, borderRadius: '20px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
+                <video
+                  ref={videoRef}
+                  key={currentQ.targetId}
+                  src={WORD_VIDEOS[currentQ.targetId]}
+                  autoPlay loop muted playsInline
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+            )}
+            <div style={{
+              position: 'absolute', inset: 0, zIndex: 1,
+              borderRadius: '20px', background: '#030509',
+              border: '1px solid rgba(56,189,248,0.2)',
+              overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+              visibility: (quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId]) ? 'hidden' : 'visible'
+            }}>
               <canvas
                 ref={canvas3DRef}
                 style={{ width: '100%', height: '100%', display: 'block' }}
@@ -232,7 +240,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
                 glisser pour tourner
               </div>
             </div>
-          )}
+          </div>
 
           {/* Grille des 4 Choix */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px', width: '100%', maxWidth: '540px' }}>
