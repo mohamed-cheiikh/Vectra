@@ -10,17 +10,17 @@ const INFO_STEPS = [
   {
     icon: '🤖',
     title: 'Mode Pratique — Entraîne-toi en caméra',
-    body: 'Dans le Mode Pratique, la caméra analyse chaque geste et te donne un score continu sur 5 dimensions. Un score ≥ 78 % valide le signe et te rapporte 10 XP. Tu peux t\'exercer sur l\'alphabet (26 lettres) ou sur les 24 mots essentiels du vocabulaire.',
+    body: 'Dans le Mode Pratique, la caméra analyse chaque geste et te donne un score continu sur 5 dimensions. Un score ≥ 78 % valide le signe et te rapporte 10 XP. Tu peux t\'exercer sur l\'alphabet complet (A–Z) ou sur les 26 mots essentiels du vocabulaire courant.',
   },
   {
     icon: '👁️',
-    title: 'Mode Écoute — Entraîne ta perception',
-    body: 'Le Mode Écoute est l\'entraînement réceptif : regarde un signe (vidéo ou pose 3D) et identifie-le parmi 4 choix. Chaque bonne réponse rapporte 5 XP. Les signes que tu rates reviennent plus souvent grâce à la répétition espacée (algorithme SRS).',
+    title: 'Mode Écoute & Quiz — Entraîne ta perception',
+    body: 'Le Mode Écoute est l\'entraînement réceptif : regarde un signe (vidéo ou pose 3D) et identifie-le parmi 4 choix. Le Quiz propose les deux mêmes catégories. Les deux modes utilisent l\'algorithme SRS pour prioriser tes révisions et t\'accordent des bonus XP pour les séries consécutives.',
   },
   {
     icon: '🏅',
-    title: 'XP, Niveaux & Badges',
-    body: 'Chaque session accumulée de l\'XP et fait progresser ton niveau. Ta série quotidienne (Streak) compte les jours consécutifs où tu t\'entraînes. Débloque des badges comme « Maître Alphabet » ou « Pro de l\'Écoute » en atteignant des paliers. Consulte tes stats détaillées dans l\'onglet Progression.',
+    title: 'XP, Niveaux & Tableau de Bord',
+    body: 'Chaque session accumule de l\'XP et fait progresser ton niveau. Ta série quotidienne (Streak) compte les jours consécutifs d\'entraînement. L\'onglet Progression affiche un calendrier hebdomadaire, un radar de tes 5 paramètres phonologiques, et les signes à renforcer en priorité.',
   },
 ];
 
