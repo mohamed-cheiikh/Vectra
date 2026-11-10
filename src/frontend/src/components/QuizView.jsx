@@ -99,6 +99,7 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     if (isCorrect) {
       Gamification.addXP(5, 'practice');
       Gamification.updateStreak();
+      Gamification.recordValidationTime();
       window.dispatchEvent(new Event('signcoach-xp'));
       setXPEvent({ amount: 5, source: currentQ.targetId });
       setTimeout(() => setXPEvent(null), 2200);

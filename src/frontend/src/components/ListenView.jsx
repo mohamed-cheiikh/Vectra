@@ -146,6 +146,7 @@ export default function ListenView({ onSelectPracticeSign }) {
       const xpAmount = isMilestone ? 15 : 5;
       Gamification.addXP(xpAmount, 'receptive');
       Gamification.updateStreak();
+      Gamification.recordValidationTime();
       window.dispatchEvent(new Event('signcoach-xp'));
       setXPEvent({ amount: xpAmount, source: isMilestone ? `🔥 Série de ${newStreak} !` : 'Écoute' });
       audio.playSuccess();

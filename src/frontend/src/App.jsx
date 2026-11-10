@@ -138,7 +138,7 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <span>Three.js WebGL • MediaPipe Vision • React 19</span>
             <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(255, 255, 255, 0.05)', fontFamily: 'monospace', fontSize: '11px', border: '1px solid rgba(255,255,255,0.07)' }}>
-              v3.3.0
+              v3.4.0
             </span>
           </div>
 

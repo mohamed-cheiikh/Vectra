@@ -206,6 +206,7 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
         if (bothDone) {
           Gamification.addXP(20, 'minimalPairs');
           Gamification.updateStreak();
+          Gamification.recordValidationTime();
           window.dispatchEvent(new Event('signcoach-xp'));
           audio.playXP();
           setXPEvent({ amount: 20, source: 'Paires minimales' });
