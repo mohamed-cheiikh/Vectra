@@ -1,6 +1,6 @@
 // SignCoach MR — Service Worker (offline-first)
 // Bump CACHE_NAME on every deploy to invalidate stale assets.
-const CACHE_NAME = 'signcoach-v3.4.0';
+const CACHE_NAME = 'signcoach-v3.4.1';
 
 const PRECACHE_URLS = [
   '/',
@@ -30,6 +30,20 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // IMPORTANT : Ne jamais intercepter les vidéos ni les requêtes Range (HTTP 206)
+  // qui bloquent la lecture vidéo sous Safari/iOS et provoquent des erreurs de cache sous Chrome
+  const url = event.request.url;
+  const isMedia = event.request.destination === 'video' ||
+                  event.request.destination === 'audio' ||
+                  url.endsWith('.mp4') ||
+                  url.endsWith('.webm') ||
+                  event.request.headers.get('range');
+
+  if (isMedia) {
+    return; // Laisser le navigateur gérer directement le streaming vidéo
+  }
+
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;

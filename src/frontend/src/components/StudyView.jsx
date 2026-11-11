@@ -61,9 +61,9 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
       viewer3DRef.current = viewer;
       viewer.init().then(() => {
         setIs3DLoaded(true);
-        if (!isWord) viewer.setLetterPose(handshapeKey);
+        viewer.setLetterPose(handshapeKey);
       });
-    } else if (!isWord) {
+    } else {
       viewer3DRef.current.setLetterPose(handshapeKey);
     }
     return () => {};
@@ -106,7 +106,7 @@ export default function StudyView({ onSelectPracticeSign, initialSign = 'A' }) {
 
   const handleSelectSign = (sign) => {
     setSelectedSign(sign);
-    if (viewer3DRef.current && !isWord) {
+    if (viewer3DRef.current) {
       viewer3DRef.current.setLetterPose(WORD_HANDSHAPES[sign] || sign);
     }
   };

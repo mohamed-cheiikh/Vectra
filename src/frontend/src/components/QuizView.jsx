@@ -18,29 +18,60 @@ import {
   Target
 } from 'lucide-react';
 
+function generateQuizQuestions(category) {
+  const pool = category === 'vocabulary' ? [...PRACTICE_WORDS] : [...STATIC_ALPHABET];
+  const dueList = SRS.getToReview().filter(id => pool.includes(id));
+  const prioritized = [...dueList];
+  const remaining = pool.filter(id => !dueList.includes(id)).sort(() => 0.5 - Math.random());
+  const targets = [...prioritized, ...remaining].slice(0, 5);
+
+  return targets.map(targetId => {
+    const distractors = pool.filter(l => l !== targetId).sort(() => 0.5 - Math.random()).slice(0, 3);
+    const options = [targetId, ...distractors].sort(() => 0.5 - Math.random());
+    return { targetId, options, correctId: targetId };
+  });
+}
+
 export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) {
   const [quizCategory, setQuizCategory] = useState('alphabet'); // 'alphabet' | 'vocabulary'
-  const [questions, setQuestions] = useState([]);
+  const [questions, setQuestions] = useState(() => generateQuizQuestions('alphabet'));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [masteredSigns, setMasteredSigns] = useState([]);
   const [reviewSigns, setReviewSigns] = useState([]);
-  const [dueCount, setDueCount] = useState(0);
+  const [dueCount, setDueCount] = useState(() => {
+    return SRS.getToReview().filter(id => STATIC_ALPHABET.includes(id)).length;
+  });
   const [is3DLoaded, setIs3DLoaded] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [xpEvent, setXPEvent] = useState(null);
 
   const canvas3DRef = useRef(null);
   const viewer3DRef = useRef(null);
   const videoRef = useRef(null);
 
-  // Init 3D viewer once on mount
+  const currentQ = questions[currentIndex];
+
+  // Initialiser ou rattacher le visualiseur 3D dès que le canvas est monté
   useEffect(() => {
-    if (!canvas3DRef.current || viewer3DRef.current) return;
-    const viewer = new StudyHand3DViewer(canvas3DRef.current);
-    viewer3DRef.current = viewer;
-    viewer.init().then(() => setIs3DLoaded(true));
+    if (!canvas3DRef.current) return;
+    if (!viewer3DRef.current) {
+      const viewer = new StudyHand3DViewer(canvas3DRef.current);
+      viewer3DRef.current = viewer;
+      viewer.init().then(() => {
+        setIs3DLoaded(true);
+        if (currentQ) {
+          const handshapeKey = WORD_HANDSHAPES[currentQ.targetId] || currentQ.targetId;
+          viewer.setLetterPose(handshapeKey);
+        }
+      });
+    }
+  }, [currentQ]);
+
+  // Nettoyage au démontage du composant
+  useEffect(() => {
     return () => {
       viewer3DRef.current?.dispose();
       viewer3DRef.current = null;
@@ -53,34 +84,19 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
     const dueList = SRS.getToReview().filter(id => pool.includes(id));
     setDueCount(dueList.length);
 
-    // Prioritize due signs, fill with random if needed
-    const prioritized = [...dueList];
-    const remaining = pool.filter(id => !dueList.includes(id)).sort(() => 0.5 - Math.random());
-    const targets = [...prioritized, ...remaining].slice(0, 5);
-
-    const generated = targets.map(targetId => {
-      const distractors = pool.filter(l => l !== targetId).sort(() => 0.5 - Math.random()).slice(0, 3);
-      const options = [targetId, ...distractors].sort(() => 0.5 - Math.random());
-      return { targetId, options, correctId: targetId };
-    });
-
-    setQuestions(generated);
+    setQuestions(generateQuizQuestions(category));
     setCurrentIndex(0);
     setSelectedOption(null);
     setScore(0);
     setIsFinished(false);
     setMasteredSigns([]);
     setReviewSigns([]);
+    setVideoError(false);
   };
 
+  // Mettre à jour la pose 3D et réinitialiser la vidéo à chaque nouvelle question
   useEffect(() => {
-    startNewQuiz();
-  }, []);
-
-  const currentQ = questions[currentIndex];
-
-  // Update 3D pose on question change
-  useEffect(() => {
+    setVideoError(false);
     if (!currentQ || !viewer3DRef.current) return;
     const handshapeKey = WORD_HANDSHAPES[currentQ.targetId] || currentQ.targetId;
     viewer3DRef.current.setLetterPose(handshapeKey);
@@ -139,9 +155,12 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
 
   const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
 
+  const videoSrc = currentQ ? (WORD_VIDEOS[currentQ.targetId] || WORD_VIDEOS[currentQ.targetId.replace(/_/g, '-')]) : null;
+  const hasVideo = quizCategory === 'vocabulary' && !!videoSrc && !videoError;
+
   return (
     <div className="quiz-container" style={{ width: '100%', maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px', padding: '0 16px' }}>
-      
+
       {/* En-tête du Quiz */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
@@ -180,210 +199,223 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
         )}
       </div>
 
-      {/* Vue Question ou Vue Résumé Final */}
-      {!isFinished && currentQ ? (
-        <div style={{ 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center', 
-          background: 'var(--surface-card)', 
-          border: '1px solid var(--border-subtle)', 
-          borderRadius: 'var(--radius-xl)', 
-          padding: '32px 24px',
-          backdropFilter: 'blur(20px)',
-          gap: '24px'
-        }}>
-          
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 700, textAlign: 'center', margin: 0, color: '#f8fafc' }}>
-            {quizCategory === 'vocabulary'
-              ? 'Quel signe de vocabulaire correspond à cette description ?'
-              : 'Quelle lettre dactylologique correspond à cette pose de main ?'}
-          </h3>
-          {quizCategory === 'vocabulary' && DESCRIPTIONS[currentQ?.targetId] && (
-            <div style={{ padding: '14px 20px', borderRadius: '12px', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)', fontSize: '14px', color: '#e2e8f0', lineHeight: 1.6, maxWidth: '540px', textAlign: 'center', fontStyle: 'italic' }}>
-              {DESCRIPTIONS[currentQ.targetId]}
+      {/* Vue Question — conservée dans le DOM pour préserver le contexte WebGL Three.js */}
+      <div style={{
+        display: !isFinished && currentQ ? 'flex' : 'none',
+        flexDirection: 'column',
+        alignItems: 'center',
+        background: 'var(--surface-card)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: 'var(--radius-xl)',
+        padding: '32px 24px',
+        backdropFilter: 'blur(20px)',
+        gap: '24px'
+      }}>
+
+        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, textAlign: 'center', margin: 0, color: '#f8fafc' }}>
+          {quizCategory === 'vocabulary'
+            ? 'Quel signe de vocabulaire correspond à cette description ?'
+            : 'Quelle lettre dactylologique correspond à cette pose de main ?'}
+        </h3>
+        {quizCategory === 'vocabulary' && currentQ && DESCRIPTIONS[currentQ.targetId] && (
+          <div style={{ padding: '14px 20px', borderRadius: '12px', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)', fontSize: '14px', color: '#e2e8f0', lineHeight: 1.6, maxWidth: '540px', textAlign: 'center', fontStyle: 'italic' }}>
+            {DESCRIPTIONS[currentQ.targetId]}
+          </div>
+        )}
+
+        {/* Zone Aperçu — Vidéo si disponible et fonctionnelle, sinon 3D */}
+        <div style={{ position: 'relative', width: '240px', height: '240px' }}>
+          {hasVideo && (
+            <div style={{ position: 'absolute', inset: 0, zIndex: 2, borderRadius: '20px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
+              <video
+                ref={videoRef}
+                key={currentQ.targetId}
+                src={videoSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                onError={() => {
+                  console.warn(`[QuizView] Échec chargement vidéo ${videoSrc}, repli vers 3D`);
+                  setVideoError(true);
+                }}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
             </div>
           )}
-
-          {/* Zone Aperçu — Vidéo si disponible, sinon 3D */}
-          {/* Canvas always mounted so Three.js initializes once; shown/hidden via CSS */}
-          <div style={{ position: 'relative', width: '240px', height: '240px' }}>
-            {quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId] && (
-              <div style={{ position: 'absolute', inset: 0, zIndex: 2, borderRadius: '20px', overflow: 'hidden', background: '#030509', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
-                <video
-                  ref={videoRef}
-                  key={currentQ.targetId}
-                  src={WORD_VIDEOS[currentQ.targetId]}
-                  autoPlay loop muted playsInline
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
+          <div style={{
+            position: 'absolute', inset: 0, zIndex: 1,
+            borderRadius: '20px', background: '#030509',
+            border: '1px solid rgba(56,189,248,0.2)',
+            overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+            visibility: hasVideo ? 'hidden' : 'visible'
+          }}>
+            <canvas
+              ref={canvas3DRef}
+              style={{ width: '100%', height: '100%', display: 'block' }}
+              aria-label="Pose 3D réaliste de la main"
+            />
+            {!is3DLoaded && (
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                Chargement 3D…
               </div>
             )}
-            <div style={{
-              position: 'absolute', inset: 0, zIndex: 1,
-              borderRadius: '20px', background: '#030509',
-              border: '1px solid rgba(56,189,248,0.2)',
-              overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-              visibility: (quizCategory === 'vocabulary' && currentQ && WORD_VIDEOS[currentQ.targetId]) ? 'hidden' : 'visible'
-            }}>
-              <canvas
-                ref={canvas3DRef}
-                style={{ width: '100%', height: '100%', display: 'block' }}
-                aria-label="Pose 3D réaliste de la main"
-              />
-              {!is3DLoaded && (
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                  Chargement 3D…
-                </div>
-              )}
+            {quizCategory === 'vocabulary' && !hasVideo && currentQ && (
+              <div style={{ position: 'absolute', bottom: '6px', left: '50%', transform: 'translateX(-50%)', fontSize: '10px', color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+                forme : {WORD_HANDSHAPES[currentQ.targetId] || currentQ.targetId}
+              </div>
+            )}
+            {quizCategory === 'alphabet' && (
               <div style={{ position: 'absolute', bottom: '6px', right: '8px', fontSize: '10px', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }}>
                 glisser pour tourner
               </div>
-            </div>
+            )}
           </div>
+        </div>
 
-          {/* Grille des 4 Choix */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px', width: '100%', maxWidth: '540px' }}>
-            {currentQ.options.map(opt => {
-              const isSelected = selectedOption === opt;
-              const isCorrectAnswer = opt === currentQ.correctId;
-              const hasAnswered = selectedOption !== null;
+        {/* Grille des 4 Choix */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px', width: '100%', maxWidth: '540px' }}>
+          {currentQ && currentQ.options.map(opt => {
+            const isSelected = selectedOption === opt;
+            const isCorrectAnswer = opt === currentQ.correctId;
+            const hasAnswered = selectedOption !== null;
 
-              let btnBg = 'rgba(255, 255, 255, 0.03)';
-              let btnBorder = '1px solid rgba(255, 255, 255, 0.08)';
-              let textColor = '#ffffff';
+            let btnBg = 'rgba(255, 255, 255, 0.03)';
+            let btnBorder = '1px solid rgba(255, 255, 255, 0.08)';
+            let textColor = '#ffffff';
 
-              if (hasAnswered) {
-                if (isCorrectAnswer) {
-                  btnBg = 'rgba(16, 185, 129, 0.2)';
-                  btnBorder = '2px solid #10b981';
-                  textColor = '#34d399';
-                } else if (isSelected && !isCorrectAnswer) {
-                  btnBg = 'rgba(239, 68, 68, 0.2)';
-                  btnBorder = '2px solid #ef4444';
-                  textColor = '#f87171';
-                }
+            if (hasAnswered) {
+              if (isCorrectAnswer) {
+                btnBg = 'rgba(16, 185, 129, 0.2)';
+                btnBorder = '2px solid #10b981';
+                textColor = '#34d399';
+              } else if (isSelected && !isCorrectAnswer) {
+                btnBg = 'rgba(239, 68, 68, 0.2)';
+                btnBorder = '2px solid #ef4444';
+                textColor = '#f87171';
               }
+            }
 
-              return (
-                <button
-                  key={opt}
-                  onClick={() => handleSelectOption(opt)}
-                  disabled={hasAnswered}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: quizCategory === 'vocabulary' ? '12px 16px' : '16px 20px',
-                    borderRadius: '14px',
-                    background: btnBg,
-                    border: btnBorder,
-                    color: textColor,
-                    cursor: hasAnswered ? 'default' : 'pointer',
-                    fontSize: '18px',
-                    fontWeight: 700,
-                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.3)' : 'none',
-                    gap: '10px'
-                  }}
-                >
-                  <span style={{ fontSize: quizCategory === 'vocabulary' ? '15px' : '24px', fontWeight: 900 }}>{opt.replace(/_/g, ' ')}</span>
-                  {quizCategory === 'alphabet' && (
-                    <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
-                      {DESCRIPTIONS[opt]?.split(',')[0] || `Lettre ${opt}`}
-                    </span>
-                  )}
-                  {hasAnswered && isCorrectAnswer && <CheckCircle2 size={20} color="#10b981" style={{ flexShrink: 0 }} />}
-                  {hasAnswered && isSelected && !isCorrectAnswer && <XCircle size={20} color="#ef4444" style={{ flexShrink: 0 }} />}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Keyboard shortcut hint */}
-          {selectedOption === null && (
-            <div style={{ fontSize: '11px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', textAlign: 'center' }}>
-              Raccourcis clavier : touches <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>1</kbd>–<kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>4</kbd> pour choisir
-            </div>
-          )}
-
-          {/* Rétroaction explicative & Bouton Suivant */}
-          {selectedOption !== null && (
-            <div style={{ width: '100%', maxWidth: '540px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ 
-                padding: '14px 18px', 
-                borderRadius: '12px', 
-                background: selectedOption === currentQ.correctId ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                border: `1px solid ${selectedOption === currentQ.correctId ? '#10b981' : '#ef4444'}`,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px'
-              }}>
-                {selectedOption === currentQ.correctId ? (
-                  <CheckCircle2 size={22} color="#10b981" style={{ flexShrink: 0 }} />
-                ) : (
-                  <XCircle size={22} color="#ef4444" style={{ flexShrink: 0 }} />
-                )}
-                <div style={{ fontSize: '14px', color: '#f1f5f9', lineHeight: 1.5 }}>
-                  <strong>{selectedOption === currentQ.correctId ? 'Excellent !' : 'Incorrect.'}</strong>{' '}
-                  {quizCategory === 'vocabulary'
-                    ? <>C'est le signe <strong>{currentQ.correctId.replace(/_/g, ' ')}</strong>{DESCRIPTIONS[currentQ.correctId] ? ` : ${DESCRIPTIONS[currentQ.correctId]}` : '.'}</>
-                    : <>C'est la lettre <strong>{currentQ.correctId}</strong> : {DESCRIPTIONS[currentQ.correctId] || 'Pose dactylologique spécifique.'}</>
-                  }
-                  {selectedOption !== currentQ.correctId && quizCategory === 'vocabulary' && SIGN_SPECIFICATIONS[currentQ.correctId]?.tutorTips?.contrast && (
-                    <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', fontSize: '13px', color: '#fde68a' }}>
-                      ⚠️ {SIGN_SPECIFICATIONS[currentQ.correctId].tutorTips.contrast}
-                    </div>
-                  )}
-                </div>
-              </div>
-
+            return (
               <button
-                onClick={handleNext}
+                key={opt}
+                onClick={() => handleSelectOption(opt)}
+                disabled={hasAnswered}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  padding: '14px 24px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
-                  border: 'none',
-                  color: '#ffffff',
+                  justifyContent: 'space-between',
+                  padding: quizCategory === 'vocabulary' ? '12px 16px' : '16px 20px',
+                  borderRadius: '14px',
+                  background: btnBg,
+                  border: btnBorder,
+                  color: textColor,
+                  cursor: hasAnswered ? 'default' : 'pointer',
+                  fontSize: '18px',
                   fontWeight: 700,
-                  fontSize: '15px',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(14, 165, 233, 0.35)',
-                  transition: 'transform 0.15s ease'
+                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  boxShadow: isSelected ? '0 4px 12px rgba(0,0,0,0.3)' : 'none',
+                  gap: '10px'
                 }}
               >
-                <span>{currentIndex + 1 < questions.length ? 'Question Suivante' : 'Voir mon Bilan de Session'}</span>
-                <ArrowRight size={18} />
+                <span style={{ fontSize: quizCategory === 'vocabulary' ? '15px' : '24px', fontWeight: 900 }}>{opt.replace(/_/g, ' ')}</span>
+                {quizCategory === 'alphabet' && (
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {DESCRIPTIONS[opt]?.split(',')[0] || `Lettre ${opt}`}
+                  </span>
+                )}
+                {hasAnswered && isCorrectAnswer && <CheckCircle2 size={20} color="#10b981" style={{ flexShrink: 0 }} />}
+                {hasAnswered && isSelected && !isCorrectAnswer && <XCircle size={20} color="#ef4444" style={{ flexShrink: 0 }} />}
               </button>
-            </div>
-          )}
-
+            );
+          })}
         </div>
-      ) : (
-        /* Écran Bilan de Session Leitner */
-        <div style={{ 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center', 
-          background: 'var(--surface-card)', 
-          border: '1px solid var(--border-subtle)', 
-          borderRadius: 'var(--radius-xl)', 
+
+        {/* Keyboard shortcut hint */}
+        {selectedOption === null && (
+          <div style={{ fontSize: '11px', color: 'var(--text-ghost, rgba(255,255,255,0.3))', textAlign: 'center' }}>
+            Raccourcis clavier : touches <kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>1</kbd>–<kbd style={{ padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', fontFamily: 'monospace' }}>4</kbd> pour choisir
+          </div>
+        )}
+
+        {/* Rétroaction explicative & Bouton Suivant */}
+        {selectedOption !== null && (
+          <div style={{ width: '100%', maxWidth: '540px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{
+              padding: '14px 18px',
+              borderRadius: '12px',
+              background: selectedOption === currentQ.correctId ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+              border: `1px solid ${selectedOption === currentQ.correctId ? '#10b981' : '#ef4444'}`,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px'
+            }}>
+              {selectedOption === currentQ.correctId ? (
+                <CheckCircle2 size={22} color="#10b981" style={{ flexShrink: 0 }} />
+              ) : (
+                <XCircle size={22} color="#ef4444" style={{ flexShrink: 0 }} />
+              )}
+              <div style={{ fontSize: '14px', color: '#f1f5f9', lineHeight: 1.5 }}>
+                <strong>{selectedOption === currentQ.correctId ? 'Excellent !' : 'Incorrect.'}</strong>{' '}
+                {quizCategory === 'vocabulary'
+                  ? <>C'est le signe <strong>{currentQ.correctId.replace(/_/g, ' ')}</strong>{DESCRIPTIONS[currentQ.correctId] ? ` : ${DESCRIPTIONS[currentQ.correctId]}` : '.'}</>
+                  : <>C'est la lettre <strong>{currentQ.correctId}</strong> : {DESCRIPTIONS[currentQ.correctId] || 'Pose dactylologique spécifique.'}</>
+                }
+                {selectedOption !== currentQ.correctId && quizCategory === 'vocabulary' && SIGN_SPECIFICATIONS[currentQ.correctId]?.tutorTips?.contrast && (
+                  <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', fontSize: '13px', color: '#fde68a' }}>
+                    ⚠️ {SIGN_SPECIFICATIONS[currentQ.correctId].tutorTips.contrast}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button
+              onClick={handleNext}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '14px 24px',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
+                border: 'none',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '15px',
+                cursor: 'pointer',
+                boxShadow: '0 4px 16px rgba(14, 165, 233, 0.35)',
+                transition: 'transform 0.15s ease'
+              }}
+            >
+              <span>{currentIndex + 1 < questions.length ? 'Question Suivante' : 'Voir mon Bilan de Session'}</span>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+
+      </div>
+
+      {/* Écran Bilan de Session Leitner */}
+      {isFinished && (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          background: 'var(--surface-card)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-xl)',
           padding: '40px 24px',
           backdropFilter: 'blur(20px)',
           gap: '24px',
           textAlign: 'center'
         }}>
-          
+
           {/* Cercle Score */}
-          <div style={{ 
-            width: '120px', 
-            height: '120px', 
-            borderRadius: '50%', 
+          <div style={{
+            width: '120px',
+            height: '120px',
+            borderRadius: '50%',
             background: percentage >= 80 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(56, 189, 248, 0.15)',
             border: `3px solid ${percentage >= 80 ? '#10b981' : '#38bdf8'}`,
             display: 'flex',
@@ -426,8 +458,8 @@ export default function QuizView({ canonicalPoses = {}, onSelectPracticeSign }) 
               </span>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
                 {reviewSigns.length > 0 ? reviewSigns.map(s => (
-                  <button 
-                    key={s} 
+                  <button
+                    key={s}
                     onClick={() => onSelectPracticeSign && onSelectPracticeSign(s)}
                     style={{ padding: '4px 10px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.2)', border: '1px solid #f59e0b', color: '#fbbf24', fontWeight: 700, fontSize: '14px', cursor: 'pointer' }}
                     title="Pratiquer ce signe immédiatement"
