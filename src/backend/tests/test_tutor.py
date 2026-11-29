@@ -1,7 +1,7 @@
 """
 SignCoach MR — Suite Complète de Tests Automatisés du Tuteur & RAG (Phase 6)
 Vérifie rigoureusement :
- 1. La validité des 53 fiches de signes (schema.yaml)
+ 1. La validité des 52 fiches de signes (schema.yaml)
  2. La règle des 3 phrases courtes maximum (Annexe A)
  3. Le traitement des confiances faibles (Règle 6)
  4. Le comportement sur fiches manquantes (Règle 1 : aucune invention)
@@ -9,6 +9,7 @@ Vérifie rigoureusement :
  6. Plus de 40 cas de tests variés pour l'alphabet et le vocabulaire
 """
 
+import re
 import pytest
 from fastapi.testclient import TestClient
 from src.backend.main import app
@@ -20,7 +21,7 @@ client = TestClient(app)
 
 # 1. Vérification du Catalogue et du Schéma YAML
 def test_catalog_has_all_cards():
-    assert len(catalog.cards) >= 53, f"Attendu >= 53 fiches, trouvé {len(catalog.cards)}"
+    assert len(catalog.cards) >= 52, f"Attendu >= 52 fiches, trouvé {len(catalog.cards)}"
     # Vérifier l'alphabet A-Z
     for letter_code in range(65, 91):
         letter = chr(letter_code)
@@ -157,13 +158,13 @@ def test_api_health():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
-    assert data["total_signs"] >= 53
+    assert data["total_signs"] >= 52
 
 def test_api_get_signs():
     response = client.get("/signs")
     assert response.status_code == 200
     data = response.json()
-    assert data["count"] >= 53
+    assert data["count"] >= 52
     assert len(data["alphabet"]) == 26
     assert len(data["words"]) >= 26
     for word in ["HELLO", "THANK_YOU", "EAT", "DRINK", "GOOD", "BAD",
@@ -201,3 +202,35 @@ def test_api_feedback_post():
     assert data["is_success"] is True
     assert "C" in data["tutor_feedback"]
     assert len(split_into_sentences(data["tutor_feedback"])) <= 3
+
+
+# 5. Régressions du tuteur heuristique
+FRENCH_MARKERS = re.compile(r"[àâçéèêëîïôûùœ]|(le|la|les|des|vos|votre|pouce|doigts|main)", re.IGNORECASE)
+
+@pytest.mark.parametrize("target, detected, conf, bad_fingers, expected_success", TEST_CASES_LETTERS)
+def test_heuristic_feedback_is_english_with_three_parts(target, detected, conf, bad_fingers, expected_success):
+    matches = {f: f not in bad_fingers for f in ["thumb", "index", "middle", "ring", "pinky"]}
+    res = tutor._heuristic_expert(
+        FeedbackRequest(target_sign=target, detected_sign=detected, confidence=conf, finger_matches=matches),
+        catalog.get_card(target),
+    )
+    sentences = split_into_sentences(res.tutor_feedback)
+    assert len(sentences) == 3, res.tutor_feedback
+    assert sentences[2].startswith("Tip:"), "La 3e phrase (astuce) ne doit jamais être coupée"
+    assert not FRENCH_MARKERS.search(res.tutor_feedback), f"Texte français dans le retour : {res.tutor_feedback}"
+
+
+def test_tolerated_finger_error_is_still_reported():
+    res = tutor._heuristic_expert(
+        FeedbackRequest(target_sign="B", detected_sign="B", confidence=0.80,
+                        finger_matches={"thumb": False, "index": True, "middle": True, "ring": True, "pinky": True}),
+        catalog.get_card("B"),
+    )
+    assert res.is_success
+    assert "thumb" in res.tutor_feedback and "across your palm" in res.tutor_feedback
+    assert "nothing to fix" not in res.tutor_feedback.lower()
+
+
+def test_gloss_dash_and_underscore_are_the_same_sign():
+    assert catalog.get_card("THANK-YOU") is catalog.get_card("THANK_YOU") is not None
+    assert catalog.get_card("thank you") is catalog.get_card("THANK_YOU")

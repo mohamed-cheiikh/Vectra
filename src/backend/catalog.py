@@ -5,11 +5,18 @@ Garantit une recherche exacte en O(1) pour éliminer toute hallucination du tute
 """
 
 import os
+import re
 import glob
 import json
 import yaml
 import jsonschema
 from typing import Dict, List, Optional, Any
+
+
+def normalize_gloss(gloss: str) -> str:
+    """Clé canonique d'un signe : majuscules, '-' et espaces remplacés par '_' (THANK-YOU == THANK_YOU)."""
+    return re.sub(r"[\s-]+", "_", gloss.strip().upper())
+
 
 class SignCatalog:
     def __init__(self, catalog_dir: Optional[str] = None):
@@ -54,7 +61,9 @@ class SignCatalog:
             except jsonschema.ValidationError as err:
                 raise ValueError(f"Fiche invalide [{file_path}] : {err.message}")
 
-            gloss = card_data["gloss"].strip().upper()
+            gloss = normalize_gloss(card_data["gloss"])
+            if gloss in self.cards:
+                raise ValueError(f"Fiche en double pour le signe '{gloss}' : {file_path}")
             self.cards[gloss] = card_data
             valid_count += 1
 
@@ -64,7 +73,7 @@ class SignCatalog:
         """Recherche exacte instantanée O(1) par étiquette de signe (ex: 'A', 'HELLO')."""
         if not gloss:
             return None
-        return self.cards.get(gloss.strip().upper(), None)
+        return self.cards.get(normalize_gloss(gloss), None)
 
     def list_all_cards(self) -> List[Dict[str, Any]]:
         return list(self.cards.values())
@@ -93,7 +102,7 @@ if __name__ == "__main__":
     cat.export_frontend_json(frontend_out)
 
     print("Verification des fiches :")
-    for sample in ["A", "B", "C", "HELLO", "THANK-YOU"]:
+    for sample in ["A", "B", "C", "HELLO", "THANK_YOU"]:
         card = cat.get_card(sample)
         if card:
             print(f"  [OK] Signe '{sample}' valide : {card['handshape']['description'][:50]}...")

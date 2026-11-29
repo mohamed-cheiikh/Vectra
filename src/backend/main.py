@@ -46,7 +46,7 @@ async def health_check():
         "status": "healthy",
         "catalog_loaded": len(catalog.cards) > 0,
         "total_signs": len(catalog.cards),
-        "llm_provider": "gemini" if tutor.gemini_key and tutor.gemini_key != "your_gemini_api_key_here" else "heuristic-expert"
+        "llm_provider": tutor.provider
     }
 
 @app.get("/signs", tags=["Catalogue RAG"])
