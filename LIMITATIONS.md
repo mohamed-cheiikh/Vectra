@@ -6,7 +6,11 @@ Ce document recense avec transparence scientifique et rigueur d'ingénierie les 
 
 ## 1. Métriques Mesurées vs Estimations Théoriques
 
-Les performances ci-dessous ont été mesurées empiriquement sur banc de test automatisé (suite d'évaluation Phase 4, 168 séquences de validation, 405 séquences d'entraînement multi-signeurs).
+Les performances ci-dessous ont été mesurées sur banc de test automatisé (suite d'évaluation Phase 4, 168 séquences de validation, 405 séquences d'entraînement).
+
+> ⚠️ **Données synthétiques.** Ces chiffres proviennent de signeurs *virtuels* générés par `train_sequence_model.py` / `generate_dataset.py`. Ils valident le pipeline, **pas** la reconnaissance sur de vraies personnes (hypothèse H1) : une collecte réelle avec consentement (`CollectorView`) reste à faire.
+>
+> Les fiches de signes (`data/signs_catalog/`) sont également marquées `PENDING_HUMAN_REVIEW` : elles s'appuient sur ASL-LEX 2.0 / Lifeprint mais n'ont pas encore été relues par une personne qui connaît l'ASL.
 
 | Paramètre / Métrique | Valeur Mesurée (Banc de Test) | Valeur Estimée / Spécification | Méthode de Mesure | Statut |
 | :--- | :--- | :--- | :--- | :--- |

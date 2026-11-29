@@ -16,11 +16,11 @@
 
 **SignCoach MR** est une application web progressive et immersive sans installation qui permet aux débutants d'apprendre les bases de la **langue des signes américaine (ASL)** (*American Sign Language*).
 
-L'application combine vision par ordinateur en temps réel, réalité mixte web (Three.js), reconnaissance hybride (règles phonologiques + réseaux de neurones légers) et un tuteur pédagogique intelligent alimenté par un LLM (Gemini 1.5 Flash / Groq Llama 3) couplé à un RAG déterministe certifié sans hallucination.
+L'application combine vision par ordinateur en temps réel, réalité mixte web (Three.js), reconnaissance hybride (règles phonologiques + réseaux de neurones légers) et un tuteur pédagogique intelligent alimenté par un LLM (Gemini 3.1 Flash-Lite / Groq Llama 3.3, configurables via `.env`) couplé à une récupération déterministe des fiches de signes.
 
 ```mermaid
 flowchart TD
-    subgraph Frontend ["Frontend Web Client (React 18 + Vite + Three.js)"]
+    subgraph Frontend ["Frontend Web Client (React 19 + Vite + Three.js)"]
         Cam[Webcam / Caméra Selfie Mobile] --> MP[MediaPipe Hand & Face Landmarker]
         MP --> Norm[Normalisation Repère Corporel & Échelle Invariante]
         Norm --> Eval[Moteur d'Évaluation Hybride SignCoach]
@@ -38,7 +38,7 @@ flowchart TD
 
     subgraph Backend ["Backend FastAPI (Python 3.10+)"]
         UI -->|Résumé Phonologique JSON| API["/feedback Endpoint"]
-        API --> RAG[Catalogue RAG Validé ASL-LEX 2.0]
+        API --> RAG[Catalogue de fiches YAML]
         RAG --> TutorEngine[Moteur Tuteur LLM & Heuristique Fallback]
         TutorEngine -->|Gemini Flash / Groq| LLM[Tuteur LLM Guidé : Règle des 3 Phrases]
         LLM --> Feedback[Retour Pédagogique Structuré & Empathique]
@@ -74,12 +74,12 @@ Conformément à la linguistique de l'ASL, chaque geste est validé selon ses co
 * **Garantie Zéro Contradiction (E6) :** Synchronisation stricte de la source de vérité entre badges, jauges et conseils du tuteur.
 
 ### 5. Tuteur Pédagogique RAG & LLM (Backend FastAPI)
-* **RAG Déterministe :** Récupération exclusive des spécifications gestuelles depuis les fiches YAML validées (`data/signs_catalog/`).
+* **RAG Déterministe :** Récupération exclusive des spécifications gestuelles depuis les fiches YAML (`data/signs_catalog/`). Les fiches sont marquées `PENDING_HUMAN_REVIEW` tant qu'un relecteur ASL ne les a pas validées.
 * **Prompt Engineering Certifié (Annexe A) :** Règle absolue des **3 phrases maximum** :
   1. Ce qui est réussi (*Ce qui va bien*).
   2. La priorité unique à corriger (*Le point clé*).
   3. Un conseil d'encouragement bienveillant (*L'astuce*).
-* **Double Moteur Robuste :** Connecteurs Gemini 1.5 Flash et Groq Llama 3 avec basculement automatique sur un expert heuristique local ($< 0.5\text{ ms}$) en cas de perte de connexion.
+* **Double Moteur Robuste :** Connecteurs Gemini (`GEMINI_MODEL`, défaut `gemini-3.1-flash-lite`) et Groq (`GROQ_MODEL`, défaut `llama-3.3-70b-versatile`) avec basculement automatique sur un expert heuristique local ($< 0.5\text{ ms}$) en cas de perte de connexion.
 
 ---
 
@@ -95,7 +95,9 @@ Conformément à la linguistique de l'ASL, chaque geste est validé selon ses co
 
 ---
 
-## 📊 Métriques & Performances Validées (Phase 4)
+## 📊 Métriques & Performances Mesurées (Phase 4)
+
+> ⚠️ **Données synthétiques.** Ces chiffres proviennent de signeurs *virtuels* générés par `train_sequence_model.py` / `generate_dataset.py`. Ils valident le pipeline, **pas** la reconnaissance sur de vraies personnes (hypothèse H1) : une collecte réelle avec consentement (`CollectorView`) reste à faire.
 
 Les performances du pipeline ont été mesurées empiriquement sur banc de test automatisé (168 séquences de validation, 3 signeurs virtuels, validation croisée *Leave-One-Person-Out*) :
 
@@ -108,8 +110,8 @@ Les performances du pipeline ont été mesurées empiriquement sur banc de test 
 | **Latence d'Inférence P95** | **1.02 ms** | $\le 20.0\text{ ms}$ | ✅ **SUCCÈS** |
 | **Débit Laptop (1 cœur JS)** | **1724 FPS** | $\ge 24\text{ FPS}$ | ✅ **SUCCÈS** |
 | **Débit Mobile Estimé (SoC mid)** | **~690 FPS** | $\ge 15\text{ FPS}$ | ✅ **SUCCÈS** |
-| **Tests Unitaires Backend (pytest)** | **43 / 43 (100%)** | $100\%$ | ✅ **SUCCÈS** |
-| **Tests d'Évaluation Frontend (Node)** | **135 / 135 (100%)**| $100\%$ | ✅ **SUCCÈS** |
+| **Tests Unitaires Backend (pytest)** | **102 / 102 (100%)** | $100\%$ | ✅ **SUCCÈS** |
+| **Tests d'Évaluation Frontend (Node)** | **8 suites, 0 échec** | $100\%$ | ✅ **SUCCÈS** |
 
 ---
 
@@ -133,7 +135,7 @@ SignCoach MR/
 │   └── signs_catalog/                         # Source de vérité phonologique ASL
 │       ├── schema.yaml                        # Schéma de validation strict des fiches
 │       ├── alphabet/                          # 26 fiches YAML (A.yaml à Z.yaml)
-│       └── words/                             # 10 fiches de mots dynamiques (HELLO, WATER, etc.)
+│       └── words/                             # 26 fiches de mots (HELLO, WATER, etc.)
 │
 ├── docs/                                      # Documents administratifs et formulaires de consentement
 │   ├── asl_reviewer_contact_template.md       # Trame de contact pour relecteurs ASL qualifiés
@@ -160,7 +162,7 @@ SignCoach MR/
     │   ├── train_sequence_model.py            # Entraînement et exportation du modèle séquentiel
     │   ├── requirements.txt                   # Dépendances Python (fastapi, uvicorn, pydantic...)
     │   └── tests/
-    │       └── test_tutor.py                  # 43 tests automatisés du backend et du prompt
+    │       └── test_tutor.py                  # 102 tests automatisés du backend et du tuteur
     │
     ├── data_processing/                       # Scripts de traitement de données
     │   ├── normalize.py                       # Algorithmes de centrage et normalisation géométrique
@@ -173,7 +175,7 @@ SignCoach MR/
     │   ├── train_alphabet.py                  # Entraînement du MLP Alphabet sur données synthétiques
     │   └── train_real_alphabet.py             # Pipeline d'entraînement sur points clés réels
     │
-    └── frontend/                              # Application Web React 18 + Vite + Three.js
+    └── frontend/                              # Application Web React 19 + Vite + Three.js
         ├── index.html                         # Point d'entrée HTML
         ├── vite.config.js                     # Configuration Vite (proxy, build, alias)
         ├── package.json                       # Dépendances Node.js (React, Lucide, Three...)
@@ -191,7 +193,7 @@ SignCoach MR/
         │   └── videos/signs/                  # Vidéos de référence ASL haute qualité
         │
         ├── src/                               # Code source React
-        │   ├── main.jsx                       # Montant principal React 18
+        │   ├── main.jsx                       # Montant principal React 19
         │   ├── App.jsx                        # Gestionnaire d'état et navigation entre vues
         │   ├── components/                    # Composants d'interface utilisateur
         │   │   ├── Navbar.jsx                 # Barre de navigation supérieure
@@ -280,7 +282,7 @@ Documentation Swagger interactive accessible sur **`http://localhost:8000/docs`*
 
 ---
 
-### 3. Démarrer le Frontend Web (React 18 + Vite)
+### 3. Démarrer le Frontend Web (React 19 + Vite)
 
 Dans un second terminal :
 
@@ -301,9 +303,13 @@ Autorisez l'accès à la webcam pour profiter immédiatement de la détection et
 
 ## 🧪 Exécution des Suites de Tests
 
-Le projet dispose d'une couverture de tests rigoureuse, à la fois pour le backend Python et pour le moteur d'inférence JavaScript :
+Le projet dispose de tests pour le backend Python et pour le moteur d'inférence JavaScript. Pour tout lancer d'un coup depuis la racine :
 
-### 1. Tests Backend (Pytest — 43 tests)
+```bash
+npm test   # pytest + toutes les suites Node (code de sortie ≠ 0 en cas d'échec)
+```
+
+### 1. Tests Backend (Pytest — 102 tests)
 
 Depuis la racine du projet :
 
@@ -311,11 +317,11 @@ Depuis la racine du projet :
 python -m pytest
 ```
 
-*Résultat attendu :* `43 passed in ~0.8s` (Validation du catalogue RAG, conformité du prompt à l'Annexe A, gestion des erreurs, absence d'hallucination, latence).
+*Résultat attendu :* `102 passed` (Validation du catalogue RAG, conformité du prompt à l'Annexe A, gestion des erreurs, absence d'hallucination, latence).
 
 ---
 
-### 2. Tests Frontend & Phonologiques (Node.js — 135+ assertions)
+### 2. Tests Frontend & Phonologiques (Node.js — 8 suites)
 
 Depuis le dossier `src/frontend` :
 
