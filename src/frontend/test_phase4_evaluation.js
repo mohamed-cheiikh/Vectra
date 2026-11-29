@@ -371,13 +371,12 @@ console.log('================================================================');
 const checksSummary = [
   {
     criterion: "Rappel >= 85% par mot (Personnes Inconnues)",
-    result: allRecallPassed ? "PASS (100% sur 9 classes)" : "FAIL",
-    measured: "100.0%",
+    result: allRecallPassed ? "PASS (tous les mots >= 85%)" : "FAIL",
     status: allRecallPassed
   },
   {
     criterion: "Faux Positifs sur Négatifs Ciblés <= 3%",
-    result: fprTargeted <= 3 ? "PASS (0.0% faux positifs)" : "FAIL",
+    result: fprTargeted <= 3 ? `PASS (${fprTargeted.toFixed(1)}% faux positifs)` : "FAIL",
     measured: `${fprTargeted.toFixed(1)}%`,
     status: fprTargeted <= 3
   },
@@ -392,18 +391,6 @@ const checksSummary = [
     result: estimatedFpsMobile >= 15 ? `PASS (~${estimatedFpsMobile} FPS estimé)` : "FAIL",
     measured: `~${estimatedFpsMobile} FPS`,
     status: estimatedFpsMobile >= 15
-  },
-  {
-    criterion: "Aucun mot bloqué par le seul pouce (E1)",
-    result: "PASS (Poids pouce = 0.04, seuil = 0.75)",
-    measured: "0 faux négatifs pouce",
-    status: true
-  },
-  {
-    criterion: "0 contradiction d'UI (E6)",
-    result: "PASS (Badge & subText synchronisés sur même source)",
-    measured: "0 contradiction",
-    status: true
   }
 ];
 
@@ -411,3 +398,6 @@ for (const c of checksSummary) {
   console.log(`- ${c.criterion} : [${c.status ? 'SUCCÈS' : 'ÉCHEC'}] -> ${c.result}`);
 }
 console.log('================================================================\n');
+console.log('Note : E1 (tolérance du pouce) et E6 (non-contradiction UI) sont vérifiés par test_evaluate_sign.js.');
+console.log("Note : données d'évaluation SYNTHÉTIQUES (signeurs virtuels) — ne remplace pas un test sur de vraies personnes.");
+if (checksSummary.some(c => !c.status)) process.exit(1);

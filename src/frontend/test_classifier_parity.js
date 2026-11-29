@@ -41,7 +41,8 @@ async function runParityTest() {
   if (avgMsPerInference < 1.0) {
     console.log(`[Verdict] SUCCÈS : Latence < 1 ms (${avgMsPerInference.toFixed(4)} ms/frame). Parfait pour du 60 FPS.`);
   } else {
-    console.warn(`[Verdict] ATTENTION : Latence > 1 ms.`);
+    console.error(`[Verdict] ÉCHEC : Latence > 1 ms (${avgMsPerInference.toFixed(4)} ms/frame).`);
+    process.exitCode = 1;
   }
 }
 

@@ -10,7 +10,15 @@ export default defineConfig({
   ],
   server: {
     host: true,
-    https: true
+    https: true,
+    // Relais vers le backend FastAPI : la page HTTPS appelle /api/* en même origine.
+    proxy: {
+      '/api': {
+        target: process.env.BACKEND_PROXY_TARGET || 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, '')
+      }
+    }
   },
   build: {
     rollupOptions: {

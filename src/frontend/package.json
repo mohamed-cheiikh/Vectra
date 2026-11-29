@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node test_evaluate_sign.js && node test_alphabet_evaluator.js && node test_phase4_evaluation.js && node test_classifier_parity.js && node test_recognition_suite.js && node tests/test_catalog.mjs && node tests/test_engines.mjs && node tests/test_sign_specs.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^1.2.0",

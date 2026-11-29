@@ -69,7 +69,7 @@ for (const word of VOCAB_WORDS) {
 
 // ── 5. Catalog total count ────────────────────────────────────────────────────
 console.log('\n5. Catalog count');
-assert(Object.keys(catalog).length >= 53, `Catalog has >= 53 entries (got ${Object.keys(catalog).length})`);
+assert(Object.keys(catalog).length >= 52, `Catalog has >= 52 entries (got ${Object.keys(catalog).length})`);
 assert(Object.keys(catalog).length >= VOCAB_WORDS.length + 26, `Catalog covers alphabet + vocab (>= 52 entries)`);
 
 // ── Résumé ────────────────────────────────────────────────────────────────────

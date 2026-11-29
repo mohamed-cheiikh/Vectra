@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand } from 'lucide-react';
+import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand, Info } from 'lucide-react';
 import { SRS } from '../engine/srs.js';
 
 export default function Navbar({ activeMode, currentMode, onSelectMode }) {
@@ -36,6 +36,7 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const overflowTabs = [
     { id: 'collector', label: 'Collecteur', icon: Database },
     { id: 'canvas',    label: 'Canvas',     icon: LayoutGrid },
+    { id: 'about',     label: 'À propos & limites', icon: Info },
   ];
 
   const toggleLefty = () => {

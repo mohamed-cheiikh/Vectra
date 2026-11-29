@@ -262,12 +262,16 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
     },
   });
 
+  // Arrêt de la caméra au démontage UNIQUEMENT. handleStopCamera est recréée à chaque rendu :
+  // la mettre en dépendance arrêtait la caméra à chaque mise à jour d'état.
+  const stopCameraRef = useRef(handleStopCamera);
+  stopCameraRef.current = handleStopCamera;
   useEffect(() => {
     return () => {
-      handleStopCamera();
+      stopCameraRef.current();
       if (stateRef.current.animFrameId) cancelAnimationFrame(stateRef.current.animFrameId);
     };
-  }, [handleStopCamera]);
+  }, []);
 
   // Restart when pairIndex changes
   useEffect(() => {
@@ -406,6 +410,11 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
 
       {/* Camera area */}
       <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '16px', overflow: 'hidden', marginBottom: '16px', position: 'relative', minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {/* La vidéo reste toujours montée : useCamera y attache le flux AVANT de passer isCameraActive à true. */}
+        <video ref={videoRef} autoPlay muted playsInline
+          style={{ width: '100%', display: isCameraActive ? 'block' : 'none', transform: 'scaleX(-1)' }} />
+        <canvas ref={canvasRef}
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', transform: 'scaleX(-1)', display: isCameraActive ? 'block' : 'none' }} />
         {!isCameraActive ? (
           <div style={{ textAlign: 'center', padding: '32px' }}>
             {cameraError
@@ -421,10 +430,6 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
           </div>
         ) : (
           <>
-            <video ref={videoRef} autoPlay muted playsInline
-              style={{ width: '100%', display: 'block', transform: 'scaleX(-1)' }} />
-            <canvas ref={canvasRef}
-              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', transform: 'scaleX(-1)' }} />
             {/* Status overlay */}
             <div style={{ position: 'absolute', bottom: '12px', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '20px', background: 'rgba(10,10,16,0.75)', backdropFilter: 'blur(8px)', border: `1px solid ${statusColor}44`, whiteSpace: 'nowrap' }}>
               <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: statusColor }} />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, PRACTICE_WORDS, VOCAB_9_CLASSES } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, VOCAB_9_CLASSES, MEDIAPIPE_WASM_URL } from '../data/constants.js';
 import { normalizeLandmarks } from '../utils/normalize.js';
 import { 
   Database, 
@@ -85,7 +85,7 @@ export default function CollectorView() {
     addLog('Chargement MediaPipe HandLandmarker (Dual-Hand)...');
     try {
       const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        MEDIAPIPE_WASM_URL
       );
       const landmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {

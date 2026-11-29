@@ -61,7 +61,13 @@ async function runTestSuite() {
   // Inférence valide
   const validRes = classifier.predict(new Array(42).fill(0.0));
   assert(typeof validRes.confidence === 'number' && validRes.latencyMs >= 0, 'Inférence valide avec mesure de latence');
-  assert(validRes.latencyMs < 1.0, `Latence ultra-faible conforme 60 FPS (${validRes.latencyMs} ms)`);
+  // La 1re inférence inclut la compilation JIT : on mesure la latence moyenne à chaud.
+  for (let i = 0; i < 50; i++) classifier.predict(new Array(42).fill(0.0));
+  const runs = 200;
+  const tWarm = performance.now();
+  for (let i = 0; i < runs; i++) classifier.predict(new Array(42).fill(0.0));
+  const warmMs = (performance.now() - tWarm) / runs;
+  assert(warmMs < 1.0, `Latence moyenne à chaud conforme 60 FPS (${warmMs.toFixed(3)} ms/frame)`);
 
   // --------------------------------------------------------------------------
   // TEST 2 : Prétraitement & Normalisation Géométrique Invariante

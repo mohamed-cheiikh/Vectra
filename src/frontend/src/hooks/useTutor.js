@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 
 // URL du backend tutor (configurable via variable d'environnement Vite)
-const BACKEND_URL = import.meta.env?.VITE_BACKEND_URL ?? 'http://localhost:8000';
+// Par défaut : '/api', relayé par le serveur Vite vers FastAPI (voir vite.config.js).
+// Même origine que la page → pas de blocage « mixed content » en HTTPS, y compris sur téléphone.
+const BACKEND_URL = import.meta.env?.VITE_BACKEND_URL || '/api';
 
 /**
  * useTutor

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FilesetResolver, HandLandmarker, FaceLandmarker } from '@mediapipe/tasks-vision';
+import { MEDIAPIPE_WASM_URL } from '../data/constants.js';
 import { AlphabetClassifier } from '../recognition/classifier.js';
 import { SequenceClassifier } from '../recognition/sequence_classifier.js';
 import { GhostHandScene } from '../three/ghost_hand.js';
@@ -90,7 +91,7 @@ export function useCamera({
       // --- MediaPipe HandLandmarker ---
       if (!stateRef.current.handLandmarker) {
         const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+          MEDIAPIPE_WASM_URL
         );
         stateRef.current.handLandmarker = await HandLandmarker.createFromOptions(vision, {
           baseOptions: {
@@ -109,7 +110,7 @@ export function useCamera({
       if (!stateRef.current.faceLandmarker) {
         try {
           const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+            MEDIAPIPE_WASM_URL
           );
           stateRef.current.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
             baseOptions: {
@@ -129,28 +130,25 @@ export function useCamera({
       }
 
       // --- Contraintes flux vidéo ---
-      let constraints = {
-        video: {
-          facingMode: chosenSource,
-          width: { ideal: 1280, min: 640 },
-          height: { ideal: 720, min: 480 },
-          frameRate: { ideal: 60, min: 30 }
-        },
+      // Uniquement des valeurs « ideal » : des minimums (ex. 30 FPS) rejettent les webcams
+      // qui tombent à 15 FPS en basse lumière (OverconstrainedError → caméra jamais ouverte).
+      const source = (chosenSource === 'user' || chosenSource === 'environment')
+        ? { facingMode: chosenSource }
+        : { deviceId: { exact: chosenSource } };
+      const constraints = {
+        video: { ...source, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
         audio: false
       };
-      if (chosenSource !== 'user' && chosenSource !== 'environment') {
-        constraints = {
-          video: {
-            deviceId: { exact: chosenSource },
-            width: { ideal: 1280, min: 640 },
-            height: { ideal: 720, min: 480 },
-            frameRate: { ideal: 60, min: 30 }
-          },
-          audio: false
-        };
-      }
 
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (constraintErr) {
+        if (constraintErr.name !== 'OverconstrainedError') throw constraintErr;
+        // Dernier recours : n'importe quelle caméra disponible.
+        console.warn('[Camera] Contraintes non satisfaites, repli sur la caméra par défaut :', constraintErr.constraint);
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       stateRef.current.activeStream = stream;
 
       // Info matérielle flux réel
@@ -160,7 +158,13 @@ export function useCamera({
       console.log(`[Camera Hardware] Flux actif : ${hwInfo}`);
       setHardwareCameraInfo(hwInfo);
 
-      if (videoRef.current) {
+      if (!videoRef.current) {
+        // Sans élément <video>, onloadedmetadata ne se déclenche jamais : on échoue explicitement.
+        stream.getTracks().forEach(t => t.stop());
+        stateRef.current.activeStream = null;
+        throw new Error("élément vidéo absent (la vue doit monter <video> avant d'activer la caméra)");
+      }
+      {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
           videoRef.current.play();

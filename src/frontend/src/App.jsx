@@ -10,6 +10,7 @@ import MinimalPairsView from './components/MinimalPairsView.jsx';
 import ProgressView from './components/ProgressView.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
+import AboutView from './components/AboutView.jsx';
 import { ShieldCheck, Cpu, Sparkles, Terminal } from 'lucide-react';
 
 export default function App() {
@@ -99,6 +100,12 @@ export default function App() {
         {currentMode === 'collector' && (
           <ErrorBoundary>
             <CollectorView />
+          </ErrorBoundary>
+        )}
+
+        {currentMode === 'about' && (
+          <ErrorBoundary>
+            <AboutView />
           </ErrorBoundary>
         )}
 
