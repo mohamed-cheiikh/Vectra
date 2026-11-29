@@ -17,7 +17,7 @@ required:
 properties:
   gloss:
     type: "string"
-    description: "Étiquette en majuscules (ex: HELLO, THANK-YOU, A, B)"
+    description: "Étiquette en majuscules (ex: HELLO, THANK_YOU, A, B)"
   type:
     type: "string"
     enum: ["alphabet_static", "alphabet_dynamic", "word_isolated"]
@@ -65,5 +65,5 @@ properties:
     required: ["source", "verified_by", "date"]
     properties:
       source: { type: "string" } # ex: ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)
-      verified_by: { type: "string" } # Nom ou rôle du relecteur
+      verified_by: { type: "string" } # Nom + rôle du relecteur ASL, ou PENDING_HUMAN_REVIEW tant que non relu
       date: { type: "string", format: "date" }

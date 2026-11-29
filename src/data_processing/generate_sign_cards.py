@@ -434,7 +434,7 @@ WORDS_CARDS = {
             "Faites un geste d'ouverture fluide vers l'avant."
         ]
     },
-    "THANK-YOU": {
+    "THANK_YOU": {
         "theme": "politeness",
         "dominant_hand": "one_hand",
         "handshape": {
@@ -593,7 +593,7 @@ def generate_all_cards():
             "tutor_tips": data["tutor_tips"],
             "validation": {
                 "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
-                "verified_by": "Relecteur Linguistique ASL",
+                "verified_by": "PENDING_HUMAN_REVIEW",
                 "date": "2026-10-15"
             }
         }
@@ -618,7 +618,7 @@ def generate_all_cards():
             "tutor_tips": data["tutor_tips"],
             "validation": {
                 "source": "ASL-LEX 2.0 / Lifeprint (Dr. Bill Vicars)",
-                "verified_by": "Relecteur Linguistique ASL",
+                "verified_by": "PENDING_HUMAN_REVIEW",
                 "date": "2026-10-15"
             }
         }

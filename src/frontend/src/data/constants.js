@@ -1,3 +1,7 @@
+// Fichiers WASM MediaPipe : DOIVENT correspondre à la version npm de @mediapipe/tasks-vision
+// (package.json), sinon l'API JS et le runtime WASM divergent.
+export const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.1.1/wasm';
+
 export const STATIC_ALPHABET = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
   'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U',
