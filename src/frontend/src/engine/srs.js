@@ -3,6 +3,8 @@
  * Stockage dans localStorage sous la clé signcoach_progress_v1
  */
 
+import { STATIC_ALPHABET, PRACTICE_WORDS } from '../data/constants.js';
+
 const STORAGE_KEY = 'signcoach_progress_v1';
 
 function loadStore() {
@@ -76,7 +78,8 @@ export const SRS = {
     const store = this._load();
     const now = Date.now();
     return Object.entries(store.signs)
-      .filter(([, e]) => e.nextReview <= now)
+      // Ignore les signes qui ne sont plus proposés (anciens mots sans vidéo encore en mémoire)
+      .filter(([id, e]) => e.nextReview <= now && (STATIC_ALPHABET.includes(id) || PRACTICE_WORDS.includes(id)))
       .sort((a, b) => a[1].nextReview - b[1].nextReview)
       .map(([id]) => id);
   },

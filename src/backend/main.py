@@ -1,5 +1,5 @@
 """
-SignCoach MR — Application Backend FastAPI (Phase 6)
+Vectra — Application Backend FastAPI (Phase 6)
 API REST haute performance pour le tuteur ASL, le RAG et les fiches de signes.
 Conforme aux exigences d'éthique et de vie privée (zéro flux vidéo reçu).
 """
@@ -16,8 +16,8 @@ from src.backend.tutor import tutor
 load_dotenv()
 
 app = FastAPI(
-    title="SignCoach MR — API Tuteur ASL & RAG",
-    description="Backend pour le projet Master IA SignCoach MR. Fournit la récupération de fiches validées et les retours pédagogiques du tuteur LLM.",
+    title="Vectra — API Tuteur ASL & RAG",
+    description="Backend pour le projet Master IA Vectra. Fournit la récupération de fiches validées et les retours pédagogiques du tuteur LLM.",
     version="1.0.0"
 )
 
@@ -33,7 +33,7 @@ app.add_middleware(
 @app.get("/", tags=["Système"])
 async def root():
     return {
-        "service": "SignCoach MR Backend",
+        "service": "Vectra Backend",
         "status": "online",
         "version": "1.0.0",
         "loaded_signs_count": len(catalog.cards),
@@ -73,7 +73,7 @@ async def get_sign_card(gloss: str):
 @app.post("/feedback", response_model=FeedbackResponse, tags=["Tuteur Intelligent"])
 async def tutor_feedback(request: FeedbackRequest):
     """
-    Point d'entrée principal du tuteur pédagogique SignCoach MR.
+    Point d'entrée principal du tuteur pédagogique Vectra.
     Reçoit un résumé JSON d'essai (signe cible, confiance, correspondances de doigts).
     Renvoie un retour structuré en 3 phrases maximum sans aucune hallucination.
     """
@@ -90,5 +90,5 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("FASTAPI_PORT", 8000))
     host = os.getenv("FASTAPI_HOST", "0.0.0.0")
-    print(f"Démarrage du serveur SignCoach MR sur http://{host}:{port}...")
+    print(f"Démarrage du serveur Vectra sur http://{host}:{port}...")
     uvicorn.run("src.backend.main:app", host=host, port=port, reload=True)

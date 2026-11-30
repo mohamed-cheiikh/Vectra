@@ -4,6 +4,7 @@
  */
 
 import { SRS } from './srs.js';
+import { safeRemove } from '../utils/storage.js';
 
 const PARAM_NAMES = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
 
@@ -109,9 +110,7 @@ export const Progress = {
   },
 
   reset() {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('signcoach_progress_v1');
-    }
+    safeRemove('signcoach_progress_v1');
     SRS._store = null;
   },
 };

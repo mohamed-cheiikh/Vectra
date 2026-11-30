@@ -20,6 +20,23 @@
 import { EXPECTED_FINGER_STATES } from '../data/constants.js';
 import { normalizeLandmarks } from '../utils/normalize.js';
 import { extractFingerStates } from './sign_evaluator.js';
+import {
+  handFrameFeatures,
+  GEOMETRY_THRESHOLDS,
+  classifyFistThumb,
+  isFistLetter,
+  orientationMatches,
+  ORIENTATION_PAIRS,
+  ORIENTATION_HINTS,
+  FIST_THUMB_HINTS,
+  THUMB_POLICY,
+  thumbIsOut,
+  thumbIsIn,
+} from './handshape_geometry.js';
+
+// Seuil d'extension assoupli pour les doigts qui, selon la lettre, pointent vers la caméra
+// ou vers le bas et paraissent donc « à moitié pliés » (ex. majeur de P).
+const RELAXED_EXTENSION = { P: { middle: 0.30, index: 0.40 }, K: { middle: 0.40 }, Q: { index: 0.40 }, G: { index: 0.40 } };
 
 export function evaluateAlphabetSign({
   landmarks,
@@ -53,6 +70,9 @@ export function evaluateAlphabetSign({
     thumb: 'folded', index: 'folded', middle: 'folded', ring: 'folded', pinky: 'folded'
   };
 
+  const geo = handFrameFeatures(landmarks, canvasWidth, canvasHeight);
+  const relaxed = RELAXED_EXTENSION[letter] || {};
+
   const fingerMatches = {};
   const fingerScores = {};
   let weightedFingerSum = 0;
@@ -73,8 +93,9 @@ export function evaluateAlphabetSign({
 
     let matchScore = 0.0;
     if (exp === 'extended') {
-      matchScore = contVal;
-      fingerMatches[f] = contVal >= 0.50;
+      const thr = relaxed[f] ?? 0.50;
+      matchScore = Math.min(1.0, contVal / (thr * 1.6));
+      fingerMatches[f] = contVal >= thr;
     } else {
       matchScore = 1.0 - contVal;
       fingerMatches[f] = contVal < 0.50;
@@ -86,16 +107,24 @@ export function evaluateAlphabetSign({
     totalWeights += weights[f];
   }
 
-  // Pouce (avec tolérance anatomique selon les lettres)
+  // Pouce : jugé selon sa POSITION dans le repère de la main (sur le côté / en travers de la paume),
+  // et pas seulement « tendu / plié » qui donnait des faux « pouce incorrect » (ex. A, P, K).
   const expThumb = expectedFingers.thumb;
   const contThumb = extContinuous.thumb !== undefined ? extContinuous.thumb : 0.0;
+  const policy = THUMB_POLICY[letter] || (expThumb === 'extended' ? 'out' : 'in');
   let thumbScore = 0.0;
-  if (expThumb === 'extended') {
-    thumbScore = contThumb >= 0.40 ? 1.0 : contThumb / 0.40;
-    fingerMatches.thumb = contThumb >= 0.40;
+  if (policy === 'any') {
+    // Position jugée par les règles de lettre (poing fermé / orientation) plus bas
+    thumbScore = 1.0;
+    fingerMatches.thumb = true;
+  } else if (policy === 'out') {
+    const ok = thumbIsOut(geo) || contThumb >= 0.40;
+    thumbScore = ok ? 1.0 : Math.max(0.3, contThumb / 0.40);
+    fingerMatches.thumb = ok;
   } else {
-    thumbScore = contThumb <= 0.65 ? 1.0 : Math.max(0.20, 1.0 - (contThumb - 0.65) / 0.35);
-    fingerMatches.thumb = contThumb <= 0.65;
+    const ok = thumbIsIn(geo) || contThumb <= 0.65;
+    thumbScore = ok ? 1.0 : Math.max(0.20, 1.0 - (contThumb - 0.65) / 0.35);
+    fingerMatches.thumb = ok;
   }
   fingerScores.thumb = Math.max(0.0, Math.min(1.0, thumbScore));
   weightedFingerSum += fingerScores.thumb * weights.thumb;
@@ -125,8 +154,45 @@ export function evaluateAlphabetSign({
     }
   }
 
-  // 4. Décision de Validation Étanche
-  const isMatch = isMLPConfident && allPrimaryMatch && fingerConformity >= 0.72;
+  // 4. Règles anatomiques après le classifieur
+  // 4a. Orientation (K/P, G/Q, U/H) : le MLP confond souvent ces paires, l'orientation tranche.
+  const orientOk = orientationMatches(letter, geo); // null = pas de contrainte
+  const pairLetter = ORIENTATION_PAIRS[letter];
+  const mlpPairOk = Boolean(pairLetter) && (predictedClass === letter || predictedClass === pairLetter) &&
+    (pred2Confidence(predictedClass, letter, confidence, targetProb) >= 0.45);
+
+  // 4b. Poing fermé (A, S, T, N, M, E) : le MLP reconnaît le « poing », la position du pouce donne la lettre.
+  const fist = isFistLetter(letter) ? classifyFistThumb(geo) : null;
+  const mlpSaysFist = isFistLetter(predictedClass) && confidence >= 0.45;
+
+  let ruleVerdict = null;      // true = règle validée, false = règle refusée, null = pas de règle
+  let ruleHint = '';
+  if (pairLetter && orientOk !== null) {
+    // P et Q pointent vers le bas : le réseau, entraîné surtout sur des mains vers le haut, les reconnaît mal.
+    // Si l'orientation ET la forme des doigts sont bonnes (et pour P, le pouce contre le majeur),
+    // la règle anatomique suffit, comme le font les projets de référence (classe de groupe + règles).
+    // Pour P, le pouce est du côté index/majeur (sinon c'est plutôt un V tourné vers le bas).
+    const downShapeOk = (letter === 'P' || letter === 'Q') && orientOk && allPrimaryMatch &&
+      (letter !== 'P' || (geo && geo.t <= GEOMETRY_THRESHOLDS.pThumbMaxT));
+    if (downShapeOk || (orientOk && (mlpPairOk || isMLPConfident))) ruleVerdict = true;
+    else if (!orientOk && (predictedClass === letter || predictedClass === pairLetter)) {
+      ruleVerdict = false;
+      ruleHint = ORIENTATION_HINTS[letter] || '';
+    }
+  } else if (fist) {
+    if (fist.letter === letter && (mlpSaysFist || isMLPConfident)) {
+      ruleVerdict = true;
+    } else if (fist.letter && fist.letter !== letter && fist.certain && fistRefuses(letter, fist.letter, geo)) {
+      // Le pouce est clairement placé pour une AUTRE lettre (ex. N au lieu de M) : refus, même si le MLP dit oui.
+      ruleVerdict = false;
+      ruleHint = FIST_THUMB_HINTS[letter] || '';
+    }
+    // Pouce à la frontière entre deux lettres : on laisse décider le MLP (ruleVerdict = null)
+  }
+
+  // 5. Décision de Validation Étanche
+  const fingersOk = allPrimaryMatch && fingerConformity >= 0.72;
+  const isMatch = fingersOk && (ruleVerdict === true || (ruleVerdict === null && isMLPConfident));
 
   let finalScore = 0.0;
   let status = 'searching';
@@ -167,7 +233,10 @@ export function evaluateAlphabetSign({
       fingerDirective = directives.join(', ');
     }
 
-    if (predictedClass !== '—' && predictedClass !== 'UNCERTAIN' && predictedClass !== letter) {
+    if (ruleVerdict === false && ruleHint && !fingerDirective) {
+      primaryHint = ruleHint;
+      tutorBadge = isFistLetter(letter) ? 'Placez le pouce' : 'Orientez la main';
+    } else if (predictedClass !== '—' && predictedClass !== 'UNCERTAIN' && predictedClass !== letter) {
       primaryHint = fingerDirective
         ? `Vous formez '${predictedClass}'. Pour '${letter}' : ${fingerDirective}.`
         : `Vous formez la lettre '${predictedClass}'. Ajustez votre main pour la lettre '${letter}'.`;
@@ -208,10 +277,31 @@ export function evaluateAlphabetSign({
     }
   ];
 
+  if (ruleVerdict !== null) {
+    checks.push({
+      id: isFistLetter(letter) ? 'thumb_position' : 'orientation',
+      label: isFistLetter(letter) ? `Position du pouce (${letter})` : `Orientation de la main (${letter})`,
+      category: 'fingers',
+      value: ruleVerdict ? 1 : 0,
+      threshold: 0.5,
+      passed: ruleVerdict,
+      weight: 0,
+      hint: ruleVerdict ? 'Position conforme.' : ruleHint,
+      isMandatory: true
+    });
+  }
+
   return {
     status,
     score: finalScore,
     predictedClass,
+    geometry: geo ? {
+      thumbT: Number(geo.t.toFixed(2)),
+      thumbAlong: Number(geo.along.toFixed(2)),
+      thumbDepth: Number(geo.depth.toFixed(2)),
+      indexDown: Number(geo.indexDown.toFixed(2)),
+      fistThumb: fist ? fist.letter : null,
+    } : null,
     confidence: Number((confidence * 100).toFixed(0)),
     fingerStates: fingerStates,
     fingerMatches,
@@ -220,4 +310,29 @@ export function evaluateAlphabetSign({
     checks,
     twoHands: { required: false, activeCount: 1, passed: true }
   };
+}
+
+/** Confiance utile pour une paire d'orientation : probabilité de la cible ou confiance de la paire. */
+function pred2Confidence(predictedClass, letter, confidence, targetProb) {
+  return predictedClass === letter ? confidence : Math.max(confidence, targetProb);
+}
+
+/**
+ * Quand une position de pouce « certaine » pour une autre lettre doit-elle refuser la cible ?
+ * Prudence pour S et E : la profondeur (z) de MediaPipe est bruitée, on ne refuse que les cas nets.
+ */
+function fistRefuses(target, seen, geo) {
+  const tucked = ['T', 'N', 'M'];
+  switch (target) {
+    case 'M': case 'N': case 'T':
+      return seen !== 'E';                                   // pouce entre d'autres doigts, sur le côté ou devant
+    case 'S':
+      return seen === 'A' || (tucked.includes(seen) && geo && geo.depth > 0.05);
+    case 'A':
+      return seen === 'S' || tucked.includes(seen);          // pouce replié devant / sous les doigts
+    case 'E':
+      return seen === 'A';                                   // pouce sorti sur le côté
+    default:
+      return false;
+  }
 }

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { HANDSHAPE_3D_FALLBACK } from '../data/constants.js';
 
 export class StudyHand3DViewer {
   constructor(canvas) {
@@ -179,6 +180,8 @@ export class StudyHand3DViewer {
 
   setLetterPose(letter) {
     if (!letter || this._disposed) return;
+    // Formes de main sans animation dans le GLB (ILY, 5) : forme de lettre la plus proche.
+    letter = HANDSHAPE_3D_FALLBACK[String(letter).toUpperCase()] || letter;
     const l = letter.toLowerCase();
     this.currentLetter = letter.toUpperCase();
 
@@ -260,6 +263,21 @@ export class StudyHand3DViewer {
     if (this.controls) {
       this.controls.dispose();
       this.controls = null;
+    }
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      this.mixer = null;
+    }
+    // Libère géométries, matériaux et textures du GLB (sinon fuite GPU à chaque changement de vue)
+    if (this.scene) {
+      this.scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        mats.forEach((m) => {
+          Object.values(m).forEach((v) => { if (v && v.isTexture) v.dispose(); });
+          m.dispose();
+        });
+      });
     }
     if (this.renderer) {
       this.renderer.dispose();

@@ -1,4 +1,6 @@
-# SignCoach MR 🤟✨
+<p align="center"><img src="src/frontend/public/brand/vectra-logo.svg" width="96" alt="Logo Vectra"></p>
+
+# Vectra
 > **Assistant Tuteur d'ASL en Réalité Mixte sur Smartphone & Web**  
 > *Suivi des Mains MediaPipe, Main Fantôme 3D Three.js, Évaluation Phonologique 5 Paramètres & Tuteur Pédagogique LLM / RAG.*
 
@@ -14,7 +16,7 @@
 
 ## 📌 Présentation Générale
 
-**SignCoach MR** est une application web progressive et immersive sans installation qui permet aux débutants d'apprendre les bases de la **langue des signes américaine (ASL)** (*American Sign Language*).
+**Vectra** (anciennement *SignCoach MR*) est une application web progressive et immersive sans installation qui permet aux débutants d'apprendre les bases de la **langue des signes américaine (ASL)** (*American Sign Language*).
 
 L'application combine vision par ordinateur en temps réel, réalité mixte web (Three.js), reconnaissance hybride (règles phonologiques + réseaux de neurones légers) et un tuteur pédagogique intelligent alimenté par un LLM (Gemini 3.1 Flash-Lite / Groq Llama 3.3, configurables via `.env`) couplé à une récupération déterministe des fiches de signes.
 
@@ -79,50 +81,103 @@ Conformément à la linguistique de l'ASL, chaque geste est validé selon ses co
   1. Ce qui est réussi (*Ce qui va bien*).
   2. La priorité unique à corriger (*Le point clé*).
   3. Un conseil d'encouragement bienveillant (*L'astuce*).
-* **Double Moteur Robuste :** Connecteurs Gemini (`GEMINI_MODEL`, défaut `gemini-3.1-flash-lite`) et Groq (`GROQ_MODEL`, défaut `llama-3.3-70b-versatile`) avec basculement automatique sur un expert heuristique local ($< 0.5\text{ ms}$) en cas de perte de connexion.
+* **Double Moteur Robuste :** Connecteurs Gemini (`GEMINI_MODEL`, défaut `gemini-3.1-flash-lite`) et Groq (`GROQ_MODEL`, défaut `llama-3.3-70b-versatile`) avec basculement automatique sur un expert heuristique local ($< 1\text{ ms}$) en cas d'erreur ou de dépassement de `LLM_TIMEOUT_SECONDS`.
+* **Branché dans l'interface :** dans la vue Pratiquer, le conseil IA est demandé automatiquement quand le signe est validé ou après ~3,5 s de blocage, ou à la demande (bouton « Demander ») ; le moteur réellement utilisé est affiché.
 
 ---
 
-## 🖥️ Les 5 Vues de l'Application
+## 🖥️ Les Vues de l'Application
 
-| Vue | Composant | Description |
+| Vue (onglet) | Composant | Description |
 | :--- | :--- | :--- |
-| **Pratique** | `PracticeView.jsx` | Entraînement en direct avec caméra, Main Fantôme 3D, modèle 3D PBR cible à 360°, badges 5 paramètres et retour du tuteur en direct. |
-| **Encyclopédie** | `StudyView.jsx` | Dictionnaire 3D immersif pour explorer les 26 lettres et les mots avec inspection sous tous les angles (Face, Profil, Dessus), fil de fer et erreurs courantes. |
-| **Quiz** | `QuizView.jsx` | Évaluation interactive avec questions à choix multiples, indices visuels, suivi des séries et score de rétention. |
-| **Collecteur** | `CollectorView.jsx` | Outil interne de capture multi-signeurs permettant d'enregistrer, étiqueter et exporter de nouvelles séquences de points clés. |
-| **Composants** | `ComponentCanvas.jsx` | Canvas de test UI pour inspecter les composants, palettes de couleurs et typographies. |
+| **Pratiquer** | `PracticeView.jsx` | Entraînement caméra en direct : squelette coloré, main fantôme 3D, score continu, 5 paramètres, **conseil du tuteur IA** (Gemini → Groq → expert local) avec le moteur utilisé affiché. |
+| **Voir 3D** | `StudyView.jsx` | Encyclopédie : modèle 3D PBR à 360° (lettres) et vidéos de référence (8 mots), fiche phonologique. |
+| **Écouter** | `ListenView.jsx` | Compréhension : identifier le signe montré parmi 4 choix (répétition espacée SM-2). |
+| **Paires** | `MinimalPairsView.jsx` | Paires minimales (ex. A / S) pour distinguer des signes proches, avec la caméra. |
+| **Quiz** | `QuizView.jsx` | QCM alphabet / vocabulaire avec score et séries. |
+| **Progrès** | `ProgressView.jsx` | XP, niveaux, badges, maîtrise par signe, révisions du jour. |
+| Menu « ⋯ » | `CollectorView.jsx`, `ComponentCanvas.jsx`, `AboutView.jsx` | Collecteur de données multi-signeurs, canvas de composants UI, page « À propos & limites ». |
+
+### Mots proposés dans l'application
+L'application ne propose que les **8 mots** qui ont à la fois une **vidéo de référence** et le **modèle séquentiel** :
+**HELLO, THANK YOU, PLEASE, HELP, SORRY, NAME, WATER, YES** (`PRACTICE_WORDS` dans `src/frontend/src/data/constants.js`).
+Les 18 autres fiches (I LOVE YOU, FAMILY, EAT…) restent dans le catalogue (`ALL_CATALOG_WORDS`, backend et tests) mais ne sont plus affichées :
+sans vidéo ni données d'entraînement, leur reconnaissance n'était pas fiable.
+
+### Règles anatomiques après le classifieur (alphabet)
+Comme dans les projets ASL de référence (ex. *sign-language-processing*, arXiv 2408.09311), le réseau de neurones est complété par des règles géométriques calculées **dans le repère de la main** (`src/recognition/handshape_geometry.js`), donc indépendantes de la rotation, de la distance et de la main gauche/droite :
+
+| Lettres | Règle |
+|---|---|
+| **M / N / T / A / S / E** | Position du bout du pouce le long de la ligne des articulations (0 = index, 1 = auriculaire) : T ≈ entre index et majeur, N ≈ entre majeur et annulaire, M ≈ entre annulaire et auriculaire, A = sur le côté. Un pouce clairement placé pour une autre lettre **refuse** la validation même si le réseau dit oui. |
+| **P / K, Q / G, H / U** | Orientation de l'index (vers le bas pour P et Q, vers le haut pour K et U, horizontal pour G et H). P est validé même si le réseau prédit K. |
+| **Pouce (toutes les lettres et mots)** | Jugé « sur le côté » ou « en travers de la paume » au lieu de « tendu / plié » : plus de faux « pouce incorrect » pour A, HELP, SORRY, P, K. |
+
+**Ajuster les seuils avec votre main :** ouvrez `https://localhost:5173/?debug=1`, puis dans Pratiquer le panneau debug affiche `t` (position du pouce), la profondeur et la lettre lue. Les seuils sont dans `GEOMETRY_THRESHOLDS` (`handshape_geometry.js`). Les tests `tests/test_handshape_rules.mjs` vérifient ces règles.
+
+### Ajouter un mot plus tard (piste recommandée)
+1. Enregistrer **3 à 5 répétitions** du mot avec `CollectorView` (menu ⋯ → Collecteur), par 2 à 3 personnes.
+2. Le reconnaître par **DTW** (*Dynamic Time Warping* : comparaison de la trajectoire avec ces enregistrements), une méthode qui fonctionne avec très peu d'exemples (ex. github.com/mammhoud/Sign-Language-Recognition--MediaPipe-DTW), ou réentraîner `train_sequence_model.py`.
+3. Ajouter une vidéo de référence dans `public/videos/signs/` puis le mot dans `PRACTICE_WORDS`.
+
+Autre option étudiée : le modèle gagnant du concours Kaggle *Isolated Sign Language Recognition* (250 signes, licence MIT). Il exige les points MediaPipe *Holistic* (visage + corps + mains) et ne contient que 6 de nos 8 mots (pas HELP, SORRY, NAME).
 
 ---
 
-## 📊 Métriques & Performances Mesurées (Phase 4)
+## 📊 Métriques Mesurées
 
-> ⚠️ **Données synthétiques.** Ces chiffres proviennent de signeurs *virtuels* générés par `train_sequence_model.py` / `generate_dataset.py`. Ils valident le pipeline, **pas** la reconnaissance sur de vraies personnes (hypothèse H1) : une collecte réelle avec consentement (`CollectorView`) reste à faire.
+> ⚠️ **Lire avant de citer un chiffre.** Les résultats de reconnaissance proviennent soit de **données synthétiques** (signeurs virtuels générés par script), soit d'un **découpage aléatoire** d'un jeu réel (mêmes personnes en entraînement et en test). Aucun n'est encore une mesure sur de **nouvelles** personnes réelles (hypothèse H1) : la collecte avec consentement (`CollectorView`) reste à faire.
 
-Les performances du pipeline ont été mesurées empiriquement sur banc de test automatisé (168 séquences de validation, 3 signeurs virtuels, validation croisée *Leave-One-Person-Out*) :
+### Alphabet (classifieur statique)
 
-| Métrique | Valeur Mesurée | Objectif Requis | Statut |
+| Modèle | Données | Protocole | Exactitude | Utilisé par l'app ? |
+| :--- | :--- | :--- | :--- | :--- |
+| **MLP 42→128→64→32→26** (`train_real_alphabet.py`) | Jeu réel de points clés (`data/raw/keypoint_asl_real.csv`, non versionné) | Découpage **aléatoire stratifié** 85/15 (pas par personne) | **94,54 %** (validation) | ✅ **Oui** (`public/models/alphabet_weights.json`) |
+| MLP 42→20→10→24 (`train_alphabet.py`) | **Synthétique** : 8 signeurs virtuels × 35 × 24 lettres (`generate_dataset.py`) | Par signeur virtuel (test = 2 signeurs, 1 680 poses) | 99,64 % (test) | ❌ Non (`models/web_exported/`) |
+
+### Mots (classifieur séquentiel, 8 mots + OTHER)
+
+| Métrique | Valeur | Méthode | Statut |
 | :--- | :--- | :--- | :--- |
-| **Rappel Moyen (*Recall*)** | **98.5% - 100.0%** | $\ge 85.0\%$ | ✅ **SUCCÈS** |
-| **Précision Moyenne** | **98.5%** | $\ge 85.0\%$ | ✅ **SUCCÈS** |
-| **Faux Positifs sur Négatifs Ciblés (D1, D2, D3)** | **0.0%** | $\le 3.0\%$ | ✅ **SUCCÈS (0 FP)** |
-| **Latence d'Inférence Médiane** | **0.58 ms** | $\le 10.0\text{ ms}$ | ✅ **SUCCÈS** |
-| **Latence d'Inférence P95** | **1.02 ms** | $\le 20.0\text{ ms}$ | ✅ **SUCCÈS** |
-| **Débit Laptop (1 cœur JS)** | **1724 FPS** | $\ge 24\text{ FPS}$ | ✅ **SUCCÈS** |
-| **Débit Mobile Estimé (SoC mid)** | **~690 FPS** | $\ge 15\text{ FPS}$ | ✅ **SUCCÈS** |
-| **Tests Unitaires Backend (pytest)** | **102 / 102 (100%)** | $100\%$ | ✅ **SUCCÈS** |
-| **Tests d'Évaluation Frontend (Node)** | **8 suites, 0 échec** | $100\%$ | ✅ **SUCCÈS** |
+| Rappel moyen | **98,5 %** | Leave-One-Person-Out sur **3 signeurs virtuels** (données synthétiques) | Pipeline validé, H1 à confirmer |
+| Faux positifs sur négatifs ciblés (D1, D2, D3) | **0 %** | `test_evaluate_sign.js` (+ test backend D1) | ✅ |
+| Latence d'inférence médiane / P95 | **0,58 ms / ~1 ms** | `performance.now()`, 500 inférences, 1 cœur JS | ✅ |
+| Débit laptop | ~1 700–1 800 FPS (inférence seule) | Mesuré (`test_phase4_evaluation.js`) | ✅ |
+| Débit mobile | ~700 FPS | **Estimation** (facteur ×2,5), non mesurée sur téléphone | Estimation |
+
+### Tuteur IA et tests
+
+| Métrique | Valeur | Remarque |
+| :--- | :--- | :--- |
+| Latence Gemini (`gemini-3.1-flash-lite`) | **≈ 2 s à > 20 s**, très variable | Mesurée le 30/11/2026 ; au-delà de `LLM_TIMEOUT_SECONDS` (8 s), repli Groq puis expert local |
+| Latence expert local (repli) | < 1 ms | Aucun réseau nécessaire |
+| Tests backend (pytest) | **108 / 108 réussis** | Taux de réussite, pas une couverture de code |
+| Tests frontend (Node) | **8 suites, 0 échec** | idem |
+
+---
+
+## 📄 Rapport technique
+
+Le rapport complet ([`Vectra_Rapport_Technique.pdf`](Vectra_Rapport_Technique.pdf) : 46 pages, 32 figures, 18 captures) est généré à partir des mesures du dépôt :
+
+```bash
+python generate_vectra_figures.py          # figures (docs/report/figures)
+node src/frontend/tests/bench_latency.mjs  # latences (docs/report/latency_metrics.json)
+python generate_vectra_report.py           # PDF
+```
 
 ---
 
 ## 📂 Architecture Détaillée du Répertoire
 
 ```text
-SignCoach MR/
+Vectra/
 ├── .env.example                               # Modèle de configuration d'environnement (Backend + LLM)
 ├── .gitignore                                 # Règles d'exclusion Git (caches, raw data volumineuse, dist)
 ├── DESIGN.md                                  # Spécifications visuelles, palette Cyberpunk / Glassmorphism
 ├── LIMITATIONS.md                             # Métriques réelles mesurées, limites physiques et éthique
+├── PLAN_CORRECTIONS.md                        # Plan et suivi des corrections du 30/11/2026
+├── legacy/                                    # Ancien code vanilla JS (non utilisé, conservé)
 ├── Plan.md                                    # Feuille de route et découpage des phases techniques
 ├── README.md                                  # Documentation complète du projet (présent document)
 ├── dossier_de_conception_signcoach_mr.md      # Dossier académique complet (357 lignes d'analyse)
@@ -162,7 +217,7 @@ SignCoach MR/
     │   ├── train_sequence_model.py            # Entraînement et exportation du modèle séquentiel
     │   ├── requirements.txt                   # Dépendances Python (fastapi, uvicorn, pydantic...)
     │   └── tests/
-    │       └── test_tutor.py                  # 102 tests automatisés du backend et du tuteur
+    │       └── test_tutor.py                  # 108 tests automatisés du backend et du tuteur
     │
     ├── data_processing/                       # Scripts de traitement de données
     │   ├── normalize.py                       # Algorithmes de centrage et normalisation géométrique
@@ -183,11 +238,11 @@ SignCoach MR/
         │
         ├── public/                            # Actifs statiques publics
         │   ├── data/signs_catalog.json        # Catalogue compilé de tous les signes
+        │   ├── mediapipe/                     # WASM + modèles .task MediaPipe en local (démo hors ligne)
         │   ├── models/
         │   │   ├── hand_animated_v6.glb       # Modèle 3D PBR de la main humaine (11 Mo)
         │   │   ├── canonical_hands.json       # Repères anatomiques de référence
         │   │   ├── alphabet_weights.json      # Poids MLP pour inférence en JS pur
-        │   │   ├── alphabet_mlp.onnx          # Modèle ONNX Web
         │   │   └── sequence_model_weights.json# Poids du modèle séquentiel
         │   ├── textures/                      # Textures PBR (diffuse, normals inverse, roughness)
         │   └── videos/signs/                  # Vidéos de référence ASL haute qualité
@@ -212,12 +267,14 @@ SignCoach MR/
         │   │   ├── classifier.js              # Inférence locale du MLP Alphabet
         │   │   ├── sequence_classifier.js     # Inférence du modèle séquentiel
         │   │   ├── sequence_features.js       # Extraction des caractéristiques cinématiques (42D)
-        │   │   └── vocabulary.js              # Extraction des états des 5 doigts (3D)
+        │   │   ├── vocabulary.js              # Extraction des états des 5 doigts (3D)
+        │   │   └── mediapipe_loader.js        # Chargement MediaPipe local → CDN, GPU → CPU
         │   ├── three/                         # Moteurs de rendu 3D Three.js
         │   │   ├── ghost_hand.js              # Rendu de la main fantôme superposée en RA
         │   │   └── study_hand_3d.js           # Rendu PBR réaliste avec textures et ombrages
         │   └── utils/
-        │       └── normalize.js               # Utilitaires de normalisation géométrique
+        │       ├── normalize.js               # Utilitaires de normalisation géométrique
+        │       └── storage.js                 # localStorage protégé + délai réseau compatible Safari
         │
         └── tests/                             # Suites de tests de validation (Node.js)
             ├── test_evaluate_sign.js          # Tests phonologiques & cas négatifs obligatoires
@@ -270,10 +327,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 # Configurer les clés API (depuis la racine)
-# Copier .env.example vers .env et renseigner votre GEMINI_API_KEY ou GROQ_API_KEY
-# (Si aucune clé n'est renseignée, le backend bascule automatiquement sur l'expert heuristique sans erreur !)
+# Copier .env.example vers .env et renseigner GEMINI_API_KEY (et/ou GROQ_API_KEY)
+# LLM_TIMEOUT_SECONDS (défaut 8) : délai avant repli Gemini → Groq → expert local
+# (Sans clé, le backend utilise directement l'expert local, sans erreur.)
+# ⚠️ Ne jamais committer .env (il est dans .gitignore).
 
-# Lancer le serveur backend
+# Lancer le serveur backend DEPUIS LA RACINE du dépôt (imports « src.backend... »)
+cd ../..
 python -m uvicorn src.backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
@@ -292,12 +352,18 @@ cd src/frontend
 # Installer les dépendances
 npm install
 
+# (Après une mise à jour de @mediapipe/tasks-vision) recopier le runtime WASM local
+npm run sync:mediapipe
+
 # Lancer le serveur de développement Vite
 npm run dev
 ```
 
-L'application s'ouvre sur **`http://localhost:5173`**.  
-Autorisez l'accès à la webcam pour profiter immédiatement de la détection et de la main fantôme 3D.
+L'application s'ouvre sur **`https://localhost:5173`** (certificat HTTPS auto-signé : acceptez l'avertissement du navigateur une fois, sinon la caméra est bloquée — idem sur téléphone via `https://<IP-du-PC>:5173`).  
+Autorisez l'accès à la webcam. Le tuteur IA passe par `/api` (proxy Vite → FastAPI :8000) : lancez le backend pour l'activer.
+
+> Démarrage tout-en-un depuis la racine : `npm install`, puis `npm run install:all`, puis `npm run dev` (backend + frontend).
+> MediaPipe (WASM + modèles) est servi en local depuis `public/mediapipe/` : la démo fonctionne sans Internet (seul le tuteur Gemini/Groq en a besoin).
 
 ---
 
@@ -309,7 +375,7 @@ Le projet dispose de tests pour le backend Python et pour le moteur d'inférence
 npm test   # pytest + toutes les suites Node (code de sortie ≠ 0 en cas d'échec)
 ```
 
-### 1. Tests Backend (Pytest — 102 tests)
+### 1. Tests Backend (Pytest — 108 tests)
 
 Depuis la racine du projet :
 
@@ -317,7 +383,7 @@ Depuis la racine du projet :
 python -m pytest
 ```
 
-*Résultat attendu :* `102 passed` (Validation du catalogue RAG, conformité du prompt à l'Annexe A, gestion des erreurs, absence d'hallucination, latence).
+*Résultat attendu :* `108 passed` (Validation du catalogue RAG, conformité du prompt à l'Annexe A, gestion des erreurs, absence d'hallucination, latence).
 
 ---
 
@@ -363,7 +429,7 @@ npm run build
 
 ## 🧠 Principes Pédagogiques & Règle des 3 Phrases
 
-SignCoach MR respecte scrupuleusement la charte pédagogique établie dans le **Dossier de Conception (Annexe A)** :
+Vectra respecte scrupuleusement la charte pédagogique établie dans le **Dossier de Conception (Annexe A)** :
 
 ```text
 RULES:

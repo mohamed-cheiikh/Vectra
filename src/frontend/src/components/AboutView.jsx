@@ -14,7 +14,7 @@ const card = {
 const SECTIONS = [
   {
     icon: Info,
-    title: 'Ce que fait SignCoach MR',
+    title: 'Ce que fait Vectra',
     items: [
       "Aide les débutants à pratiquer l'alphabet manuel ASL et un petit vocabulaire de mots isolés.",
       'Compare la forme, l’emplacement, l’orientation et le mouvement de votre main à une fiche de référence.',

@@ -136,7 +136,7 @@ assert(fpEntry.nextTier !== null, 'first_sign.nextTier non null (badge non total
 console.log('\n12. Gamification.getBadgeProgress — full_vocab croît avec les mots pratiqués');
 SRS._store = null;
 const vocabStats = {};
-['EAT','DRINK','GOOD'].forEach(w => { vocabStats[w] = { successes:1, avgScore:0.9, paramScores:{} }; });
+['NAME','WATER','YES'].forEach(w => { vocabStats[w] = { successes:1, avgScore:0.9, paramScores:{} }; });
 const store4 = SRS.getStore();
 store4.signStats = vocabStats;
 SRS.saveStore();

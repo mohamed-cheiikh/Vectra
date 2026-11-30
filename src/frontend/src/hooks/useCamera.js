@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FilesetResolver, HandLandmarker, FaceLandmarker } from '@mediapipe/tasks-vision';
-import { MEDIAPIPE_WASM_URL } from '../data/constants.js';
+import { createHandLandmarker, createFaceLandmarker } from '../recognition/mediapipe_loader.js';
 import { AlphabetClassifier } from '../recognition/classifier.js';
 import { SequenceClassifier } from '../recognition/sequence_classifier.js';
 import { GhostHandScene } from '../three/ghost_hand.js';
@@ -88,42 +87,15 @@ export function useCamera({
         await stateRef.current.sequenceClassifier.load();
       }
 
-      // --- MediaPipe HandLandmarker ---
+      // --- MediaPipe HandLandmarker (local d'abord, GPU puis CPU, CDN en secours) ---
       if (!stateRef.current.handLandmarker) {
-        const vision = await FilesetResolver.forVisionTasks(
-          MEDIAPIPE_WASM_URL
-        );
-        stateRef.current.handLandmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-            delegate: "GPU"
-          },
-          runningMode: "VIDEO",
-          numHands: 2,
-          minHandDetectionConfidence: 0.35,
-          minHandPresenceConfidence: 0.35,
-          minTrackingConfidence: 0.35
-        });
+        stateRef.current.handLandmarker = await createHandLandmarker();
       }
 
       // --- MediaPipe FaceLandmarker (facultatif — dégradé gracieux) ---
       if (!stateRef.current.faceLandmarker) {
         try {
-          const vision = await FilesetResolver.forVisionTasks(
-            MEDIAPIPE_WASM_URL
-          );
-          stateRef.current.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-              delegate: "GPU"
-            },
-            runningMode: "VIDEO",
-            numFaces: 1,
-            minFaceDetectionConfidence: 0.35,
-            minFacePresenceConfidence: 0.35,
-            minTrackingConfidence: 0.35
-          });
-          console.log("[MediaPipe] FaceLandmarker temps réel initialisé avec succès.");
+          stateRef.current.faceLandmarker = await createFaceLandmarker();
         } catch (faceErr) {
           console.warn("[MediaPipe] FaceLandmarker indisponible, utilisation du fallback corporel :", faceErr);
         }
@@ -166,8 +138,21 @@ export function useCamera({
       }
       {
         videoRef.current.srcObject = stream;
+        // Si les métadonnées n'arrivent jamais (caméra occupée, pilote bloqué), on n'attend pas indéfiniment.
+        const metadataTimeout = setTimeout(() => {
+          if (!videoRef.current || videoRef.current.readyState >= 1) return;
+          stream.getTracks().forEach(t => t.stop());
+          stateRef.current.activeStream = null;
+          setIsStartingCamera(false);
+          setCameraError("La caméra ne répond pas (déjà utilisée par une autre application ?). Fermez-la puis réessayez.");
+          setEngineStatus('Caméra indisponible');
+        }, 10000);
         videoRef.current.onloadedmetadata = () => {
-          videoRef.current.play();
+          clearTimeout(metadataTimeout);
+          const playPromise = videoRef.current.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(playErr => console.warn('[Camera] Lecture vidéo refusée (mode économie / autoplay) :', playErr));
+          }
           const w = videoRef.current.videoWidth || actualSettings.width || 640;
           const h = videoRef.current.videoHeight || actualSettings.height || 480;
           if (canvasRef.current) {

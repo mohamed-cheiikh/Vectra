@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Eye, Award, Database, LayoutGrid, Sparkles, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand, Info } from 'lucide-react';
+import { Camera, Eye, Award, Database, LayoutGrid, Headphones, GitMerge, TrendingUp, MoreHorizontal, Settings, Hand, Info } from 'lucide-react';
+import VectraLogo from './VectraLogo.jsx';
 import { SRS } from '../engine/srs.js';
+import { safeGet, safeSet } from '../utils/storage.js';
 
 export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const current = currentMode || activeMode;
   const [showOverflow, setShowOverflow] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [isLefty, setIsLefty] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
+  const [isLefty, setIsLefty] = useState(() => safeGet('signcoach_lefty') === 'true');
   const [dueCount, setDueCount] = useState(() => SRS.getToReview().length);
   const overflowRef = useRef(null);
   const settingsRef = useRef(null);
@@ -41,7 +43,7 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
   const toggleLefty = () => {
     const next = !isLefty;
     setIsLefty(next);
-    localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+    safeSet('signcoach_lefty', next ? 'true' : 'false'); window.dispatchEvent(new Event('signcoach-lefty'));
     window.dispatchEvent(new CustomEvent('signcoach-lefty-change', { detail: { isLefty: next } }));
   };
 
@@ -78,11 +80,9 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
     <header className="app-header-compact" role="banner">
       <div className="app-header-inner">
         <div className="header-brand-compact">
-          <div className="brand-icon-sm" aria-hidden="true">
-            <Sparkles size={15} color="var(--accent)" />
-          </div>
-          <span className="brand-name-sm">SignCoach MR</span>
-          <span className="brand-badge-sm hide-sm">ASL Studio</span>
+          <VectraLogo size={28} className="brand-logo" />
+          <span className="brand-name-sm">Vectra</span>
+          <span className="brand-badge-sm hide-sm">ASL</span>
         </div>
 
         <nav className="header-nav-compact" role="navigation" aria-label="Modes de l'application">
@@ -97,6 +97,8 @@ export default function Navbar({ activeMode, currentMode, onSelectMode }) {
                   onClick={() => handleSelect(tab.id)}
                   role="tab"
                   aria-selected={isActive}
+                  aria-label={tab.label}
+                  title={tab.label}
                 >
                   <Icon size={13} aria-hidden="true" />
                   <span>{tab.label}</span>

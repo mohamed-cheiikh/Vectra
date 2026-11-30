@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { STATIC_ALPHABET, PRACTICE_WORDS, VOCAB_9_CLASSES, MEDIAPIPE_WASM_URL } from '../data/constants.js';
+import { STATIC_ALPHABET, PRACTICE_WORDS, VOCAB_9_CLASSES } from '../data/constants.js';
+import { createHandLandmarker, closeLandmarker } from '../recognition/mediapipe_loader.js';
 import { normalizeLandmarks } from '../utils/normalize.js';
 import { 
   Database, 
@@ -21,7 +22,6 @@ import {
   Sliders,
   Move
 } from 'lucide-react';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
 export default function CollectorView() {
   const [activeTab, setActiveTab] = useState('vocabulary'); // 'vocabulary' | 'alphabet'
@@ -65,6 +65,7 @@ export default function CollectorView() {
   const landmarkerRef = useRef(null);
   const animFrameRef = useRef(null);
   const latestHandsRef = useRef(null);
+  const streamRef = useRef(null); // flux gardé à part : videoRef peut déjà être null au démontage
 
   const addLog = (msg) => {
     setLogs(prev => [`[${new Date().toLocaleTimeString()}] ${msg}`, ...prev.slice(0, 40)]);
@@ -84,20 +85,7 @@ export default function CollectorView() {
   const initMediaPipe = async () => {
     addLog('Chargement MediaPipe HandLandmarker (Dual-Hand)...');
     try {
-      const vision = await FilesetResolver.forVisionTasks(
-        MEDIAPIPE_WASM_URL
-      );
-      const landmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU'
-        },
-        runningMode: 'VIDEO',
-        numHands: 2,
-        minHandDetectionConfidence: 0.35,
-        minHandPresenceConfidence: 0.35,
-        minTrackingConfidence: 0.35
-      });
+      const landmarker = await createHandLandmarker({ numHands: 2 });
       landmarkerRef.current = landmarker;
       addLog('MediaPipe Dual-Hand prêt.');
       return landmarker;
@@ -116,9 +104,9 @@ export default function CollectorView() {
 
       let constraints = {
         video: {
-          width: { ideal: 1280, min: 640 },
-          height: { ideal: 720, min: 480 },
-          frameRate: { ideal: 60, min: 30 }
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 60 }
         },
         audio: false
       };
@@ -129,9 +117,16 @@ export default function CollectorView() {
       }
 
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await new Promise(r => { videoRef.current.onloadedmetadata = () => { videoRef.current.play(); r(); }; });
+        await new Promise(r => {
+          videoRef.current.onloadedmetadata = () => {
+            const pp = videoRef.current.play();
+            if (pp && pp.catch) pp.catch(e => addLog(`Lecture vidéo refusée : ${e.message}`));
+            r();
+          };
+        });
       }
 
       setIsCameraActive(true);
@@ -190,9 +185,12 @@ export default function CollectorView() {
   useEffect(() => {
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      if (videoRef.current && videoRef.current.srcObject) {
-        videoRef.current.srcObject.getTracks().forEach(t => t.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
       }
+      closeLandmarker(landmarkerRef.current);
+      landmarkerRef.current = null;
     };
   }, []);
 
@@ -319,7 +317,7 @@ export default function CollectorView() {
     if (sequenceDataset.length === 0) return;
 
     const dataObj = {
-      dataset_name: "SignCoach_MR_ASL_Vocabulary_Sequences",
+      dataset_name: "Vectra_ASL_Vocabulary_Sequences",
       exported_at: new Date().toISOString(),
       classes: VOCAB_9_CLASSES,
       total_sequences: sequenceDataset.length,

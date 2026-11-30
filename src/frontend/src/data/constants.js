@@ -1,6 +1,13 @@
 // Fichiers WASM MediaPipe : DOIVENT correspondre à la version npm de @mediapipe/tasks-vision
 // (package.json), sinon l'API JS et le runtime WASM divergent.
+// Copie locale (public/mediapipe/, resynchronisée par `npm run sync:mediapipe`) utilisée en priorité :
+// la démo fonctionne sans Internet. Le CDN ne sert que de secours.
+export const MEDIAPIPE_WASM_LOCAL = '/mediapipe/wasm';
 export const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.1.1/wasm';
+export const HAND_MODEL_LOCAL = '/mediapipe/models/hand_landmarker.task';
+export const HAND_MODEL_CDN = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+export const FACE_MODEL_LOCAL = '/mediapipe/models/face_landmarker.task';
+export const FACE_MODEL_CDN = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 export const STATIC_ALPHABET = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K',
@@ -73,9 +80,18 @@ export const WORD_VIDEOS = {
   'SORRY': '/videos/signs/sorry.mp4'
 };
 
+// Mots proposés dans l'application : UNIQUEMENT ceux qui ont une vidéo de référence
+// ET qui sont appris par le modèle séquentiel (reconnaissance fiable).
+// Les 18 autres fiches restent dans le catalogue (backend, tests) mais ne sont plus proposées
+// tant qu'elles n'ont ni vidéo ni données d'entraînement (voir README « Ajouter un mot »).
 export const PRACTICE_WORDS = [
   'HELLO', 'THANK_YOU', 'PLEASE', 'HELP',
-  'SORRY', 'NAME', 'WATER', 'YES',
+  'SORRY', 'NAME', 'WATER', 'YES'
+];
+
+// Vocabulaire complet du catalogue (26 fiches YAML), conservé pour le backend et les tests.
+export const ALL_CATALOG_WORDS = [
+  ...PRACTICE_WORDS,
   'I_LOVE_YOU', 'HOME', 'FAMILY', 'MORE', 'FRIEND', 'SCHOOL',
   'EAT', 'DRINK', 'GOOD', 'BAD', 'WORK', 'PLAY', 'HOT', 'COLD', 'LOVE', 'BOOK',
   'NO', 'FINISH'
@@ -99,7 +115,7 @@ export const WORD_HANDSHAPES = {
   'NAME': 'H',
   'WATER': 'W',
   'YES': 'S',
-  'I_LOVE_YOU': 'Y',
+  'I_LOVE_YOU': 'ILY',
   'HOME': 'O',
   'FAMILY': 'F',
   'MORE': 'O',
@@ -116,7 +132,7 @@ export const WORD_HANDSHAPES = {
   'LOVE': 'S',
   'BOOK': 'B',
   'NO': 'H',
-  'FINISH': 'B'
+  'FINISH': '5'
 };
 
 export const PHONOLOGY_TRANSLATIONS = {
@@ -211,5 +227,12 @@ export const EXPECTED_FINGER_STATES = {
   'W': { thumb: 'folded', index: 'extended', middle: 'extended', ring: 'extended', pinky: 'folded' },
   'X': { thumb: 'folded', index: 'folded', middle: 'folded', ring: 'folded', pinky: 'folded' },
   'Y': { thumb: 'extended', index: 'folded', middle: 'folded', ring: 'folded', pinky: 'extended' },
-  'Z': { thumb: 'folded', index: 'extended', middle: 'folded', ring: 'folded', pinky: 'folded' }
+  'Z': { thumb: 'folded', index: 'extended', middle: 'folded', ring: 'folded', pinky: 'folded' },
+  // Formes de main des mots qui ne sont pas des lettres
+  'ILY': { thumb: 'extended', index: 'extended', middle: 'folded', ring: 'folded', pinky: 'extended' },
+  '5': { thumb: 'extended', index: 'extended', middle: 'extended', ring: 'extended', pinky: 'extended' }
 };
+
+// Le modèle 3D (GLB) ne contient que des animations de lettres : forme la plus proche
+// pour les formes de main qui n'en ont pas (la main fantôme, elle, utilise la vraie pose).
+export const HANDSHAPE_3D_FALLBACK = { 'ILY': 'Y', '5': 'B' };

@@ -25,7 +25,7 @@
 
 ## 3. Processus de Collecte
 - **Comment les données ont-elles été acquises ?**  
-  Via l'application web de collecte dédiée (`src/frontend/collector.html`), exécutée sur smartphone avec caméra frontale, utilisant l'API `@mediapipe/tasks-vision`.
+  Via la vue de collecte de l'application (`CollectorView.jsx`, menu « ⋯ » → Collecteur), exécutée sur smartphone avec caméra frontale, utilisant l'API `@mediapipe/tasks-vision`.
 - **Mécanisme de consentement :**  
   Chaque participant a pris connaissance du formulaire de consentement éclairé (`docs/consent_form_template.md`) avant sa session.
 - **Variabilité environnementale :**  

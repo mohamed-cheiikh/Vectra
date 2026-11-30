@@ -105,9 +105,9 @@ const BADGE_DEFS = [
   {
     id: 'full_vocab', label: 'Vocabulaire Complet', icon: 'BookOpen',
     tiers: [
-      { level: 1, label: 'Bronze', threshold: 5 },
-      { level: 2, label: 'Argent', threshold: 12 },
-      { level: 3, label: 'Or', threshold: PRACTICE_WORDS.length },
+      { level: 1, label: 'Bronze', threshold: 3 },
+      { level: 2, label: 'Argent', threshold: 5 },
+      { level: 3, label: 'Or', threshold: PRACTICE_WORDS.length }, // les 8 mots
     ],
     check: (s, store, tier) => PRACTICE_WORDS.filter(w => s[w]?.successes >= 1).length >= tier.threshold,
     getValue: (s) => PRACTICE_WORDS.filter(w => s[w]?.successes >= 1).length,

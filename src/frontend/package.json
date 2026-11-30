@@ -1,13 +1,14 @@
 {
-  "name": "signcoach-mr-frontend",
+  "name": "vectra-frontend",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test_evaluate_sign.js && node test_alphabet_evaluator.js && node test_phase4_evaluation.js && node test_classifier_parity.js && node test_recognition_suite.js && node tests/test_catalog.mjs && node tests/test_engines.mjs && node tests/test_sign_specs.mjs"
+    "test": "node test_evaluate_sign.js && node test_alphabet_evaluator.js && node test_phase4_evaluation.js && node test_classifier_parity.js && node test_recognition_suite.js && node tests/test_catalog.mjs && node tests/test_engines.mjs && node tests/test_sign_specs.mjs && node tests/test_handshape_rules.mjs && node tests/test_two_hands.mjs",
+    "sync:mediapipe": "node -e \"const fs=require('fs');fs.mkdirSync('public/mediapipe/wasm',{recursive:true});for(const f of fs.readdirSync('node_modules/@mediapipe/tasks-vision/wasm'))fs.copyFileSync('node_modules/@mediapipe/tasks-vision/wasm/'+f,'public/mediapipe/wasm/'+f);console.log('MediaPipe WASM synchronise')\""
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^1.2.0",

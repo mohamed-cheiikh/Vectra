@@ -2,37 +2,32 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SignCoach MR — Assistant d'Apprentissage ASL en Réalité Mixte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Vectra — Assistant d'Apprentissage ASL en Réalité Mixte</title>
   
   <!-- Métadonnées & SEO (/fixing-metadata) -->
   <meta name="description" content="Assistant d'apprentissage de l'American Sign Language (ASL) en réalité mixte portable. Suivi de main 3D par MediaPipe, superposition Three.js et tuteur IA bienveillant.">
   <meta name="keywords" content="ASL, American Sign Language, réalité mixte, MediaPipe, Three.js, IA, apprentissage, accessibilité, daltonisme, WebGL">
-  <meta name="author" content="SignCoach MR Team">
+  <meta name="author" content="Vectra">
   <meta name="theme-color" content="#06080f">
-  <link rel="canonical" href="https://signcoach-mr.local/">
 
   <!-- Open Graph / Réseaux Sociaux -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SignCoach MR — Assistant d'Apprentissage ASL en Réalité Mixte">
+  <meta property="og:title" content="Vectra — Assistant d'Apprentissage ASL en Réalité Mixte">
   <meta property="og:description" content="Apprenez l'ASL avec la superposition d'une main virtuelle 3D sur vos mains et les retours instantanés d'un tuteur IA.">
-  <meta property="og:url" content="https://signcoach-mr.local/">
-  <meta property="og:image" content="https://signcoach-mr.local/og-preview.png">
   <meta property="og:locale" content="fr_FR">
 
   <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="SignCoach MR — Assistant ASL en Réalité Mixte">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Vectra — Assistant ASL en Réalité Mixte">
   <meta name="twitter:description" content="Suivi de main 3D par caméra, main fantôme Three.js et feedback pédagogique validé.">
-  <meta name="twitter:image" content="https://signcoach-mr.local/og-preview.png">
 
   <!-- Données structurées JSON-LD (Schema.org) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "SignCoach MR",
-    "url": "https://signcoach-mr.local/",
+    "name": "Vectra",
     "description": "Plateforme web d'apprentissage de l'ASL en Réalité Mixte avec Three.js, MediaPipe et Tuteur IA.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "All",
@@ -45,10 +40,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SignCoach MR">
+  <meta name="apple-mobile-web-app-title" content="Vectra">
 
   <!-- Favicon SVG intégré -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080f'/%3E%3Cpath d='M16 6c-1.1 0-2 .9-2 2v7.2l-1.3-1.3c-.8-.8-2-.8-2.8 0s-.8 2 0 2.8l4.7 4.7c1.9 1.9 4.4 2.9 7 2.9h.4c3.9 0 7-3.1 7-7v-4.3c0-1.1-.9-2-2-2s-2 .9-2 2V15c0-.6-.4-1-1-1s-1 .4-1 1v-5c0-1.1-.9-2-2-2s-2 .9-2 2v5c0-.6-.4-1-1-1s-1 .4-1 1V8c0-1.1-.9-2-2-2z' fill='%230ea5e9'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="/brand/vectra-logo.svg">
 
   <!-- Typographies Google Fonts (Outfit & JetBrains Mono) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,13 +57,6 @@
   <!-- Point d'entrée de l'application React -->
   <script type="module" src="./src/main.jsx"></script>
 
-  <!-- Service Worker — offline-first cache -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
-    }
-  </script>
+  <!-- Service Worker : enregistré dans src/main.jsx, uniquement en production -->
 </body>
 </html>

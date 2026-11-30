@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { safeGet } from '../utils/storage.js';
 import { PRACTICE_WORDS, WORD_HANDSHAPES } from '../data/constants.js';
-import { evaluateSign, mirrorLandmarks } from '../recognition/sign_evaluator.js';
+import { evaluateSign, mirrorLandmarks, orderHandsForSign, requiresTwoHands } from '../recognition/sign_evaluator.js';
 import { evaluateAlphabetSign } from '../recognition/alphabet_evaluator.js';
 import { extractBodyFrame, BodyFrameSmoother } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
@@ -53,11 +54,19 @@ export function useRecognition({
   const [fps, setFps] = useState('0.0');
   const [lightingLuminance, setLightingLuminance] = useState(null);
   const [framingAdvice, setFramingAdvice] = useState(null);
+  const [handGeometry, setHandGeometry] = useState(null); // mesures du pouce / orientation (mode debug)
 
   const evalStatusRef = useRef('no_hand');
   const isGhostActiveRef = useRef(isGhostActive);
   const showUserSkeletonRef = useRef(showUserSkeleton);
   const bodySmootherRef = useRef(new BodyFrameSmoother(0.35));
+  // Préférence gaucher : lue une fois puis mise à jour par événement (pas de lecture du stockage à chaque frame)
+  const isLeftHandedRef = useRef(safeGet('signcoach_lefty') === 'true');
+  useEffect(() => {
+    const onLefty = () => { isLeftHandedRef.current = safeGet('signcoach_lefty') === 'true'; };
+    window.addEventListener('signcoach-lefty', onLefty);
+    return () => window.removeEventListener('signcoach-lefty', onLefty);
+  }, []);
 
   evalStatusRef.current = evalStatus;
   isGhostActiveRef.current = isGhostActive;
@@ -170,9 +179,34 @@ export function useRecognition({
             } catch (_lumErr) {}
           }
 
-          const effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
+          let effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
             ? results.landmarks
             : null;
+
+          // Signes à deux mains : quand une main en cache une autre (HELP : poing posé sur la paume),
+          // MediaPipe perd la 2e main quelques images. On garde sa dernière position ~450 ms
+          // pour ne pas afficher « 2ème main requise » à chaque occultation.
+          if (PRACTICE_WORDS.includes(currentTarget) && requiresTwoHands(currentTarget)) {
+            if (effectiveLandmarks && effectiveLandmarks.length >= 2) {
+              stateRef.current.lastTwoHands = { hands: effectiveLandmarks.slice(0, 2), time: now };
+            } else if (effectiveLandmarks && effectiveLandmarks.length === 1 && stateRef.current.lastTwoHands
+                       && now - stateRef.current.lastTwoHands.time < 450) {
+              const seen = effectiveLandmarks[0];
+              const [p0, p1] = stateRef.current.lastTwoHands.hands;
+              const dist = (h) => Math.hypot(h[0].x - seen[0].x, h[0].y - seen[0].y);
+              const other = dist(p0) <= dist(p1) ? p1 : p0;   // la main qui a disparu
+              effectiveLandmarks = [seen, other];
+            }
+          }
+
+          // Signes à deux mains : [dominante, soutien] dans un ordre STABLE d'une image à l'autre
+          // (MediaPipe renvoie les mains dans un ordre arbitraire).
+          if (effectiveLandmarks && effectiveLandmarks.length > 1 && PRACTICE_WORDS.includes(currentTarget)) {
+            effectiveLandmarks = orderHandsForSign(effectiveLandmarks, currentTarget, stateRef.current.lastPrimaryWrist || null);
+          }
+          if (effectiveLandmarks && effectiveLandmarks[0]) {
+            stateRef.current.lastPrimaryWrist = effectiveLandmarks[0][0];
+          }
 
           if (effectiveLandmarks && effectiveLandmarks.length > 0) {
             stateRef.current.missedHandFrames = 0;
@@ -181,7 +215,7 @@ export function useRecognition({
             const handshapeKey = WORD_HANDSHAPES[currentTarget] || currentTarget;
             const targetCoords42 = stateRef.current.canonicalPoses?.[handshapeKey] || stateRef.current.ghostHand?.canonicalPoses?.[handshapeKey];
             const isWordTarget = PRACTICE_WORDS.includes(currentTarget);
-            const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
+            const isLeftHanded = isLeftHandedRef.current;
 
             // 2. Évaluation rapide : ALPHABET vs VOCABULAIRE
             let evalResult = null;
@@ -324,6 +358,7 @@ export function useRecognition({
               setTutorBadge(evalResult.tutorBadge);
               setTutorMessage(hint);
               setFramingAdvice(frameGuide);
+              setHandGeometry(evalResult.geometry || null);
 
               if (!isWordTarget && evalResult.predictedClass && evalResult.predictedClass !== '—') {
                 setDetectedSign(evalResult.predictedClass);
@@ -431,6 +466,7 @@ export function useRecognition({
     fps,
     lightingLuminance,
     framingAdvice,
+    handGeometry,
     startInference,
     stopInference,
   };

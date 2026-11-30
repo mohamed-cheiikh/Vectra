@@ -14,6 +14,7 @@
  * - Auto-correction : une seule consigne prioritaire à la fois
  */
 
+import { handFrameFeatures, thumbIsOut } from './handshape_geometry.js';
 import { SIGN_SPECIFICATIONS } from './sign_specifications.js';
 
 /**
@@ -146,6 +147,71 @@ export function extractFingerStates(handLandmarks) {
       pinky: pinkyRes.continuous
     }
   };
+}
+
+/** Le signe exige-t-il deux mains ? */
+export function requiresTwoHands(targetKey) {
+  const spec = SIGN_SPECIFICATIONS[String(targetKey || '').toUpperCase().replace('-', '_')];
+  return Boolean(spec?.twoHands?.required);
+}
+
+/**
+ * Remet les deux mains dans le bon ordre pour un signe à deux mains : [main dominante, main de soutien].
+ *
+ * MediaPipe renvoie les mains dans un ordre arbitraire qui peut changer d'une image à l'autre.
+ * Avant, hands[0] était pris comme main dominante : pour HELP, si la main plate passait en premier,
+ * la forme A était jugée fausse et le mouvement « monter ensemble » mesuré sur la mauvaise main.
+ *
+ * Ordre de décision : 1) formes de main différentes (HELP : poing A vs paume B) → meilleure correspondance ;
+ * 2) formes identiques (NAME : H + H) → main du dessus (la dominante tape d'en haut) ;
+ * 3) sinon → continuité avec l'image précédente (poignet le plus proche).
+ *
+ * @param {Array} hands       landmarks des mains détectées
+ * @param {string} targetKey  signe cible (ex. 'HELP')
+ * @param {object|null} prevPrimaryWrist  poignet de la main dominante à l'image précédente
+ * @returns {Array} mains réordonnées (même tableau si rien à faire)
+ */
+export function orderHandsForSign(hands, targetKey, prevPrimaryWrist = null) {
+  if (!hands || hands.length < 2) return hands;
+  const spec = SIGN_SPECIFICATIONS[String(targetKey || '').toUpperCase().replace('-', '_')];
+  if (!spec || !spec.twoHands?.required) return hands;
+  const a = hands[0].landmarks || hands[0];
+  const b = hands[1].landmarks || hands[1];
+  const swapped = [hands[1], hands[0], ...hands.slice(2)];
+
+  const dom = spec.handshape?.dominant?.expectedFingers;
+  const non = spec.handshape?.nonDominant?.expectedFingers;
+  const fingerFit = (lms, exp) => {
+    if (!exp) return 0;
+    const cont = extractFingerStates(lms).continuous || {};
+    let sum = 0;
+    for (const f of ['index', 'middle', 'ring', 'pinky']) {
+      const v = cont[f] ?? 0;
+      sum += exp[f] === 'extended' ? v : 1 - v;
+    }
+    return sum / 4;
+  };
+
+  // 1) Formes différentes : on garde l'attribution qui correspond le mieux aux deux formes attendues
+  const sameShape = dom && non && ['index', 'middle', 'ring', 'pinky'].every(f => dom[f] === non[f]);
+  if (dom && non && !sameShape) {
+    const keep = fingerFit(a, dom) + fingerFit(b, non);
+    const swap = fingerFit(b, dom) + fingerFit(a, non);
+    if (Math.abs(keep - swap) > 0.25) return swap > keep ? swapped : hands;
+  }
+
+  // 2) Main du dessus = dominante (HELP : poing posé sur la paume ; NAME : doigts qui tapent d'en haut)
+  const topOf = (lms) => Math.min(lms[6].y, lms[10].y, lms[0].y);
+  const dy = topOf(a) - topOf(b);
+  if (Math.abs(dy) > 0.02) return dy > 0 ? swapped : hands;
+
+  // 3) Continuité avec l'image précédente
+  if (prevPrimaryWrist) {
+    const da = Math.hypot(a[0].x - prevPrimaryWrist.x, a[0].y - prevPrimaryWrist.y);
+    const db = Math.hypot(b[0].x - prevPrimaryWrist.x, b[0].y - prevPrimaryWrist.y);
+    if (db < da) return swapped;
+  }
+  return hands;
 }
 
 /**
@@ -282,6 +348,7 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   const primaryHand = hands[0];
   const primaryLandmarks = primaryHand.landmarks || primaryHand;
   const primaryFingers = extractFingerStates(primaryLandmarks);
+  const primaryGeo = handFrameFeatures(primaryLandmarks);
   const primaryOrientation = estimatePalmOrientation(primaryLandmarks);
   const palmNormal = getPalmNormalVector(primaryLandmarks);
 
@@ -321,18 +388,44 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
       const wrist0 = h0[0];
       const wrist1 = h1[0];
       const bodyScale = body?.scale || 0.20;
-      const interDist = Math.hypot(wrist0.x - wrist1.x, wrist0.y - wrist1.y) / bodyScale;
+      // CONTACT entre les mains : distance entre les DEUX POINTS LES PLUS PROCHES des deux mains,
+      // rapportée à la taille de la main. Avant : poignet↔poignet / taille du visage, ce qui disait
+      // « mains trop éloignées » pour NAME (mains venant de côtés opposés, doigts croisés) même au contact.
+      const d2 = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+      let closest = Infinity;
+      for (let i = 0; i < 21; i++) {
+        for (let j = 0; j < 21; j++) {
+          const d = d2(h0[i], h1[j]);
+          if (d < closest) closest = d;
+        }
+      }
+      const handSize = (d2(h0[0], h0[9]) + d2(h1[0], h1[9])) / 2 || 0.1;
+      const contactRel = closest / handSize;            // 0 = mains qui se touchent
+      // Tolérance de contact (en longueurs de paume) : plus large pour un poing POSÉ sur une paume (HELP),
+      // car vu de face la profondeur crée souvent un petit écart apparent entre les deux mains.
+      const relation = spec.twoHands?.relation;
+      const CONTACT_MAX = relation === 'stacked' ? 0.65 : 0.45;
+      // Ancienne mesure (repère corporel) gardée pour les signes où les mains restent écartées
+      const interDist = Math.min(d2(wrist0, wrist1), d2(h0[9], h1[9])) / bodyScale;
       const maxInterDist = spec.twoHands?.maxInterHandDistanceBodyScale || 0.50;
+      const isContactSign = ['stacked', 'crossed', 'contact', 'touching'].includes(spec.twoHands?.relation);
 
-      if (interDist <= maxInterDist * 1.15) {
-        // Décroissance continue douce de 1.0 à 0.60 avec marge 15%
-        twoHandsVal = Math.max(0.60, 1.0 - 0.40 * (interDist / maxInterDist));
+      if (contactRel <= CONTACT_MAX || (!isContactSign && interDist <= maxInterDist * 1.15)) {
+        // Mains en contact (ou assez proches) : 1.0 → 0.60
+        const ratio = Math.min(contactRel / CONTACT_MAX, isContactSign ? 1 : interDist / maxInterDist);
+        twoHandsVal = Math.max(0.60, 1.0 - 0.40 * Math.min(1, ratio));
         twoHandsHint = '2 mains coordonnées et synchronisées conformes.';
       } else {
-        // Décroissance exponentielle au-delà du seuil
-        const excess = (interDist - maxInterDist * 1.15) / maxInterDist;
+        // Décroissance continue au-delà du contact (score qui remonte quand on rapproche les mains)
+        const excess = isContactSign
+          ? (contactRel - CONTACT_MAX) / CONTACT_MAX
+          : (interDist - maxInterDist * 1.15) / maxInterDist;
         twoHandsVal = Math.max(0.15, 0.60 * Math.exp(-1.5 * excess));
-        twoHandsHint = 'Mains trop éloignées : rapprochez vos deux mains l\'une de l\'autre.';
+        twoHandsHint = relation === 'stacked'
+          ? 'Posez le poing directement sur la paume ouverte de l\'autre main.'
+          : relation === 'crossed'
+            ? 'Croisez les doigts des deux mains en X : ils doivent se toucher.'
+            : 'Mains trop éloignées : rapprochez vos deux mains l\'une de l\'autre.';
       }
     } else {
       twoHandsVal = 0.25;
@@ -387,7 +480,9 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
         } else if (exp === 'across_palm' || exp === 'across_fingers') {
           matchScore = (act === 'across_palm' || act === 'folded') ? 1.0 : Math.max(0.50, 1.0 - contVal);
         } else if (exp === 'extended') {
-          matchScore = contVal;
+          // Pouce « sur le côté » (forme A : HELP, SORRY) ou écarté : accepté dès qu'il n'est pas
+          // en travers de la paume — la mesure « tendu » seule le voyait replié à tort.
+          matchScore = thumbIsOut(primaryGeo) ? 1.0 : Math.max(0.40, Math.min(1.0, contVal / 0.45));
         } else {
           // folded
           matchScore = (act === 'folded' || act === 'across_palm') ? 1.0 : Math.max(0.40, 1.0 - contVal);

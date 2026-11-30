@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, GitMerge, CheckCircle2, Trophy, ChevronRight, XCircle } from 'lucide-react';
-import { PRACTICE_WORDS } from '../data/constants.js';
+import { PRACTICE_WORDS, STATIC_ALPHABET } from '../data/constants.js';
 import { Gamification } from '../engine/gamification.js';
 import { Progress } from '../engine/progress.js';
 import { SRS } from '../engine/srs.js';
@@ -11,11 +11,13 @@ import { extractBodyFrame } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
 import { audio } from '../engine/audio.js';
 import XPToast from './XPToast.jsx';
+import { safeGet } from '../utils/storage.js';
+import { closeLandmarker } from '../recognition/mediapipe_loader.js';
 
-const MINIMAL_PAIRS = [
+const ALL_MINIMAL_PAIRS = [
   { pair: ['A', 'S'],             param: 'handshape',   hint: 'Position du pouce' },
   { pair: ['C', 'O'],             param: 'handshape',   hint: 'Degré de courbure' },
-  { pair: ['M', 'N'],             param: 'handshape',   hint: '3 vs 2 doigts sur le pouce' },
+  { pair: ['M', 'N'],             param: 'handshape',   hint: 'Pouce sous 3 doigts (M) vs sous 2 doigts (N)' },
   { pair: ['U', 'V'],             param: 'handshape',   hint: 'Doigts serrés vs écartés' },
   { pair: ['R', 'U'],             param: 'handshape',   hint: "Croisement de l'index" },
   { pair: ['K', 'P'],             param: 'orientation', hint: 'Main vers le haut vs vers le bas' },
@@ -34,6 +36,10 @@ const MINIMAL_PAIRS = [
   { pair: ['NO', 'NAME'],        param: 'movement',    hint: 'Même forme H — claquement pouce vs tapotement croisé' },
   { pair: ['FINISH', 'BOOK'],    param: 'movement',    hint: 'Ouverture vive vers l\'extérieur vs ouverture douce de livre' },
 ];
+
+// Seules les paires dont les deux signes sont proposés dans l'application (lettres + 8 mots avec vidéo)
+const MINIMAL_PAIRS = ALL_MINIMAL_PAIRS.filter(({ pair }) =>
+  pair.every(sign => STATIC_ALPHABET.includes(sign) || PRACTICE_WORDS.includes(sign)));
 
 const PARAM_LABELS = {
   handshape:   'Forme de main',
@@ -173,7 +179,7 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
           rawClassifierPred: null,
           sequencePred: null,
         };
-        const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
+        const isLeftHanded = safeGet('signcoach_lefty') === 'true';
         evalResult = evaluateSign(frameContext, targetSign, motionSummary, isLeftHanded);
       }
 
@@ -250,9 +256,10 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
     loop();
   }, []);
 
+  const noCanvasRef = useRef(null); // pas de main fantôme dans cette vue
   const { isCameraActive, handleStartCamera, handleStopCamera, isStartingCamera } = useCamera({
     videoRef,
-    canvasRef: { current: null },
+    canvasRef: noCanvasRef,
     stateRef,
     targetSignRef,
     onCameraReady: startEvalLoop,
@@ -270,6 +277,11 @@ export default function MinimalPairsView({ onSelectPracticeSign }) {
     return () => {
       stopCameraRef.current();
       if (stateRef.current.animFrameId) cancelAnimationFrame(stateRef.current.animFrameId);
+      // Libère la mémoire WASM/GPU des modèles MediaPipe à chaque sortie de la vue
+      closeLandmarker(stateRef.current.handLandmarker);
+      closeLandmarker(stateRef.current.faceLandmarker);
+      stateRef.current.handLandmarker = null;
+      stateRef.current.faceLandmarker = null;
     };
   }, []);
 

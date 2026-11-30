@@ -1,0 +1,47 @@
+{
+  "_source": "Mesures relancées le 30/11/2026. sequence_logo : python -m src.backend.train_sequence_model (copie isolée). js_bench et inference_latency_ms : node src/frontend/test_phase4_evaluation.js. alphabet_synthetic_rerun : generate_dataset.py + train_alphabet.py (copie isolée). gemini : 10 appels réels à gemini-3.1-flash-lite via ASLTutor._call_gemini (délai 30 s).",
+  "sequence_logo": {
+    "folds": { "signeur virtuel 1": 98.5, "signeur virtuel 2": 97.0, "signeur virtuel 3": 100.0 },
+    "mean_accuracy": 98.52,
+    "mean_recall": 98.5,
+    "per_class": {
+      "HELLO": { "precision": 100.0, "recall": 100.0 },
+      "THANK_YOU": { "precision": 100.0, "recall": 100.0 },
+      "PLEASE": { "precision": 95.3, "recall": 91.1 },
+      "HELP": { "precision": 100.0, "recall": 100.0 },
+      "SORRY": { "precision": 91.5, "recall": 95.6 },
+      "NAME": { "precision": 100.0, "recall": 100.0 },
+      "WATER": { "precision": 100.0, "recall": 100.0 },
+      "YES": { "precision": 100.0, "recall": 100.0 },
+      "OTHER": { "precision": 100.0, "recall": 100.0 }
+    }
+  },
+  "js_bench": {
+    "sequences": 168,
+    "correct": 167,
+    "macro_recall": 99.4,
+    "macro_precision": 99.4
+  },
+  "inference_latency_ms": {
+    "median": 0.59,
+    "p95": 1.03,
+    "p99": 2.39,
+    "fps_laptop": 1695,
+    "fps_mobile_estimated": 678
+  },
+  "alphabet_synthetic_rerun": {
+    "train": 99.76,
+    "val": 99.52,
+    "test": 99.70
+  },
+  "gemini": {
+    "model": "gemini-3.1-flash-lite",
+    "n": 10,
+    "ok": 7,
+    "failures": "1 erreur HTTP 503 (modèle surchargé), 2 délais dépassés",
+    "median_ms": 1617,
+    "min_ms": 849,
+    "max_ms": 30111,
+    "under_8s": 6
+  }
+}

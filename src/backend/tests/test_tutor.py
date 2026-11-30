@@ -234,3 +234,49 @@ def test_tolerated_finger_error_is_still_reported():
 def test_gloss_dash_and_underscore_are_the_same_sign():
     assert catalog.get_card("THANK-YOU") is catalog.get_card("THANK_YOU") is not None
     assert catalog.get_card("thank you") is catalog.get_card("THANK_YOU")
+
+
+# 7. Correctifs du 30/11/2026 ------------------------------------------------
+import json as _json
+import pathlib as _pathlib
+from src.backend.tutor import WORD_HANDSHAPES
+
+
+def _req(target, detected, conf=0.9, movement=None, bad=()):
+    fm = {f: f not in bad for f in ("thumb", "index", "middle", "ring", "pinky")}
+    return FeedbackRequest(target_sign=target, detected_sign=detected, confidence=conf,
+                           finger_matches=fm, movement_similarity=movement)
+
+
+def test_d1_water_static_is_not_validated():
+    """Cas négatif D1 : WATER sans le tapotement ne doit jamais être validé par le tuteur."""
+    res = tutor.generate_feedback(_req("WATER", "W", movement=0.30))
+    assert res.is_success is False
+    assert "movement" in res.one_thing_to_fix.lower()
+
+
+def test_dynamic_sign_with_good_movement_is_validated():
+    assert tutor.generate_feedback(_req("WATER", "W", movement=0.85)).is_success is True
+
+
+def test_static_sign_ignores_movement_similarity():
+    assert tutor.generate_feedback(_req("A", "A", movement=0.0)).is_success is True
+
+
+def test_word_handshapes_cover_all_26_words():
+    words = {c["gloss"] for c in catalog.list_word_cards()}
+    assert set(WORD_HANDSHAPES) == words
+
+
+def test_word_handshapes_match_frontend_constants():
+    """Backend et frontend doivent utiliser exactement la même forme de main par mot."""
+    src = (_pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "data" / "constants.js").read_text(encoding="utf-8")
+    block = src[src.index("export const WORD_HANDSHAPES"):]
+    block = block[block.index("{") + 1: block.index("}")]
+    front = dict(re.findall(r"'([A-Z_\-]+)':\s*'([A-Z0-9]+)'", block))
+    for word, shape in WORD_HANDSHAPES.items():
+        assert front.get(word) == shape, f"{word}: backend={shape} frontend={front.get(word)}"
+
+
+def test_i_love_you_accepts_ily_handshape():
+    assert tutor.generate_feedback(_req("I_LOVE_YOU", "ILY")).is_success is True

@@ -1,0 +1,164 @@
+{
+ "summary": {
+  "n": 15,
+  "ok": 15,
+  "median_ms": 2080,
+  "p90_ms": 2800,
+  "min_ms": 849,
+  "max_ms": 4906,
+  "under_8s": 15,
+  "heuristic_median_ms": 0.015
+ },
+ "calls": [
+  {
+   "target": "A",
+   "detected": "A",
+   "ms": 1712,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You formed the sign correctly. There is nothing to fix. Keep your thumb pressed vertically against the side of your index finger.",
+   "heuristic_text": "Well done, your A sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand in front of your body with your palm forward.",
+   "heuristic_ms": 0.016
+  },
+  {
+   "target": "B",
+   "detected": "B",
+   "ms": 2786,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "Your fingers are in the correct position. Please move your thumb so it rests across your palm. Keep your thumb folded tightly against your palm to form the letter B.",
+   "heuristic_text": "Good job, your B sign is recognized. One small refinement: your thumb should be across your palm. Tip: keep your hand in front of your body with your palm forward.",
+   "heuristic_ms": 0.019
+  },
+  {
+   "target": "M",
+   "detected": "N",
+   "ms": 3144,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "Your fingers are in the correct position. Please tuck your thumb across your palm and fold your index, middle, and ring fingers down over it. Slide your thumb under your first three fingers so only your pinky stays out.",
+   "heuristic_text": "You are close, but the camera reads N instead of M. For M, thumb across your palm, index finger folded down, middle finger folded down, ring finger folded down, pinky finger folded down. Tip: keep your hand in front of your body with your palm forward.",
+   "heuristic_ms": 0.015
+  },
+  {
+   "target": "P",
+   "detected": "K",
+   "ms": 2800,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct fingers extended for the sign. Please fold your middle finger down so it points toward the floor. Try making the letter K first, then tilt your wrist downward.",
+   "heuristic_text": "You are close, but the camera reads K instead of P. For P, thumb straight, index finger straight, middle finger straight, ring finger folded down, pinky finger folded down. Tip: keep your hand in front of your body with your palm down.",
+   "heuristic_ms": 0.019
+  },
+  {
+   "target": "HELLO",
+   "detected": "B",
+   "ms": 1406,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct hand shape for this sign. There is nothing to fix. Place the tips of your fingers near your right temple to start the movement.",
+   "heuristic_text": "Well done, your HELLO sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand at your forehead with your palm forward, then do the movement (outward slight arc).",
+   "heuristic_ms": 0.014
+  },
+  {
+   "target": "WATER",
+   "detected": "W",
+   "ms": 4906,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "Your hand shape for the letter W is correct. Please make the movement clearer by double tapping your chin. Tap the side of your index finger against your chin gently.",
+   "heuristic_text": "Good start on WATER, your handshape is right. Make the movement clearer: double tap chin. Tip: keep your hand at your chin with your palm left, then do the movement (double tap chin).",
+   "heuristic_ms": 0.013
+  },
+  {
+   "target": "HELP",
+   "detected": "A",
+   "ms": 2080,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct hand shape for the sign. There is nothing to fix. Make sure your left hand forms a flat platform facing upward to support your right hand.",
+   "heuristic_text": "Well done, your HELP sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand in front of your body with your palm upward base, then do the movement (upward elevation).",
+   "heuristic_ms": 0.019
+  },
+  {
+   "target": "NAME",
+   "detected": "H",
+   "ms": 2472,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct hand shape for this sign. Please make the movement clearer by tapping your fingers in a cross shape. Keep your index and middle fingers pressed tightly together on both hands.",
+   "heuristic_text": "Good start on NAME, your handshape is right. Make the movement clearer: tapping fingers cross. Tip: keep your hand in front of your body with your palm inward, then do the movement (tapping fingers cross).",
+   "heuristic_ms": 0.013
+  },
+  {
+   "target": "YES",
+   "detected": "S",
+   "ms": 2638,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "Your hand shape is correct. There is nothing to fix. Make sure to nod your wrist twice as if you are saying yes with your head.",
+   "heuristic_text": "Well done, your YES sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand in front of your body with your palm forward, then do the movement (nodding down twice).",
+   "heuristic_ms": 0.015
+  },
+  {
+   "target": "THANK_YOU",
+   "detected": "B",
+   "ms": 1268,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct hand shape for the sign. Your ring finger should be straight. Touch your chin gently with your fingertips to start the sign.",
+   "heuristic_text": "Good job, your THANK YOU sign is recognized. One small refinement: your ring finger should be straight. Tip: keep your hand at your chin with your palm inward to forward, then do the movement (forward downward arc).",
+   "heuristic_ms": 0.017
+  },
+  {
+   "target": "SORRY",
+   "detected": "A",
+   "ms": 1006,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct handshape for the sign. There is nothing to fix. Keep your fist compact and make small circles over your heart.",
+   "heuristic_text": "Well done, your SORRY sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand at your chest with your palm inward, then do the movement (rubbing fist circular chest).",
+   "heuristic_ms": 0.014
+  },
+  {
+   "target": "PLEASE",
+   "detected": "B",
+   "ms": 849,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct hand shape for the sign PLEASE. There is nothing to fix. Remember to describe small, steady circles on your chest.",
+   "heuristic_text": "Well done, your PLEASE sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand at your chest with your palm inward, then do the movement (circular clockwise).",
+   "heuristic_ms": 0.014
+  },
+  {
+   "target": "C",
+   "detected": "O",
+   "ms": 1364,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You have the correct fingers in place. Please move your thumb away from your fingers so they do not touch. Try curving your fingers as if you are holding a small glass.",
+   "heuristic_text": "You are close, but the camera reads O instead of C. For C, thumb opposite your fingers, index finger curved, middle finger curved, ring finger curved, pinky finger curved. Tip: keep your hand in front of your body with your palm inward.",
+   "heuristic_ms": 0.016
+  },
+  {
+   "target": "V",
+   "detected": "U",
+   "ms": 1641,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You are doing a great job with your hand shape. Your middle finger should be straight. Form a clear V shape between your index and middle fingers.",
+   "heuristic_text": "Good effort on V, your hand is clearly visible. Your middle finger should be straight. Tip: keep your hand in front of your body with your palm forward.",
+   "heuristic_ms": 0.013
+  },
+  {
+   "target": "L",
+   "detected": "L",
+   "ms": 2589,
+   "engine": "gemini-llm",
+   "error": null,
+   "text": "You formed the L shape correctly. There is nothing to fix. Keep your palm facing forward to make the sign clear.",
+   "heuristic_text": "Well done, your L sign is clearly recognized. Nothing to fix right now, so hold it steady for a moment. Tip: keep your hand in front of your body with your palm forward.",
+   "heuristic_ms": 0.013
+  }
+ ]
+}

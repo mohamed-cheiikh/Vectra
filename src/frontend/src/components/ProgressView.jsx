@@ -4,6 +4,7 @@ import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { SRS } from '../engine/srs.js';
 import { STATIC_ALPHABET, PRACTICE_WORDS, DESCRIPTIONS } from '../data/constants.js';
+import { safeGet, safeSet } from '../utils/storage.js';
 
 const ALL_SIGNS = [...STATIC_ALPHABET, ...PRACTICE_WORDS];
 
@@ -88,12 +89,12 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
   const [badgeDefs, setBadgeDefs] = useState([]);
   const [badgeProgress, setBadgeProgress] = useState([]);
   const [radarData, setRadarData] = useState({});
-  const [isLeftHanded, setIsLeftHanded] = useState(() => localStorage.getItem('signcoach_lefty') === 'true');
+  const [isLeftHanded, setIsLeftHanded] = useState(() => safeGet('signcoach_lefty') === 'true');
 
   const toggleLefty = () => {
     const next = !isLeftHanded;
     setIsLeftHanded(next);
-    localStorage.setItem('signcoach_lefty', next ? 'true' : 'false');
+    safeSet('signcoach_lefty', next ? 'true' : 'false'); window.dispatchEvent(new Event('signcoach-lefty'));
     window.dispatchEvent(new CustomEvent('signcoach-lefty-change', { detail: { isLefty: next } }));
   };
 

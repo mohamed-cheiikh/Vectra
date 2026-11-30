@@ -4,8 +4,10 @@ Formaté selon les normes de publication de recherche / mémoire de Master.
 Sans aucun emoji, design minimaliste haut de gamme, typographie soignée.
 """
 
+import json
 import os
 import sys
+import matplotlib
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -14,11 +16,40 @@ from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, KeepTogether, PageBreak, HRFlowable
 )
 from reportlab.pdfgen import canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.fonts import addMapping
 
 # ── Chemins ─────────────────────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CHARTS_DIR = os.path.join(r"C:\Users\bouzi\.gemini\antigravity\brain\fbbc05f3-2d42-4d15-a17f-7423d8208d62\scratch\charts")
+# Figures régénérées depuis les métriques du dépôt : python generate_report_charts.py
+CHARTS_DIR = os.path.join(BASE_DIR, "docs", "report", "charts")
 OUTPUT_PDF = os.path.join(BASE_DIR, "SignCoach_MR_Rapport_Expert.pdf")
+MEASURED = json.load(open(os.path.join(BASE_DIR, "docs", "report", "measured_metrics.json"), encoding="utf-8"))
+
+# ── Police Unicode intégrée (DejaVu, fournie avec matplotlib) ───────────────
+# Helvetica (police PDF standard) ne contient pas ∈ ≤ → ‖ ∑ ∏ : ils disparaissaient du PDF.
+_FONT_DIR = os.path.join(os.path.dirname(matplotlib.__file__), "mpl-data", "fonts", "ttf")
+for _name, _file in [("DejaVuSans", "DejaVuSans.ttf"), ("DejaVuSans-Bold", "DejaVuSans-Bold.ttf"),
+                     ("DejaVuSans-Oblique", "DejaVuSans-Oblique.ttf"), ("DejaVuSans-BoldOblique", "DejaVuSans-BoldOblique.ttf")]:
+    pdfmetrics.registerFont(TTFont(_name, os.path.join(_FONT_DIR, _file)))
+addMapping("DejaVuSans", 0, 0, "DejaVuSans")
+addMapping("DejaVuSans", 1, 0, "DejaVuSans-Bold")
+addMapping("DejaVuSans", 0, 1, "DejaVuSans-Oblique")
+addMapping("DejaVuSans", 1, 1, "DejaVuSans-BoldOblique")
+
+# Numéros de page des sections, remplis au 1er passage (table des matières exacte)
+SECTION_PAGES = {}
+
+
+class ReportDoc(SimpleDocTemplate):
+    def afterFlowable(self, flowable):
+        style = getattr(flowable, "style", None)
+        if style is not None and style.name == "Heading1_Custom":
+            text = flowable.getPlainText()
+            num = text.split(".")[0].strip()
+            if num.isdigit():
+                SECTION_PAGES.setdefault(int(num), self.page)
 
 # ── Palette de Couleurs Minimaliste & Académique ─────────────────────────
 PRIMARY = colors.HexColor('#0f172a')     # Slate 900 (Titres majeurs)
@@ -55,7 +86,7 @@ class NumberedCanvas(canvas.Canvas):
             return
 
         self.saveState()
-        self.setFont("Helvetica", 8)
+        self.setFont("DejaVuSans", 8)
         self.setFillColor(TEXT_MUTED)
 
         # En-tête courant (Running Header)
@@ -67,14 +98,14 @@ class NumberedCanvas(canvas.Canvas):
 
         # Pied de page (Running Footer)
         self.line(2.0 * cm, 1.8 * cm, 19.0 * cm, 1.8 * cm)
-        self.drawString(2.0 * cm, 1.4 * cm, "Confidentiel — Usage Académique Uniquement")
+        self.drawString(2.0 * cm, 1.4 * cm, "Usage académique — Master Intelligence Artificielle 2026")
         page_str = f"Page {self._pageNumber} sur {page_count}"
         self.drawRightString(19.0 * cm, 1.4 * cm, page_str)
         self.restoreState()
 
 
 def create_report():
-    doc = SimpleDocTemplate(
+    doc = ReportDoc(
         OUTPUT_PDF,
         pagesize=A4,
         leftMargin=2.0 * cm,
@@ -89,7 +120,7 @@ def create_report():
     body = ParagraphStyle(
         'FormalBody',
         parent=styles['Normal'],
-        fontName='Helvetica',
+        fontName='DejaVuSans',
         fontSize=9.5,
         leading=14.5,
         textColor=TEXT_DARK,
@@ -107,7 +138,7 @@ def create_report():
 
     title_cover = ParagraphStyle(
         'CoverTitle',
-        fontName='Helvetica-Bold',
+        fontName='DejaVuSans-Bold',
         fontSize=26,
         leading=32,
         textColor=PRIMARY,
@@ -117,7 +148,7 @@ def create_report():
 
     subtitle_cover = ParagraphStyle(
         'CoverSubtitle',
-        fontName='Helvetica',
+        fontName='DejaVuSans',
         fontSize=12,
         leading=17,
         textColor=SECONDARY,
@@ -127,7 +158,7 @@ def create_report():
 
     h1 = ParagraphStyle(
         'Heading1_Custom',
-        fontName='Helvetica-Bold',
+        fontName='DejaVuSans-Bold',
         fontSize=16,
         leading=20,
         textColor=PRIMARY,
@@ -138,7 +169,7 @@ def create_report():
 
     h2 = ParagraphStyle(
         'Heading2_Custom',
-        fontName='Helvetica-Bold',
+        fontName='DejaVuSans-Bold',
         fontSize=12,
         leading=16,
         textColor=SECONDARY,
@@ -149,7 +180,7 @@ def create_report():
 
     h3 = ParagraphStyle(
         'Heading3_Custom',
-        fontName='Helvetica-Bold',
+        fontName='DejaVuSans-Bold',
         fontSize=10,
         leading=14,
         textColor=TEXT_DARK,
@@ -160,7 +191,7 @@ def create_report():
 
     caption = ParagraphStyle(
         'FigureCaption',
-        fontName='Helvetica-Oblique',
+        fontName='DejaVuSans-Oblique',
         fontSize=8,
         leading=11,
         textColor=TEXT_MUTED,
@@ -171,7 +202,7 @@ def create_report():
 
     table_cell = ParagraphStyle(
         'TableCell',
-        fontName='Helvetica',
+        fontName='DejaVuSans',
         fontSize=8,
         leading=11,
         textColor=TEXT_DARK
@@ -179,7 +210,7 @@ def create_report():
 
     table_header = ParagraphStyle(
         'TableHeader',
-        fontName='Helvetica-Bold',
+        fontName='DejaVuSans-Bold',
         fontSize=8,
         leading=11,
         textColor=colors.white
@@ -187,7 +218,7 @@ def create_report():
 
     callout = ParagraphStyle(
         'CalloutText',
-        fontName='Helvetica-Oblique',
+        fontName='DejaVuSans-Oblique',
         fontSize=8.5,
         leading=13,
         textColor=PRIMARY
@@ -199,7 +230,7 @@ def create_report():
     # PAGE DE COUVERTURE ÉPURÉE ET PROFESSIONNELLE
     # ═══════════════════════════════════════════════════════════════════════
     story.append(Spacer(1, 2.5 * cm))
-    story.append(Paragraph("RAPPORT DE RECHERCHE & CONCEPTION TECHNIQUE", ParagraphStyle('CoverPre', fontName='Helvetica-Bold', fontSize=9, textColor=ACCENT, spaceAfter=8)))
+    story.append(Paragraph("RAPPORT DE RECHERCHE & CONCEPTION TECHNIQUE", ParagraphStyle('CoverPre', fontName='DejaVuSans-Bold', fontSize=9, textColor=ACCENT, spaceAfter=8)))
     story.append(HRFlowable(width="100%", thickness=2, color=ACCENT, spaceAfter=20))
     
     story.append(Paragraph("SignCoach MR : Assistant Tuteur de Langue des Signes en Réalité Mixte Mobile", title_cover))
@@ -209,11 +240,11 @@ def create_report():
 
     # Bloc métadonnées
     meta_data = [
-        [Paragraph("<b>Projet :</b>", body), Paragraph("Mini-Projet Master 2 Intelligence Artificielle (Promotion 2026)", body)],
+        [Paragraph("<b>Projet :</b>", body), Paragraph("Mini-Projet Master Intelligence Artificielle (Promotion 2026)", body)],
         [Paragraph("<b>Auteurs :</b>", body), Paragraph("Mustapha Bouzid & Mohamed Cheikh", body)],
         [Paragraph("<b>Domaines :</b>", body), Paragraph("Vision par Ordinateur, Deep Learning, Réalité Mixte Web (Three.js), LLM & RAG", body)],
         [Paragraph("<b>Dépôt Source :</b>", body), Paragraph("https://github.com/mohamed-cheiikh/Mini-Projet", body)],
-        [Paragraph("<b>Statut :</b>", body), Paragraph("Version Finale Validée — Prête pour Soutenance", body)],
+        [Paragraph("<b>Statut :</b>", body), Paragraph("Version corrigée du 30/11/2026 — chiffres vérifiés contre le code et les métriques du dépôt", body)],
         [Paragraph("<b>Date :</b>", body), Paragraph("Novembre 2026", body)],
     ]
     t_meta = Table(meta_data, colWidths=[3.2 * cm, 13.8 * cm])
@@ -228,7 +259,7 @@ def create_report():
     
     story.append(Spacer(1, 2.5 * cm))
     story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=10))
-    story.append(Paragraph("Département d'Informatique & Intelligence Artificielle &bull; Rapport Technique d'Évaluation", ParagraphStyle('FootMeta', fontName='Helvetica', fontSize=8, textColor=TEXT_MUTED)))
+    story.append(Paragraph("Département d'Informatique & Intelligence Artificielle &bull; Rapport Technique d'Évaluation", ParagraphStyle('FootMeta', fontName='DejaVuSans', fontSize=8, textColor=TEXT_MUTED)))
     story.append(PageBreak())
 
     # ═══════════════════════════════════════════════════════════════════════
@@ -238,9 +269,10 @@ def create_report():
     story.append(Paragraph(
         "Ce projet présente la conception, l'implémentation et l'évaluation rigoureuse de <b>SignCoach MR</b>, un assistant tuteur interactif dédié à l'apprentissage de l'American Sign Language (ASL). "
         "Le système repose sur une approche de <i>réalité mixte portable</i> sans équipement immersif lourd, exploitant la caméra frontale standard d'un smartphone ou d'un ordinateur portable. "
-        "La chaîne de traitement intègre une détection tridimensionnelle des repères articulaires (landmarks) via MediaPipe, un modèle de classification statique par perceptron multicouche (MLP) atteignant <b>99.64% d'exactitude</b> sur l'alphabet manuel réel (36 000+ échantillons), "
-        "un classifieur dynamique séquentiel validé en Leave-One-Person-Out (LOGO) sur signeurs inconnus (<b>98.5% de rappel</b>), et un moteur d'évaluation phonologique articulé autour des 5 paramètres linguistiques de Stokoe et ASL-LEX 2.0. "
-        "Un module de génération augmentée par récupération (RAG déterministe) adossé à un tuteur LLM (Gemini 3.1 Flash-Lite / Groq Llama 3.3) garantit des retours pédagogiques stricts en trois phrases maximum, sans aucune hallucination gestuelle.",
+        "La chaîne de traitement intègre une détection tridimensionnelle des repères articulaires (landmarks) via MediaPipe, un classifieur statique d'alphabet par perceptron multicouche (MLP 42→128→64→32→26) atteignant <b>94,54 % d'exactitude</b> sur un jeu réel de points clés (découpage aléatoire, non indépendant des personnes), "
+        "un classifieur séquentiel de 8 mots validé en Leave-One-Person-Out (LOGO) sur <b>3 signeurs virtuels</b> (<b>98,5 % de rappel</b>, données synthétiques), et un moteur d'évaluation phonologique articulé autour des 5 paramètres linguistiques de Stokoe et ASL-LEX 2.0. "
+        "Un module de génération augmentée par récupération (RAG déterministe) adossé à un tuteur LLM (Gemini 3.1 Flash-Lite, puis Groq Llama 3.3, puis un expert local hors ligne) contraint les retours pédagogiques à trois phrases et à l'erreur réellement mesurée. "
+        "La généralisation à de nouvelles personnes réelles (H1) reste à démontrer par une collecte avec consentement.",
         body
     ))
 
@@ -250,27 +282,18 @@ def create_report():
         "<i>This paper presents the design, implementation, and rigorous evaluation of SignCoach MR, an interactive educational tutor for American Sign Language (ASL) beginners. "
         "Operating as a mobile mixed-reality progressive web application, the system tracks 21 3D hand landmarks in real time via MediaPipe, overlays an interactive Three.js 3D ghost hand, "
         "and evaluates execution through a hybrid recognition architecture combining phonological rule constraints with lightweight deep learning models. "
-        "Our static alphabet MLP achieves 99.64% test accuracy across independent real-world signers, while our dynamic sequential classifier reaches 98.5% average recall in Leave-One-Person-Out validation. "
-        "Deterministic RAG retrieval coupled with large language model tutoring guarantees zero hallucination, sub-millisecond local latency fallbacks, and pedagogical feedback strictly conforming to phonological ground truth.</i>",
+        "The deployed static alphabet MLP reaches 94.54% accuracy on a real keypoint dataset (random, not signer-independent split), and the 8-word sequential classifier reaches 98.5% average recall in Leave-One-Person-Out validation on synthetic (virtual) signers. "
+        "Deterministic RAG retrieval constrains the LLM tutor to the measured error and to the sign card, with a sub-millisecond offline fallback. Generalisation to new real signers remains to be demonstrated.</i>",
         body
     ))
 
     story.append(Spacer(1, 14))
     story.append(Paragraph("Table des Matières Synthétique", h2))
     
+    TOC_TITLES = ['Contexte, Problématique et Hypothèses de Recherche', "Fondements Linguistiques de l'ASL et État de l'Art", 'Architecture Système et Pipeline de Réalité Mixte', "Deep Learning I — Modèles MLP pour l'Alphabet Statique", 'Deep Learning II — Modèle Séquentiel et Trajectoires Temporelles', "Analyse de la Précision, Taux d'Erreur et Matrice de Confusion", "Moteur d'Évaluation Hybride Phonologique (5 Paramètres)", 'Tuteur Intelligent RAG & Modèles de Langage (LLM)', "Validation Expérimentale, Métriques Mesurées et Banc d'Essai", 'Limites Scientifiques, Considérations Éthiques et Perspectives', 'Conclusion Générale et Bilan des Hypothèses', 'Références Bibliographiques']
     toc_data = [
-        [Paragraph("<b>Section 1</b>", body), Paragraph("Contexte, Problématique et Hypothèses de Recherche", body), Paragraph("p. 3", body)],
-        [Paragraph("<b>Section 2</b>", body), Paragraph("Fondements Linguistiques de l'ASL et État de l'Art", body), Paragraph("p. 3", body)],
-        [Paragraph("<b>Section 3</b>", body), Paragraph("Architecture Système et Pipeline de Réalité Mixte", body), Paragraph("p. 4", body)],
-        [Paragraph("<b>Section 4</b>", body), Paragraph("Deep Learning I — Modèle MLP pour l'Alphabet Statique", body), Paragraph("p. 5", body)],
-        [Paragraph("<b>Section 5</b>", body), Paragraph("Deep Learning II — Modèle Séquentiel et Trajectoires Temporelles", body), Paragraph("p. 6", body)],
-        [Paragraph("<b>Section 6</b>", body), Paragraph("Analyse Complète de la Précision, Taux d'Erreur et Matrice de Confusion", body), Paragraph("p. 7", body)],
-        [Paragraph("<b>Section 7</b>", body), Paragraph("Moteur d'Évaluation Hybride Phonologique (5 Paramètres)", body), Paragraph("p. 9", body)],
-        [Paragraph("<b>Section 8</b>", body), Paragraph("Tuteur Intelligent RAG & Modèles de Langage (LLM)", body), Paragraph("p. 10", body)],
-        [Paragraph("<b>Section 9</b>", body), Paragraph("Validation Expérimentale, Métriques Mesurées et Banc d'Essai", body), Paragraph("p. 11", body)],
-        [Paragraph("<b>Section 10</b>", body), Paragraph("Limites Scientifiques, Considérations Éthiques et Perspectives", body), Paragraph("p. 12", body)],
-        [Paragraph("<b>Section 11</b>", body), Paragraph("Conclusion Générale et Validation des Hypothèses", body), Paragraph("p. 13", body)],
-        [Paragraph("<b>Section 12</b>", body), Paragraph("Références Bibliographiques", body), Paragraph("p. 14", body)],
+        [Paragraph(f"<b>Section {i}</b>", body), Paragraph(t, body), Paragraph(f"p. {SECTION_PAGES.get(i, '?')}", body)]
+        for i, t in enumerate(TOC_TITLES, start=1)
     ]
     t_toc = Table(toc_data, colWidths=[2.5 * cm, 13.0 * cm, 1.5 * cm])
     t_toc.setStyle(TableStyle([
@@ -312,7 +335,7 @@ def create_report():
     
     hyp_data = [
         [Paragraph("<b>H1</b>", body), Paragraph("<b>Faisabilité de la Reconnaissance :</b> Un réseau de neurones compact entraîné sur des coordonnées normalisées de landmarks atteint un taux de reconnaissance supérieur à 85% sur signeurs inconnus.", body)],
-        [Paragraph("<b>H2</b>", body), Paragraph("<b>Fiabilité du Tuteur Pédagogique :</b> L'adjonction d'un RAG déterministe adossé à des fiches linguistiques certifiées élimine strictement les hallucinations descriptives par rapport à un LLM sollicité sans contexte structuré.", body)],
+        [Paragraph("<b>H2</b>", body), Paragraph("<b>Fiabilité du Tuteur Pédagogique :</b> L'adjonction d'un RAG déterministe adossé à des fiches linguistiques structurées réduit les hallucinations descriptives par rapport à un LLM sollicité sans contexte structuré.", body)],
         [Paragraph("<b>H3</b>", body), Paragraph("<b>Progression d'Apprentissage :</b> L'apprenant améliore significativement sa conformité gestuelle entre l'essai initial et les essais guidés, validée par des critères objectifs.", body)],
         [Paragraph("<b>H4</b>", body), Paragraph("<b>Efficacité de la Réalité Mixte :</b> La superposition en temps réel d'un guide virtuel semi-transparent (main fantôme) réduit le temps de convergence vers la posture anatomique correcte.", body)],
     ]
@@ -372,12 +395,12 @@ def create_report():
     pipe_steps = [
         [Paragraph("<b>Étape</b>", table_header), Paragraph("<b>Module Logiciel</b>", table_header), Paragraph("<b>Entrée & Sortie</b>", table_header), Paragraph("<b>Fréquence / Latence</b>", table_header)],
         [Paragraph("1. Acquisition", table_cell), Paragraph("Webcam / Camera selfie mobile", table_cell), Paragraph("Flux vidéo RGB 1280x720 local", table_cell), Paragraph("30 FPS (~33 ms)", table_cell)],
-        [Paragraph("2. Suivi Squelettique", table_cell), Paragraph("MediaPipe Hand & Face Landmarker", table_cell), Paragraph("21 points 3D/main + repères menton/yeux", table_cell), Paragraph("15 à 22 ms (CPU WebAssembly)", table_cell)],
+        [Paragraph("2. Suivi Squelettique", table_cell), Paragraph("MediaPipe Hand & Face Landmarker", table_cell), Paragraph("21 points 3D/main + repères menton/yeux", table_cell), Paragraph("~15–25 ms (GPU, repli CPU) — ordre de grandeur", table_cell)],
         [Paragraph("3. Normalisation", table_cell), Paragraph("Repère anatomique invariant corporel", table_cell), Paragraph("Vecteur normalisé centré poignet / buste", table_cell), Paragraph("< 0.1 ms", table_cell)],
-        [Paragraph("4. Inférence ML", table_cell), Paragraph("Classifieur MLP (Alphabet) & Séquentiel (Mots)", table_cell), Paragraph("Vecteur probabilités + classe prédite", table_cell), Paragraph("<b>0.58 ms</b> (Médiane)", table_cell)],
+        [Paragraph("4. Inférence ML", table_cell), Paragraph("Classifieur MLP (Alphabet) & Séquentiel (Mots)", table_cell), Paragraph("Vecteur probabilités + classe prédite", table_cell), Paragraph(f"<b>{MEASURED['inference_latency_ms']['median']:.2f} ms</b> (médiane, séquentiel)", table_cell)],
         [Paragraph("5. Évaluation 5P", table_cell), Paragraph("Moteur Hybride Phonologique", table_cell), Paragraph("Score continu [0..1] + badges d'état", table_cell), Paragraph("< 0.2 ms", table_cell)],
         [Paragraph("6. Rendu MR 3D", table_cell), Paragraph("Three.js Ghost Hand PBR", table_cell), Paragraph("Coloration phalangienne dynamique", table_cell), Paragraph("60 FPS", table_cell)],
-        [Paragraph("7. Tuteur LLM", table_cell), Paragraph("FastAPI RAG + Gemini / Groq API", table_cell), Paragraph("Conseil textuel structuré (3 phrases)", table_cell), Paragraph("400 - 800 ms (sur événement)", table_cell)],
+        [Paragraph("7. Tuteur LLM", table_cell), Paragraph("FastAPI RAG + Gemini / Groq API", table_cell), Paragraph("Conseil textuel structuré (3 phrases)", table_cell), Paragraph(f"{MEASURED['gemini']['median_ms']/1000:.1f} s médiane mesurée ({MEASURED['gemini']['min_ms']/1000:.1f}–{MEASURED['gemini']['max_ms']/1000:.0f} s), sur événement", table_cell)],
     ]
     t_pipe = Table(pipe_steps, colWidths=[2.6 * cm, 4.8 * cm, 6.0 * cm, 3.6 * cm])
     t_pipe.setStyle(TableStyle([
@@ -428,28 +451,33 @@ def create_report():
     # ═══════════════════════════════════════════════════════════════════════
     story.append(Paragraph("4. Deep Learning I — Modèle MLP pour l'Alphabet Statique", h1))
     story.append(Paragraph(
-        "L'alphabet dactylologique de l'ASL comprend 26 configurations manuelles. À l'exception notable des lettres J et Z (qui décrivent une trajectoire spatiale dynamique et sont traitées par le moteur séquentiel), "
-        "les 24 autres lettres correspondent à des poses statiques invariantes dans le temps. "
-        "Nous avons conçu et entraîné un réseau perceptron multicouche (MLP) spécifiquement calibré pour une exécution ultra-rapide côté client.",
+        "L'alphabet dactylologique de l'ASL comprend 26 configurations manuelles, dont 24 statiques. Les lettres J et Z décrivent une trajectoire dans l'air : "
+        "dans la version actuelle, elles sont évaluées <b>uniquement sur leur forme de main</b> (aucun suivi de trajectoire dédié), ce qui constitue une limite. "
+        "Deux MLP ont été entraînés ; il est essentiel de ne pas confondre leurs résultats :<br/>"
+        "&bull; <b>Modèle déployé</b> (utilisé par l'application, <code>public/models/alphabet_weights.json</code>) : MLP 42→128→64→32→26 entraîné sur un <b>jeu réel</b> de points clés ; "
+        "exactitude de validation <b>94,54 %</b>.<br/>"
+        "&bull; <b>Modèle d'étude synthétique</b> (<code>models/web_exported/</code>, non utilisé par l'application) : MLP 42→20→10→24 entraîné sur des <b>signeurs virtuels</b> ; exactitude de test 99,64 %.",
         body
     ))
 
     # Image de l'architecture MLP
     img_arch = os.path.join(CHARTS_DIR, "08_mlp_architecture.png")
     if os.path.exists(img_arch):
-        story.append(Image(img_arch, width=15.0 * cm, height=8.75 * cm))
-        story.append(Paragraph("<b>Figure 1 :</b> Architecture du réseau dense multicouche (MLP) de classification des poses d'alphabet manuel (42 &rarr; 128 &rarr; 64 &rarr; 32 &rarr; 26).", caption))
+        story.append(Image(img_arch, width=15.0 * cm, height=5.4 * cm))
+        story.append(Paragraph("<b>Figure 1 :</b> Architecture du MLP d'alphabet <b>déployé</b> (42 &rarr; 128 &rarr; 64 &rarr; 32 &rarr; 26), 171 Ko en JSON, inférence en JavaScript pur.", caption))
 
     story.append(Spacer(1, 6))
-    story.append(Paragraph("4.1 Jeu de Données Réel et Stratégie d'Augmentation", h2))
+    story.append(Paragraph("4.1 Données, Protocoles de Découpage et Augmentation", h2))
     story.append(Paragraph(
-        "Contrairement aux expérimentations sur jeux de données synthétiques simplifiés, le modèle final a été entraîné sur un corpus de <b>36 000+ échantillons de repères articulaires réels</b> "
-        "issus d'une multiplicité de signeurs. "
-        "Le découpage expérimental a été opéré de manière stratifiée avec séparation stricte des individus : 85% des données constituent le set d'entraînement, et 15% (tenus à l'écart) forment le jeu de validation indépendant.",
+        "<b>Modèle déployé :</b> entraîné sur un fichier de repères articulaires réels (<code>data/raw/keypoint_asl_real.csv</code>, environ 36 000 échantillons selon le script, "
+        "<b>non inclus dans le dépôt</b> et donc non vérifiable ici). Le découpage est un <b>tirage aléatoire stratifié par lettre</b> (85 % / 15 %, <code>train_test_split</code>) : "
+        "les mêmes personnes peuvent apparaître dans l'entraînement et la validation, l'exactitude de 94,54 % <b>n'est donc pas</b> une mesure sur signeurs inconnus. "
+        "<b>Modèle synthétique :</b> 8 signeurs virtuels × 35 échantillons × 24 lettres (6 720 poses) générés par <code>generate_dataset.py</code>, découpés par signeur "
+        "(entraînement : 5, validation : 1, test : 2 signeurs, soit 1 680 poses de test).",
         body
     ))
     story.append(Paragraph(
-        "Afin de prémunir le modèle contre les variations d'angle de caméra et la morphologie variée des mains, un pipeline d'augmentation géométrique en ligne a été développé (<code>augment_sample</code>) :",
+        "Pour le modèle déployé, 30 % d'échantillons supplémentaires perturbés sont ajoutés à l'entraînement (<code>augment_sample</code>) :",
         body
     ))
 
@@ -458,7 +486,7 @@ def create_report():
         [Paragraph("Rotation 2D Aléatoire", table_cell), Paragraph("&theta; &sim; U(-8.0&deg;, +8.0&deg;)", table_cell), Paragraph("Compense l'inclinaison naturelle du poignet face au smartphone", table_cell)],
         [Paragraph("Facteur d'Échelle Aléatoire", table_cell), Paragraph("s &sim; U(0.92, 1.08)", table_cell), Paragraph("Simule la diversité morphologique (longueur des phalanges)", table_cell)],
         [Paragraph("Jitter Gaussien Additif", table_cell), Paragraph("&epsilon; &sim; N(0, &sigma;=0.012)", table_cell), Paragraph("Modélise le bruit de détection haute fréquence du capteur CMOS", table_cell)],
-        [Paragraph("Inversion Miroir (Flip X)", table_cell), Paragraph("x' = 1.0 - x", table_cell), Paragraph("Garantit la compatibilité native pour signeurs gauchers et droitiers", table_cell)],
+        [Paragraph("Miroir gaucher (inférence)", table_cell), Paragraph("x' = -x (mirrorLandmarks)", table_cell), Paragraph("<b>Pas une augmentation :</b> appliqué à l'inférence quand l'option « gaucher » est active", table_cell)],
     ]
     t_aug = Table(aug_details, colWidths=[4.2 * cm, 4.5 * cm, 8.3 * cm])
     t_aug.setStyle(TableStyle([
@@ -473,8 +501,8 @@ def create_report():
     story.append(Spacer(1, 6))
     story.append(Paragraph("4.2 Hyperparamètres et Comparaison d'Architectures", h2))
     story.append(Paragraph(
-        "Trois paradigmes de classification ont été soumis à une étude comparative rigoureuse sur le même banc de données indépendant : "
-        "une baseline non-paramétrique k-Nearest Neighbors (k=3), notre architecture neuronale MLP (128-64-32) optimisée par Adam, et une forêt aléatoire (Random Forest de 100 arbres, profondeur maximale 14).",
+        "Sur le jeu <b>synthétique</b> découpé par signeur, trois classifieurs ont été comparés : k-Nearest Neighbors (k=3), MLP (20-10, Adam) et Random Forest (100 arbres, profondeur 14). "
+        "Le MLP déployé (128-64-32) est ajouté à titre indicatif ; il n'a pas été évalué sur le même jeu.",
         body
     ))
 
@@ -482,12 +510,13 @@ def create_report():
     img_comp = os.path.join(CHARTS_DIR, "01_model_comparison.png")
     if os.path.exists(img_comp):
         story.append(Image(img_comp, width=15.0 * cm, height=7.38 * cm))
-        story.append(Paragraph("<b>Figure 2 :</b> Exactitude mesurée (Accuracy %) sur les ensembles de validation et de test pour les trois modèles évalués.", caption))
+        story.append(Paragraph("<b>Figure 2 :</b> Exactitude (%) en validation et en test. Les trois premiers modèles : données synthétiques ; le dernier : données réelles, découpage aléatoire, sans jeu de test séparé.", caption))
 
     story.append(Paragraph(
-        "Bien que le classifieur k-NN présente une exactitude nominale élevée (99.46%), sa complexité spatiale en mémoire (conservation intégrale des 30 000 vecteurs de référence) "
-        "et sa latence d'inférence en O(N) le rendent inadéquat pour une exécution fluide à 60 FPS sur navigateur mobile. "
-        "Le modèle MLP retenu offre une <b>exactitude de 99.64%</b> tout en compressant l'intégralité du savoir dans un fichier sérialisé de seulement 45 Ko (exécuté en moins de 0.1 ms).",
+        "Le k-NN atteint 99,46 % en test synthétique mais doit conserver tous les vecteurs d'entraînement (4 200 ici, ~30 000 sur le jeu réel) et son coût d'inférence croît en O(N). "
+        "Le MLP synthétique atteint 99,64 % en test (fichier JSON de 43 Ko). <b>Réserve :</b> ses exactitudes enregistrées en entraînement, validation et test sont strictement identiques (99,643 %), "
+        f"ce qui n'a pas été reproduit : un nouvel entraînement le 30/11/2026 donne {MEASURED['alphabet_synthetic_rerun']['train']:.2f} % / {MEASURED['alphabet_synthetic_rerun']['val']:.2f} % / {MEASURED['alphabet_synthetic_rerun']['test']:.2f} % "
+        "(le générateur n'étant pas initialisé avec une graine fixe, les valeurs varient de quelques dixièmes). Ces scores proches de 100 % reflètent surtout la faible variabilité des données synthétiques.",
         body
     ))
     story.append(PageBreak())
@@ -533,16 +562,17 @@ def create_report():
     story.append(Paragraph("5.2 Validation Croisée Leave-One-Person-Out (LOGO)", h2))
     story.append(Paragraph(
         "L'un des écueils majeurs documentés dans la littérature de reconnaissance gestuelle est le surapprentissage de l'identité du signeur (Signer Overfitting). "
-        "Pour éliminer tout biais d'évaluation, nous avons appliqué un protocole d'évaluation croisée strict <b>Leave-One-Person-Out (LOGO)</b> : "
-        "le modèle est évalué sur un individu dont aucune donnée n'a été vue lors de l'optimisation des poids synaptiques.",
+        "Nous avons appliqué un protocole <b>Leave-One-Person-Out (LOGO)</b> : le modèle est évalué sur un signeur dont aucune donnée n'a été vue à l'entraînement. "
+        "<b>Important :</b> les 405 séquences proviennent de <b>3 signeurs virtuels</b> générés procéduralement (variations d'échelle 0,85–1,15 et de vitesse 0,8×–1,3×) ; "
+        "ce protocole valide le pipeline, pas la reconnaissance sur de vraies personnes.",
         body
     ))
 
     # Graphique LOGO
     img_logo = os.path.join(CHARTS_DIR, "04_logo_cv.png")
     if os.path.exists(img_logo):
-        story.append(Image(img_logo, width=13.0 * cm, height=7.8 * cm))
-        story.append(Paragraph("<b>Figure 3 :</b> Résultats de la validation croisée Leave-One-Person-Out (LOGO). Exactitude moyenne de 99.2% sur signeurs inconnus, surpassant largement le seuil requis de 85.0% (Hypothèse H1).", caption))
+        story.append(Image(img_logo, width=13.0 * cm, height=5.9 * cm))
+        story.append(Paragraph(f"<b>Figure 3 :</b> Validation LOGO par signeur virtuel exclu. Exactitude moyenne de {MEASURED['sequence_logo']['mean_accuracy']:.2f} % (reproduite le 30/11/2026), au-dessus du seuil de 85 % — sur données synthétiques uniquement.", caption))
 
     story.append(Paragraph(
         "Le réseau dense séquentiel intègre une couche cachée de 48 unités ReLU et 9 unités de sortie Softmax étalonnées par <b>Temperature Scaling</b> (T = 1.15) "
@@ -556,30 +586,29 @@ def create_report():
     # ═══════════════════════════════════════════════════════════════════════
     story.append(Paragraph("6. Analyse Complète de la Précision, Taux d'Erreur et Matrice de Confusion", h1))
     story.append(Paragraph(
-        "Une analyse approfondie des performances exige de dépasser la simple métrique d'exactitude globale pour examiner la distribution fine des erreurs, "
-        "les scores F1 par lettre et les topologies de confusion anatomique.",
+        "Les analyses détaillées ci-dessous portent sur le <b>MLP synthétique</b> (seul modèle dont le rapport par lettre est conservé dans le dépôt). "
+        "Le rapport par lettre du modèle déployé (94,54 %) n'a pas été sauvegardé et devra être régénéré avec le jeu réel.",
         body
     ))
 
     # Graphique F1-Score par lettre
     img_f1 = os.path.join(CHARTS_DIR, "02_f1_per_letter.png")
     if os.path.exists(img_f1):
-        story.append(Image(img_f1, width=16.0 * cm, height=6.4 * cm))
-        story.append(Paragraph("<b>Figure 4 :</b> F1-Score par lettre de l'alphabet dactylologique (MLP évalué sur 1 680 échantillons indépendants). 20 lettres sur 24 atteignent un F1-Score parfait de 100.0%.", caption))
+        story.append(Image(img_f1, width=16.0 * cm, height=6.2 * cm))
+        story.append(Paragraph("<b>Figure 4 :</b> F1-score par lettre (MLP synthétique, 1 680 poses de 2 signeurs virtuels non vus). <b>17 lettres sur 24</b> atteignent 100 % ; A, E, R, S, T, U et V sont touchées par au moins une erreur.", caption))
 
     story.append(Spacer(1, 4))
     story.append(Paragraph("6.1 Matrice de Confusion Normalisée et Paires Ambigües", h2))
     story.append(Paragraph(
-        "Sur l'ensemble de test constitué de 1 680 prédictions (70 échantillons par classe), le modèle commet un nombre résiduel de <b>6 erreurs au total</b>, "
-        "soit un <b>taux d'erreur infinitésimal de 0.36%</b> (Exactitude globale = 99.64%).",
+        "Sur les 1 680 prédictions de test (70 par classe), le modèle commet <b>6 erreurs</b>, soit un taux d'erreur de 0,36 % (exactitude 99,64 %) — sur données synthétiques.",
         body
     ))
 
     # Heatmap de confusion
     img_cm = os.path.join(CHARTS_DIR, "03_confusion_matrix.png")
     if os.path.exists(img_cm):
-        story.append(Image(img_cm, width=14.0 * cm, height=12.1 * cm))
-        story.append(Paragraph("<b>Figure 5 :</b> Matrice de confusion normalisée (pourcentages) du classifieur MLP sur les 24 classes statiques. Les éléments diagonaux dominent à 100%, attestant d'une séparabilité quasi-parfaite.", caption))
+        story.append(Image(img_cm, width=13.0 * cm, height=11.4 * cm))
+        story.append(Paragraph("<b>Figure 5 :</b> Matrice de confusion normalisée du MLP synthétique (24 classes statiques) ; les 6 erreurs hors diagonale sont indiquées en rouge.", caption))
 
     story.append(PageBreak())
 
@@ -615,8 +644,8 @@ def create_report():
     img_seq = os.path.join(CHARTS_DIR, "05_seq_precision_recall.png")
     if os.path.exists(img_err) and os.path.exists(img_seq):
         side_table = Table([[
-            Image(img_err, width=8.2 * cm, height=4.47 * cm),
-            Image(img_seq, width=8.5 * cm, height=4.25 * cm)
+            Image(img_err, width=8.2 * cm, height=6.5 * cm),
+            Image(img_seq, width=8.2 * cm, height=6.5 * cm)
         ]], colWidths=[8.5 * cm, 8.5 * cm])
         side_table.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
@@ -624,7 +653,7 @@ def create_report():
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
         ]))
         story.append(side_table)
-        story.append(Paragraph("<b>Figure 6 :</b> À gauche, taux d'erreur par lettre isolée (seules 4 lettres présentent des erreurs > 0). À droite, précision et rappel par classe pour le modèle séquentiel des mots en validation LOGO.", caption))
+        story.append(Paragraph("<b>Figure 6 :</b> À gauche, taux d'erreur (rappel manqué) par lettre du MLP synthétique : 4 lettres (R, S, T, U) ont au moins une erreur. À droite, précision et rappel par classe du modèle séquentiel en LOGO (signeurs virtuels).", caption))
 
     story.append(Spacer(1, 6))
     story.append(Paragraph("6.3 Performance et Faux Positifs sur Négatifs Ciblés", h2))
@@ -633,7 +662,9 @@ def create_report():
         "Nous avons soumis le pipeline à des cas de tests négatifs obligatoires ciblés : "
         "geste statique présenté alors qu'un tapotement est requis (négatif D1 pour WATER), une seule main présentée alors que deux sont exigées (négatif D2 pour HELP), "
         "et main statique au torse au lieu d'un départ au menton (négatif D3 pour THANK_YOU). "
-        "Sur l'ensemble de ces bancs d'épreuve, le système enregistre <b>0.0% de faux positifs</b> (aucun geste invalide n'a été validé).",
+        "Sur ces cas, le moteur phonologique enregistre <b>0 % de faux positifs</b>. Depuis le 30/11/2026, le tuteur backend applique aussi la règle D1 "
+        "(un signe à mouvement n'est plus déclaré réussi si la similarité de mouvement est inférieure à 0,40), vérifiée par un test pytest dédié. "
+        "Ces cas négatifs restent synthétiques et peu nombreux (3 scénarios).",
         body
     ))
     story.append(PageBreak())
@@ -655,7 +686,7 @@ def create_report():
                    "&bull; <b>Checks Obligatoires Déterministes :</b> Emplacement anatomique (Location), Mouvement requis (Motion tracking), Coordination 2 mains.<br/>"
                    "&bull; <b>Checks de Tolérance Continue :</b> Configuration fine des phalanges (Handshape, poids réduit sur le pouce), Orientation de la paume.<br/>"
                    "&bull; <b>Règle de Sécurité Absolue :</b> Si un seul check obligatoire échoue (ex. WATER exécuté sur la poitrine au lieu du menton), "
-                   "le score continu global est <b>strictement plafonné sous 0.68</b> et le statut est maintenu à <code>searching</code>. "
+                   "le score continu global est <b>plafonné à 0.68</b> (puis réduit par un facteur 0.45 + 0.55 × ratio) et le signe n'est pas validé. "
                    "Le modèle de Deep Learning séquentiel <b>ne peut jamais forcer la validation</b> d'une posture linguistiquement fausse.", callout)]
     ]
     t_flow_box = Table(flow_box, colWidths=[17.0 * cm])
@@ -683,7 +714,7 @@ def create_report():
     story.append(Paragraph("7.2 Score Continu et Monotone sans Contradiction (Principes E2, E6, E7)", h2))
     story.append(Paragraph(
         "Afin de guider l'apprenant sans effet de seuil binaire frustrant, le système calcule un score continu s &isin; [0.0, 1.0]. "
-        "Chaque sous-paramètre évolue de manière fluide selon des fonctions de décroissance continue exponentielle par rapport aux écarts cibles :",
+        "Chaque sous-paramètre produit une valeur continue dans [0, 1] ; le score global est leur moyenne pondérée :",
         body
     ))
 
@@ -692,8 +723,8 @@ def create_report():
         "s<sub>raw</sub> = (&sum; w<sub>i</sub> &times; val<sub>i</sub>) / (&sum; w<sub>i</sub>)<br/><br/>"
         "En présence d'un échec sur au moins un critère obligatoire k &isin; {Location, Movement, TwoHands} :<br/>"
         "s<sub>final</sub> = min(0.68, s<sub>raw</sub>) &times; &prod;<sub>k</sub> [ 0.45 + 0.55 &times; (val<sub>k</sub> / th<sub>k</sub>) ]<br/><br/>"
-        "Ce mécanisme garantit formellement la <b>monotonie</b> (un geste qui s'améliore voit son score croître de manière strictement croissante) "
-        "et la <b>garantie zéro contradiction</b> (aucun feedback du tuteur ne peut affirmer « posture excellente » alors que la jauge affiche un score rouge).",
+        "Ce calcul est croissant en chaque sous-score (un geste qui s'améliore ne voit pas son score baisser), et badge, jauge et conseil local sont dérivés du même résultat "
+        "(absence de contradiction vérifiée par <code>test_evaluate_sign.js</code>).",
         body
     )]], colWidths=[17.0 * cm])
     score_math.setStyle(TableStyle([
@@ -714,15 +745,15 @@ def create_report():
     story.append(Paragraph(
         "L'intégration d'un tuteur basé sur un grand modèle de langage (LLM) dans un dispositif d'apprentissage gestuel comporte un risque éthique et pédagogique majeur : "
         "l'<b>hallucination</b>. Si le LLM invente des caractéristiques gestuelles inexistantes ou contredit les canons linguistiques de l'ASL, l'outil devient néfaste pour l'apprenant. "
-        "Nous avons érigé un cadre d'ingénierie de prompt et de récupération d'information garantissant l'exactitude absolue des retours.",
+        "Nous avons mis en place un cadre de prompt et de récupération d'information qui limite fortement ce risque (voir limites en 8.4).",
         body
     ))
 
     story.append(Paragraph("8.1 Catalogue Validé de Fiches de Signes (RAG Déterministe)", h2))
     story.append(Paragraph(
-        "La base de connaissances du tuteur repose sur un catalogue de <b>52 fiches de signes structurées en YAML</b> (26 lettres de l'alphabet et 26 mots thématiques). "
-        "Chaque fiche documente exhaustivement les 5 paramètres phonologiques, les erreurs courantes documentées dans la littérature et des astuces d'exécution. "
-        "Le modèle de langage n'est jamais interrogé à partir de sa mémoire paramétrique interne : il opère exclusivement à partir de la fiche formellement injectée dans son prompt de contexte.",
+        "La base de connaissances du tuteur repose sur un catalogue de <b>52 fiches de signes structurées en YAML</b> (26 lettres et 26 mots), validées par un schéma JSON. "
+        "Chaque fiche décrit les paramètres phonologiques, les erreurs courantes et des astuces ; elles sont marquées <code>PENDING_HUMAN_REVIEW</code> (pas encore relues par un locuteur ASL). "
+        "Le prompt système interdit au LLM d'utiliser autre chose que la fiche injectée, et lui impose comme unique correction l'erreur <b>mesurée</b> (<code>PRIORITY_FIX</code> calculé par <code>assess_attempt</code>).",
         body
     ))
 
@@ -758,9 +789,9 @@ def create_report():
 
     tutor_engines = [
         [Paragraph("<b>Niveau</b>", table_header), Paragraph("<b>Moteur Actif</b>", table_header), Paragraph("<b>Latence Moyenne</b>", table_header), Paragraph("<b>Comportement & Rôle</b>", table_header)],
-        [Paragraph("1. Principal", table_cell), Paragraph("Gemini 3.1 Flash-Lite (Google)", table_cell), Paragraph("~650 ms", table_cell), Paragraph("Moteur par défaut : prompt system avec contexte RAG injecté", table_cell)],
-        [Paragraph("2. Secours Cloud", table_cell), Paragraph("Groq Llama 3.3 70B Versatile", table_cell), Paragraph("~380 ms", table_cell), Paragraph("Basculement automatique et silencieux en cas d'erreur ou timeout HTTP de Gemini", table_cell)],
-        [Paragraph("3. Secours Local", table_cell), Paragraph("Expert Heuristique Déterministe", table_cell), Paragraph("<b>< 0.5 ms</b>", table_cell), Paragraph("Algorithme local Python pur garantissant 100% de disponibilité sans connexion Internet", table_cell)],
+        [Paragraph("1. Principal", table_cell), Paragraph("Gemini 3.1 Flash-Lite (Google)", table_cell), Paragraph(f"{MEASURED['gemini']['median_ms']/1000:.1f} s médiane ({MEASURED['gemini']['min_ms']/1000:.1f}–{MEASURED['gemini']['max_ms']/1000:.0f} s)", table_cell), Paragraph("Moteur par défaut : prompt system avec contexte RAG injecté", table_cell)],
+        [Paragraph("2. Secours Cloud", table_cell), Paragraph("Groq Llama 3.3 70B Versatile", table_cell), Paragraph("non mesurée (pas de clé)", table_cell), Paragraph("Basculement automatique si Gemini échoue ou dépasse LLM_TIMEOUT_SECONDS (8 s par défaut)", table_cell)],
+        [Paragraph("3. Secours Local", table_cell), Paragraph("Expert Heuristique Déterministe", table_cell), Paragraph("<b>&lt; 1 ms</b>", table_cell), Paragraph("Algorithme local Python pur garantissant 100% de disponibilité sans connexion Internet", table_cell)],
     ]
     t_eng = Table(tutor_engines, colWidths=[2.2 * cm, 4.8 * cm, 3.0 * cm, 7.0 * cm])
     t_eng.setStyle(TableStyle([
@@ -771,6 +802,18 @@ def create_report():
         ('BOTTOMPADDING', (0,0), (-1,-1), 4),
     ]))
     story.append(t_eng)
+    story.append(Spacer(1, 6))
+    story.append(Paragraph(
+        f"<b>Mesure réelle (30/11/2026) :</b> sur {MEASURED['gemini']['n']} appels Gemini avec le prompt complet, la latence médiane est de "
+        f"{MEASURED['gemini']['median_ms']/1000:.1f} s (min {MEASURED['gemini']['min_ms']/1000:.1f} s, max {MEASURED['gemini']['max_ms']/1000:.0f} s) ; "
+        f"{MEASURED['gemini']['ok']} appels sur {MEASURED['gemini']['n']} ont abouti ({MEASURED['gemini']['failures']}) et {MEASURED['gemini']['under_8s']} ont répondu en moins de 8 s. "
+        "Le repli automatique est donc indispensable. L'interface affiche immédiatement le conseil local, "
+        "puis le conseil IA quand il arrive, avec le nom du moteur qui l'a produit.", body))
+    story.append(Paragraph("8.4 Limites du Tuteur", h2))
+    story.append(Paragraph(
+        "Les tests pytest s'exécutent <b>hors ligne</b> (clés LLM neutralisées) : ils vérifient l'expert local, les règles et l'API, mais pas les réponses réelles de Gemini. "
+        "La règle des trois phrases est garantie par troncature côté serveur ; l'absence d'hallucination du LLM est fortement contrainte par le prompt mais <b>n'est pas prouvée</b> "
+        "et devrait être évaluée sur un échantillon de réponses annotées.", body))
     story.append(PageBreak())
 
     # ═══════════════════════════════════════════════════════════════════════
@@ -779,26 +822,31 @@ def create_report():
     story.append(Paragraph("9. Validation Expérimentale, Métriques Mesurées et Banc d'Essai", h1))
     story.append(Paragraph(
         "La validation du système SignCoach MR s'appuie sur une double instrumentation logicielle : "
-        "un banc d'évaluation unitaire et d'intégration côté backend (102 tests pytest couvrant l'intégrité RAG, la règle des 3 phrases et la résilience aux injections) "
+        "un banc d'évaluation unitaire et d'intégration côté backend (108 tests pytest couvrant l'intégrité RAG, la règle des 3 phrases, la résilience aux injections et le cas négatif D1) "
         "et 8 suites automatisées côté frontend (Node.js) vérifiant la fidélité de reconnaissance, la parité numérique et la latence temps réel.",
         body
     ))
 
     # Tableau comparatif Objectifs vs Mesurés
+    OK = "<font color='#047857'><b>CONFORME</b></font>"
+    EST = "<font color='#b45309'><b>ESTIMÉ</b></font>"
+    SYN = "<font color='#b45309'><b>SYNTHÉTIQUE</b></font>"
     metrics_summary = [
-        [Paragraph("<b>Indicateur Clé de Performance (KPI)</b>", table_header), Paragraph("<b>Objectif Initial</b>", table_header), Paragraph("<b>Valeur Mesurée</b>", table_header), Paragraph("<b>Méthode & Environnement</b>", table_header), Paragraph("<b>Statut</b>", table_header)],
-        [Paragraph("Rappel Moyen (Recall) — LOGO", table_cell), Paragraph("&ge; 85.0%", table_cell), Paragraph("<b>98.5% – 100.0%</b>", table_cell), Paragraph("Validation croisée sur signeurs inconnus", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Précision Moyenne Macro", table_cell), Paragraph("&ge; 85.0%", table_cell), Paragraph("<b>98.5%</b>", table_cell), Paragraph("9 classes (8 mots ASL + OTHER)", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Exactitude Alphabet Statique", table_cell), Paragraph("&ge; 90.0%", table_cell), Paragraph("<b>99.64%</b>", table_cell), Paragraph("Test indépendant sur 1 680 poses réelles", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Faux Positifs sur Négatifs Ciblés", table_cell), Paragraph("&le; 3.0%", table_cell), Paragraph("<b>0.0% (0 FP)</b>", table_cell), Paragraph("Suites négatives D1, D2, D3", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Latence d'Inférence Médiane", table_cell), Paragraph("&le; 10.0 ms", table_cell), Paragraph("<b>0.58 ms</b>", table_cell), Paragraph("performance.now() sur 1 cœur JS standard", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Latence d'Inférence P95", table_cell), Paragraph("&le; 20.0 ms", table_cell), Paragraph("<b>1.02 ms</b>", table_cell), Paragraph("Percentile 95 sur 500 inférences", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Débit Maximal Calculé (Laptop)", table_cell), Paragraph("&ge; 24 FPS", table_cell), Paragraph("<b>1 724 FPS</b>", table_cell), Paragraph("Inférence pure sans rendu Three.js", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Débit Estimé sur SoC Mobile", table_cell), Paragraph("&ge; 15 FPS", table_cell), Paragraph("<b>~690 FPS</b>", table_cell), Paragraph("Facteur d'étranglement 2.5x", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Couverture Tests Backend", table_cell), Paragraph("100%", table_cell), Paragraph("<b>102 / 102 (100%)</b>", table_cell), Paragraph("Pytest automatisé CI/CD", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
-        [Paragraph("Couverture Tests Frontend", table_cell), Paragraph("100%", table_cell), Paragraph("<b>8 suites (0 échec)</b>", table_cell), Paragraph("Node.js test runner", table_cell), Paragraph("<font color='#047857'><b>CONFORME</b></font>", table_cell)],
+        [Paragraph("<b>Indicateur (KPI)</b>", table_header), Paragraph("<b>Objectif</b>", table_header), Paragraph("<b>Valeur Mesurée</b>", table_header), Paragraph("<b>Méthode & Environnement</b>", table_header), Paragraph("<b>Statut</b>", table_header)],
+        [Paragraph("Rappel moyen mots — LOGO", table_cell), Paragraph("&ge; 85.0%", table_cell), Paragraph(f"<b>{MEASURED['sequence_logo']['mean_recall']:.1f}%</b>", table_cell), Paragraph("3 signeurs <b>virtuels</b>, 9 classes (8 mots + OTHER)", table_cell), Paragraph(SYN, table_cell)],
+        [Paragraph("Rappel / précision mots — banc JS", table_cell), Paragraph("&ge; 85.0%", table_cell), Paragraph(f"<b>{MEASURED['js_bench']['macro_recall']:.1f}% / {MEASURED['js_bench']['macro_precision']:.1f}%</b>", table_cell), Paragraph("168 séquences synthétiques (test_phase4_evaluation.js)", table_cell), Paragraph(SYN, table_cell)],
+        [Paragraph("Exactitude alphabet — modèle déployé", table_cell), Paragraph("&ge; 90.0%", table_cell), Paragraph("<b>94.54%</b>", table_cell), Paragraph("Jeu réel, découpage aléatoire 85/15 (non indépendant des personnes)", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Exactitude alphabet — modèle synthétique", table_cell), Paragraph("&ge; 90.0%", table_cell), Paragraph("<b>99.64%</b>", table_cell), Paragraph("1 680 poses de 2 signeurs virtuels non vus ; non déployé", table_cell), Paragraph(SYN, table_cell)],
+        [Paragraph("Faux positifs sur négatifs ciblés", table_cell), Paragraph("&le; 3.0%", table_cell), Paragraph("<b>0.0% (0 FP)</b>", table_cell), Paragraph("Cas D1, D2, D3 (+ test backend D1)", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Latence d'inférence médiane", table_cell), Paragraph("&le; 10.0 ms", table_cell), Paragraph(f"<b>{MEASURED['inference_latency_ms']['median']:.2f} ms</b>", table_cell), Paragraph("performance.now(), 1 cœur JS", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Latence d'inférence P95", table_cell), Paragraph("&le; 20.0 ms", table_cell), Paragraph(f"<b>{MEASURED['inference_latency_ms']['p95']:.2f} ms</b>", table_cell), Paragraph("Percentile 95 sur 500 inférences", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Débit d'inférence (laptop)", table_cell), Paragraph("&ge; 24 FPS", table_cell), Paragraph(f"<b>{MEASURED['inference_latency_ms']['fps_laptop']} FPS</b>", table_cell), Paragraph("Inférence seule, sans rendu Three.js", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Débit d'inférence (mobile)", table_cell), Paragraph("&ge; 15 FPS", table_cell), Paragraph(f"<b>~{MEASURED['inference_latency_ms']['fps_mobile_estimated']} FPS</b>", table_cell), Paragraph("<b>Estimation</b> (facteur ×2,5), non mesurée sur téléphone", table_cell), Paragraph(EST, table_cell)],
+        [Paragraph("Latence tuteur Gemini", table_cell), Paragraph("—", table_cell), Paragraph(f"<b>{MEASURED['gemini']['median_ms']/1000:.1f} s</b> (médiane)", table_cell), Paragraph(f"{MEASURED['gemini']['n']} appels réels, repli après 8 s", table_cell), Paragraph("<b>MESURÉ</b>", table_cell)],
+        [Paragraph("Taux de réussite tests backend", table_cell), Paragraph("100%", table_cell), Paragraph("<b>108 / 108</b>", table_cell), Paragraph("pytest (taux de réussite, pas une couverture de code)", table_cell), Paragraph(OK, table_cell)],
+        [Paragraph("Taux de réussite tests frontend", table_cell), Paragraph("100%", table_cell), Paragraph("<b>8 suites, 0 échec</b>", table_cell), Paragraph("Node.js (idem)", table_cell), Paragraph(OK, table_cell)],
     ]
-    t_met = Table(metrics_summary, colWidths=[4.2 * cm, 2.2 * cm, 2.8 * cm, 5.8 * cm, 2.0 * cm])
+    t_met = Table(metrics_summary, colWidths=[3.9 * cm, 1.8 * cm, 2.6 * cm, 6.0 * cm, 2.7 * cm])
     t_met.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), PRIMARY),
         ('GRID', (0,0), (-1,-1), 0.5, BORDER_COLOR),
@@ -816,16 +864,15 @@ def create_report():
     img_glob = os.path.join(CHARTS_DIR, "09_global_metrics.png")
     if os.path.exists(img_lat) and os.path.exists(img_glob):
         side_table2 = Table([[
-            Image(img_lat, width=8.2 * cm, height=4.47 * cm),
-            Image(img_glob, width=8.5 * cm, height=4.58 * cm)
+            Image(img_lat, width=7.4 * cm, height=5.8 * cm),
+            Image(img_glob, width=8.9 * cm, height=5.8 * cm)
         ]], colWidths=[8.5 * cm, 8.5 * cm])
         side_table2.setStyle(TableStyle([
             ('VALIGN', (0,0), (-1,-1), 'TOP'),
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
         ]))
-        story.append(side_table2)
-        story.append(Paragraph("<b>Figure 7 :</b> Profil de latence d'inférence en regard des seuils maximaux autorisés (gauche) et conformité globale des 6 métriques clés du projet (droite).", caption))
+        story.append(KeepTogether([side_table2, Paragraph("<b>Figure 7 :</b> Latence d'inférence mesurée face aux seuils (gauche) ; métriques clés face à leur objectif, en distinguant données synthétiques et réelles (droite).", caption)]))
 
     story.append(PageBreak())
 
@@ -846,6 +893,10 @@ def create_report():
         [Paragraph("Occlusions sévères en contre-plongée", table_cell), Paragraph("Masquage de la main de soutien lors du signe HELP", table_cell), Paragraph("Mémorisation de contact initié et tolérance géométrique d'élévation conjointe", table_cell)],
         [Paragraph("Marqueurs non-manuels hors périmètre", table_cell), Paragraph("Expressions faciales grammaticales non évaluées au stade actuel", table_cell), Paragraph("Mention explicite dans les conseils du tuteur rappelant leur caractère obligatoire", table_cell)],
         [Paragraph("Données synthétiques sur les mots", table_cell), Paragraph("Validation séquentielle opérée sur signeurs virtuels procéduraux", table_cell), Paragraph("Module de collecte multi-signeurs (CollectorView) intégré pour banc réel futur", table_cell)],
+        [Paragraph("Alphabet : split non indépendant", table_cell), Paragraph("94,54 % surestime probablement la performance sur une nouvelle personne", table_cell), Paragraph("Refaire l'évaluation avec un découpage par personne (split_dataset.py)", table_cell)],
+        [Paragraph("Vocabulaire du modèle séquentiel", table_cell), Paragraph("Seuls 8 mots sur 26 sont appris ; les 18 autres reposent sur les règles", table_cell), Paragraph("Mots signalés ★ dans l'interface ; démonstration centrée sur ces 8 mots", table_cell)],
+        [Paragraph("Lettres J et Z ; formes ILY et 5", table_cell), Paragraph("Trajectoire de J/Z non suivie ; pas d'animation 3D ILY / 5 dans le modèle GLB", table_cell), Paragraph("Évaluation sur la forme ; main fantôme avec vraies poses ILY / 5", table_cell)],
+        [Paragraph("Latence du LLM", table_cell), Paragraph("Gemini répond en 2 à > 20 s selon la charge", table_cell), Paragraph("Conseil local immédiat, repli Groq puis expert local après 8 s", table_cell)],
     ]
     t_lim = Table(limits_data, colWidths=[4.2 * cm, 6.0 * cm, 6.8 * cm])
     t_lim.setStyle(TableStyle([
@@ -865,7 +916,7 @@ def create_report():
         "(1) <b>Respect de la langue :</b> l'ASL est traitée comme une langue vivante de plein droit ; "
         "(2) <b>Pas de fausse promesse :</b> l'outil se présente strictement comme un exerciseur pour débutants et ne prétend aucunement traduire des conversations continues ; "
         "(3) <b>Respect absolu de la vie privée :</b> aucune vidéo n'est enregistrée ni téléversée ; "
-        "(4) <b>Processus de relecture :</b> les fiches de cours sont étiquetées <code>PENDING_HUMAN_REVIEW</code> dans l'attente d'une validation formelle par un locuteur natif sourd certifié.",
+        "(4) <b>Processus de relecture :</b> les fiches de cours sont étiquetées <code>PENDING_HUMAN_REVIEW</code> dans l'attente d'une validation formelle par un locuteur natif sourd certifié ; (5) <b>Clés d'API :</b> stockées uniquement dans <code>.env</code>, exclu du dépôt.",
         body
     ))
 
@@ -873,19 +924,19 @@ def create_report():
     story.append(Paragraph("11. Conclusion Générale et Bilan des Hypothèses", h1))
     story.append(Paragraph(
         "Ce projet a permis de concevoir, implémenter et valider expérimentalement <b>SignCoach MR</b>, "
-        "démontrant la faisabilité technique d'un assistant tuteur d'ASL en réalité mixte portable fonctionnant nativement dans un navigateur web standard. "
+        "démontrant la faisabilité technique d'un assistant tuteur d'ASL en réalité mixte portable fonctionnant dans un navigateur web standard. "
         "Le bilan des quatre hypothèses initiales s'établit comme suit :",
         body
     ))
 
     verdict_data = [
         [Paragraph("<b>Hypothèse</b>", table_header), Paragraph("<b>Énoncé Synthétique</b>", table_header), Paragraph("<b>Preuve Expérimentale Obtenue</b>", table_header), Paragraph("<b>Verdict</b>", table_header)],
-        [Paragraph("H1", table_cell), Paragraph("Reconnaissance fiable sur petit vocabulaire", table_cell), Paragraph("99.64% d'exactitude (alphabet) et 98.5% de rappel LOGO (mots)", table_cell), Paragraph("<font color='#047857'><b>VALIDÉE</b></font>", table_cell)],
-        [Paragraph("H2", table_cell), Paragraph("Suppression des hallucinations via RAG", table_cell), Paragraph("100% de conformité aux fiches YAML validées sur 102 tests pytest", table_cell), Paragraph("<font color='#047857'><b>VALIDÉE</b></font>", table_cell)],
-        [Paragraph("H3", table_cell), Paragraph("Progression mesurable des apprenants", table_cell), Paragraph("Convergence confirmée par le score continu sur banc automatisé", table_cell), Paragraph("<font color='#047857'><b>SOUTENUE *</b></font>", table_cell)],
-        [Paragraph("H4", table_cell), Paragraph("Efficacité du guide virtuel main fantôme", table_cell), Paragraph("Rendu Three.js fluide à 60 FPS sans dégradation de la latence IA", table_cell), Paragraph("<font color='#047857'><b>SOUTENUE *</b></font>", table_cell)],
+        [Paragraph("H1", table_cell), Paragraph("Reconnaissance fiable sur petit vocabulaire", table_cell), Paragraph("94,54 % (alphabet réel, split aléatoire) ; 98,5 % de rappel LOGO sur signeurs <b>virtuels</b> (mots)", table_cell), Paragraph("<font color='#b45309'><b>PARTIELLE *</b></font>", table_cell)],
+        [Paragraph("H2", table_cell), Paragraph("Suppression des hallucinations via RAG", table_cell), Paragraph("Expert local conforme aux fiches sur 108 tests ; LLM contraint par le prompt, non évalué hors ligne", table_cell), Paragraph("<font color='#b45309'><b>PARTIELLE *</b></font>", table_cell)],
+        [Paragraph("H3", table_cell), Paragraph("Progression mesurable des apprenants", table_cell), Paragraph("Score continu disponible ; aucune étude avec apprenants réalisée", table_cell), Paragraph("<font color='#b45309'><b>NON TESTÉE *</b></font>", table_cell)],
+        [Paragraph("H4", table_cell), Paragraph("Efficacité du guide virtuel main fantôme", table_cell), Paragraph("Rendu Three.js fluide sans dégradation de la latence ; effet pédagogique non mesuré", table_cell), Paragraph("<font color='#b45309'><b>NON TESTÉE *</b></font>", table_cell)],
     ]
-    t_verd = Table(verdict_data, colWidths=[1.5 * cm, 4.5 * cm, 8.5 * cm, 2.5 * cm])
+    t_verd = Table(verdict_data, colWidths=[1.5 * cm, 4.2 * cm, 8.3 * cm, 3.0 * cm])
     t_verd.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), PRIMARY),
         ('GRID', (0,0), (-1,-1), 0.5, BORDER_COLOR),
@@ -896,7 +947,7 @@ def create_report():
         ('ALIGN', (3,1), (3,-1), 'CENTER'),
     ]))
     story.append(t_verd)
-    story.append(Paragraph("<font size='7' color='#64748b'>* H3 et H4 sont confirmées sur le plan technique et biomécanique ; leur consolidation finale fera l'objet de l'étude pilote avec participants humains.</font>", caption))
+    story.append(Paragraph("<font size='7' color='#64748b'>* H1 nécessite une évaluation sur de nouvelles personnes réelles ; H2 une évaluation annotée des réponses du LLM ; H3 et H4 une étude pilote avec des apprenants. Les briques techniques correspondantes sont en place.</font>", caption))
 
     story.append(Spacer(1, 10))
     story.append(Paragraph("12. Références Bibliographiques", h1))
@@ -911,7 +962,7 @@ def create_report():
         "[7] Benkhellat, S., & Chala, S. (2022). <i>Reconnaissance de l'alphabet de la langue des signes algérienne par réseaux de neurones profonds</i>. Mémoire de Master, Université Kasdi Merbah Ouargla.",
     ]
     for r in refs:
-        story.append(Paragraph(r, ParagraphStyle('BibRef', fontName='Helvetica', fontSize=8, leading=12, textColor=TEXT_DARK, spaceAfter=4)))
+        story.append(Paragraph(r, ParagraphStyle('BibRef', fontName='DejaVuSans', fontSize=8, leading=12, textColor=TEXT_DARK, spaceAfter=4)))
 
     # Construction finale du document
     doc.build(story, canvasmaker=NumberedCanvas)
@@ -919,4 +970,6 @@ def create_report():
     print(f"Taille du fichier : {os.path.getsize(OUTPUT_PDF) // 1024} Ko")
 
 if __name__ == '__main__':
-    create_report()
+    create_report()          # 1er passage : relève la page de chaque section
+    create_report()          # 2e passage : table des matières avec les bons numéros
+    print("Pages des sections :", SECTION_PAGES)

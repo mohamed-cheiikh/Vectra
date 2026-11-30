@@ -1,28 +1,25 @@
 {
-  "name": "SignCoach MR — Assistant ASL",
-  "short_name": "SignCoach MR",
+  "name": "Vectra — Assistant ASL",
+  "short_name": "Vectra",
   "description": "Apprenez l'American Sign Language avec suivi 3D en temps réel et tuteur IA.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#06080f",
-  "theme_color": "#06080f",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
   "lang": "fr",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%2306080f'/%3E%3Cpath d='M96 32c-6.6 0-12 5.4-12 12v44l-8-8c-4.7-4.7-12.3-4.7-17 0s-4.7 12.3 0 17l28.3 28.3c11.3 11.3 26.5 17.7 42.4 17.7h2.3c23.6 0 42.7-19.1 42.7-42.7V74c0-6.6-5.4-12-12-12s-12 5.4-12 12v7c0-3.3-2.7-6-6-6s-6 2.7-6 6V50c0-6.6-5.4-12-12-12s-12 5.4-12 12v30c0-3.3-2.7-6-6-6s-6 2.7-6 6V44c0-6.6-5.4-12-12-12z' fill='%230ea5e9'/%3E%3C/svg%3E",
-      "sizes": "192x192",
+      "src": "/brand/vectra-logo.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%2306080f'/%3E%3Cpath d='M256 80c-17.7 0-32 14.3-32 32v117l-21-21c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l75.3 75.3c30.1 30.1 70.8 47 113.1 47h6c62.9 0 114-51.1 114-114v-70c0-17.7-14.3-32-32-32s-32 14.3-32 32v18c0-8.8-7.2-16-16-16s-16 7.2-16 16v-74c0-17.7-14.3-32-32-32s-32 14.3-32 32v80c0-8.8-7.2-16-16-16s-16 7.2-16 16v-107c0-17.7-14.3-32-32-32z' fill='%230ea5e9'/%3E%3C/svg%3E",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
-  "categories": ["education", "accessibility"],
+  "categories": [
+    "education",
+    "accessibility"
+  ],
   "shortcuts": [
     {
       "name": "Mode Pratique",

@@ -245,43 +245,87 @@ export class TemporalTracker {
   }
 
   /**
-   * Détecteur de tapotement croisé entre 2 mains (NAME)
+   * Détecteur de tapotement croisé entre 2 mains (NAME).
+   *
+   * Dans NAME, les doigts H de la main dominante tapent EN TRAVERS des doigts de l'autre main :
+   * les bouts des index ne se rapprochent presque pas (l'ancien critère « bouts d'index < 0,18 »
+   * ne voyait donc pas les taps). On suit plutôt l'écart VERTICAL entre les doigts des deux mains,
+   * normalisé par la taille de la main : chaque tap = descente puis remontée d'au moins TAP_AMPLITUDE.
+   * L'ancien critère (rapprochement des bouts) est gardé en secours.
    */
   analyzeDoubleTapCross() {
+    const TAP_AMPLITUDE = 0.12;   // en longueurs de paume
     const now = this.history[this.history.length - 1]?.timestamp || performance.now();
-    const recent = this.history.filter(f => now - f.timestamp < 2000 && f.primaryHand && f.secondaryHand);
-    if (recent.length < 8) {
+    const recent = this.history.filter(f => now - f.timestamp < 2600 && f.primaryHand && f.secondaryHand);
+    if (recent.length < 6) {
       return { isCompleted: false, motionProgress: 0.30, tapCount: 0, motionType: 'double_tap_cross' };
     }
 
-    let taps = 0;
+    const fingerY = (lms) => (lms[6].y + lms[10].y + lms[7].y + lms[11].y) / 4;
+    const palmLen = (lms) => Math.hypot(lms[9].x - lms[0].x, lms[9].y - lms[0].y) || 0.1;
+
+    // 1) Taps verticaux (descente / remontée de la main dominante sur l'autre)
+    let tapsVertical = 0;
     let inContact = false;
-    let lastTapTimestamp = 0;
-
-    for (let i = 0; i < recent.length; i++) {
-      const h1 = recent[i].primaryHand.landmarks || recent[i].primaryHand;
-      const h2 = recent[i].secondaryHand.landmarks || recent[i].secondaryHand;
+    let peak = null;
+    let trough = null;
+    let lastTapTs = 0;
+    let crossedFrames = 0;
+    for (const frame of recent) {
+      const h1 = frame.primaryHand.landmarks || frame.primaryHand;
+      const h2 = frame.secondaryHand.landmarks || frame.secondaryHand;
       if (!h1 || !h2) continue;
+      const scale = (palmLen(h1) + palmLen(h2)) / 2;
+      const gap = Math.abs(fingerY(h2) - fingerY(h1)) / scale;
 
-      const tipDist = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
-      const isClose = tipDist < 0.18;
+      // Doigts croisés (en X) : angle entre les deux index > ~30°
+      const v1x = h1[8].x - h1[5].x, v1y = h1[8].y - h1[5].y;
+      const v2x = h2[8].x - h2[5].x, v2y = h2[8].y - h2[5].y;
+      const cos = Math.abs(v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y)) || 1);
+      if (cos < 0.87) crossedFrames++;
 
-      if (isClose && !inContact) {
-        if (recent[i].timestamp - lastTapTimestamp > 160) {
-          taps++;
-          lastTapTimestamp = recent[i].timestamp;
+      if (peak === null) { peak = gap; trough = gap; continue; }
+      if (!inContact) {
+        peak = Math.max(peak, gap);
+        if (gap <= peak - TAP_AMPLITUDE && frame.timestamp - lastTapTs > 140) {
+          tapsVertical++;
+          lastTapTs = frame.timestamp;
+          inContact = true;
+          trough = gap;
         }
-        inContact = true;
-      } else if (!isClose && inContact && tipDist > 0.22) {
-        inContact = false;
+      } else {
+        trough = Math.min(trough, gap);
+        if (gap >= trough + TAP_AMPLITUDE) {
+          inContact = false;
+          peak = gap;
+        }
       }
     }
 
+    // 2) Secours : rapprochement des bouts d'index (ancien critère)
+    let tapsTips = 0;
+    let close = false;
+    let lastTs = 0;
+    for (const frame of recent) {
+      const h1 = frame.primaryHand.landmarks || frame.primaryHand;
+      const h2 = frame.secondaryHand.landmarks || frame.secondaryHand;
+      const tipDist = Math.hypot(h1[8].x - h2[8].x, h1[8].y - h2[8].y);
+      if (tipDist < 0.18 && !close) {
+        if (frame.timestamp - lastTs > 160) { tapsTips++; lastTs = frame.timestamp; }
+        close = true;
+      } else if (close && tipDist > 0.22) {
+        close = false;
+      }
+    }
+
+    const taps = Math.max(tapsVertical, tapsTips);
+    const isCrossed = crossedFrames >= recent.length * 0.4;
     const isCompleted = taps >= 2;
     return {
       isCompleted,
       motionProgress: isCompleted ? 1.0 : (taps === 1 ? 0.65 : 0.30),
       tapCount: taps,
+      isCrossed,
       motionType: 'double_tap_cross'
     };
   }

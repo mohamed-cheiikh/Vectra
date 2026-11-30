@@ -12,12 +12,13 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
 import AboutView from './components/AboutView.jsx';
 import { ShieldCheck, Cpu } from 'lucide-react';
+import { safeGet, safeSet } from './utils/storage.js';
 
 export default function App() {
   const [currentMode, setCurrentMode] = useState('practice');
   const [selectedSign, setSelectedSign] = useState('A');
   const [canonicalPoses, setCanonicalPoses] = useState({});
-  const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('signcoach_onboarded'));
+  const [onboarded, setOnboarded] = useState(() => !!safeGet('signcoach_onboarded'));
 
   useEffect(() => {
     fetch('./models/canonical_hands.json')
@@ -38,7 +39,7 @@ export default function App() {
 
       {!onboarded && (
         <OnboardingModal onDone={() => {
-          localStorage.setItem('signcoach_onboarded', '1');
+          safeSet('signcoach_onboarded', '1');
           setOnboarded(true);
         }} />
       )}
@@ -117,7 +118,7 @@ export default function App() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <div className="app-footer-left">
-            <span className="app-footer-brand">SignCoach MR</span>
+            <span className="app-footer-brand">Vectra</span>
             <span className="app-footer-sep">•</span>
             <span className="app-footer-item">
               <ShieldCheck size={12} color="var(--success)" />
@@ -131,7 +132,7 @@ export default function App() {
           </div>
           <div className="app-footer-right">
             <span className="hide-sm">MediaPipe • Three.js • React 19</span>
-            <span className="app-footer-ver">v3.4.0</span>
+            <span className="app-footer-ver">v3.6.0</span>
           </div>
         </div>
       </footer>

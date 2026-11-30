@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { safeSet } from '../utils/storage.js';
 
 const INFO_STEPS = [
   {
     icon: '👋',
-    title: 'Bienvenue dans SignCoach MR',
-    body: 'SignCoach MR est un entraîneur de langue des signes assisté par IA. Il utilise votre caméra pour analyser vos gestes en temps réel et vous donner un retour instantané sur vos 5 paramètres phonologiques : forme de main, emplacement, orientation, mouvement et coordination bi-manuelle.',
+    title: 'Bienvenue dans Vectra',
+    body: 'Vectra est un entraîneur de langue des signes assisté par IA. Il utilise votre caméra pour analyser vos gestes en temps réel et vous donner un retour instantané sur vos 5 paramètres phonologiques : forme de main, emplacement, orientation, mouvement et coordination bi-manuelle.',
   },
   {
     icon: '🤖',
     title: 'Mode Pratique — Entraîne-toi en caméra',
-    body: 'Dans le Mode Pratique, la caméra analyse chaque geste et te donne un score continu sur 5 dimensions. Un score ≥ 78 % valide le signe et te rapporte 10 XP. Tu peux t\'exercer sur l\'alphabet complet (A–Z) ou sur les 26 mots essentiels du vocabulaire courant.',
+    body: 'Dans le Mode Pratique, la caméra analyse chaque geste et te donne un score continu sur 5 dimensions. Un score ≥ 78 % valide le signe et te rapporte 10 XP. Tu peux t\'exercer sur l\'alphabet complet (A–Z) ou sur 8 mots essentiels du vocabulaire courant (avec vidéo de référence).',
   },
   {
     icon: '👁️',
@@ -36,7 +37,7 @@ export default function OnboardingModal({ onDone }) {
   const current = step < INFO_STEPS.length ? INFO_STEPS[step] : null;
 
   const handleDone = () => {
-    localStorage.setItem('signcoach_lefty', isLefty ? 'true' : 'false');
+    safeSet('signcoach_lefty', isLefty ? 'true' : 'false'); window.dispatchEvent(new Event('signcoach-lefty'));
     onDone();
   };
 
@@ -84,7 +85,7 @@ export default function OnboardingModal({ onDone }) {
               Quelle est ta main dominante ?
             </h2>
             <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.6)', margin: '0 0 20px', lineHeight: 1.5 }}>
-              SignCoach adapte la détection à ta latéralité. Tu pourras changer ce réglage à tout moment dans les paramètres.
+              Vectra adapte la détection à ta latéralité. Tu pourras changer ce réglage à tout moment dans les paramètres.
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button

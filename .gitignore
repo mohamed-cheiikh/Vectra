@@ -57,3 +57,10 @@ models/checkpoints/*.keras
 *.swo
 .DS_Store
 Thumbs.db
+
+# Sauvegarde locale créée avant les corrections
+backup_avant_corrections/
+docs/report/_pdf_cache/
+
+# Réglages locaux Claude Code (permissions propres à cette machine)
+.claude/settings.local.json

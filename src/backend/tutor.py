@@ -1,5 +1,5 @@
 """
-SignCoach MR — Moteur Tuteur Intelligent & RAG (Phase 6)
+Vectra — Moteur Tuteur Intelligent & RAG (Phase 6)
 Combine :
  1. Récupération RAG sans hallucination depuis SignCatalog
  2. Prompt système certifié conforme à l'Annexe A du Dossier de Conception
@@ -21,7 +21,7 @@ load_dotenv()
 PLACEHOLDER_KEYS = {"", "your_gemini_api_key_here", "your_groq_api_key_here"}
 
 # Règle stricte du prompt système (Annexe A du Dossier de Conception)
-SYSTEM_PROMPT = """You are SignCoach, a patient and encouraging ASL tutor for beginners.
+SYSTEM_PROMPT = """You are Vectra, a patient and encouraging ASL tutor for beginners.
 
 RULES:
 1. Use ONLY the sign card in CONTEXT to describe how a sign is made. Never invent or guess details. If the card is missing or incomplete, say you do not have that information.
@@ -50,13 +50,18 @@ def clamp_to_three_sentences(text: str) -> str:
     return " ".join(sentences)
 
 
-# Forme de main attendue pour les mots dont le détecteur renvoie une lettre-forme.
+# Forme de main attendue pour chaque mot (source unique, identique à
+# src/frontend/src/data/constants.js -> WORD_HANDSHAPES ; vérifiée par un test).
 WORD_HANDSHAPES = {
     "HELLO": "B", "THANK_YOU": "B", "PLEASE": "B", "HELP": "A", "SORRY": "A",
-    "NAME": "H", "WATER": "W", "YES": "S", "FINISH": "5", "NO": "H",
-    "I_LOVE_YOU": "ILY", "HOME": "O", "FAMILY": "F", "MORE": "O",
-    "FRIEND": "X", "SCHOOL": "B",
+    "NAME": "H", "WATER": "W", "YES": "S", "I_LOVE_YOU": "ILY", "HOME": "O",
+    "FAMILY": "F", "MORE": "O", "FRIEND": "X", "SCHOOL": "B", "EAT": "O",
+    "DRINK": "C", "GOOD": "B", "BAD": "B", "WORK": "S", "PLAY": "Y",
+    "HOT": "C", "COLD": "S", "LOVE": "S", "BOOK": "B", "NO": "H", "FINISH": "5",
 }
+# Seuil de similarité de mouvement en dessous duquel un signe dynamique n'est pas validé
+# (cas négatif D1 : WATER statique au lieu du double tapotement).
+MOVEMENT_MIN = 0.40
 
 FINGER_ORDER = ["thumb", "index", "middle", "ring", "pinky"]
 FINGER_NAMES = {
@@ -74,6 +79,8 @@ LOCATIONS = {
     "forehead": "at your forehead", "mouth": "at your mouth", "chest": "at your chest",
 }
 STATIC_MOVEMENTS = {"", "none", "static"}
+# Valeurs envoyées par le frontend quand aucune forme n'est encore reconnue
+UNREADABLE = {"", "-", "_", "—", "UNKNOWN", "OTHER", "NONE"}
 
 
 def _human(value: str) -> str:
@@ -122,14 +129,15 @@ def assess_attempt(req: FeedbackRequest, card: Dict[str, Any]) -> Dict[str, Any]
     mismatched = [f for f in FINGER_ORDER if req.finger_matches.get(f) is False]
     is_class_matched = detected in (target, WORD_HANDSHAPES.get(target, target))
     # Tolérance d'un seul doigt (bruit caméra), conformément au barème des tests.
-    is_success = is_class_matched and len(mismatched) <= 1 and req.confidence >= 0.65
+    movement_ok = movement_sim >= MOVEMENT_MIN or not _has_movement(card)
+    is_success = is_class_matched and len(mismatched) <= 1 and req.confidence >= 0.65 and movement_ok
 
     if mismatched:
         fix = _finger_fix(mismatched[0], fingers_state)
     elif not is_class_matched:
         summary = _handshape_summary(fingers_state)
         fix = f"For {_human(target)}, {summary}" if summary else f"Compare your hand with the {_human(target)} reference"
-    elif movement_sim < 0.40 and _has_movement(card):
+    elif not movement_ok:
         fix = f"Make the movement clearer: {_human(card.get('movement', ''))}"
     elif not is_success:
         fix = "Hold the sign a little longer so the camera can confirm it"
@@ -148,6 +156,8 @@ class ASLTutor:
         self.groq_key = os.getenv("GROQ_API_KEY", "").strip()
         self.gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
         self.groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+        # Gemini peut répondre en 2 s comme en 30 s : délai configurable, puis repli Groq / expert local.
+        self.llm_timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "8"))
 
     @property
     def provider(self) -> str:
@@ -252,7 +262,10 @@ class ASLTutor:
             s2 = fix
             what_right, to_fix = "Hand visible and tracked", fix
         elif not a["is_class_matched"]:
-            s1 = f"You are close, but the camera reads {_human(a['detected'])} instead of {label}"
+            if a["detected"] in UNREADABLE:
+                s1 = f"Your hand is visible, but the {label} handshape is not formed yet"
+            else:
+                s1 = f"You are close, but the camera reads {_human(a['detected'])} instead of {label}"
             s2 = fix
             what_right, to_fix = "Hand visible and tracked", f"Form the {label} handshape"
         else:
@@ -278,7 +291,7 @@ class ASLTutor:
         a = assess_attempt(req, card)
         fingers_ok = [FINGER_NAMES[f] for f in FINGER_ORDER if req.finger_matches.get(f) is not False]
         return f"""MEASURED (the only facts known about this attempt):
-recognized_as_target: {"yes" if a["is_class_matched"] else "no, the camera reads " + _human(a["detected"])}
+recognized_as_target: {"yes" if a["is_class_matched"] else ("no, the handshape is not formed yet" if a["detected"] in UNREADABLE else "no, the camera reads " + _human(a["detected"]))}
 fingers_correct: {", ".join(fingers_ok) or "none"}
 PRIORITY_FIX: {a["fix"] or "none"}
 
@@ -327,15 +340,19 @@ Generate your 3-sentence feedback following RULES."""
         payload = {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"role": "user", "parts": [{"text": self._user_prompt(req, card)}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 150},
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 300},
         }
         # Clé dans l'en-tête (pas dans l'URL) pour ne pas la divulguer dans les logs.
         headers = {"x-goog-api-key": self.gemini_key}
-        with httpx.Client(timeout=6.0) as client:
+        with httpx.Client(timeout=self.llm_timeout) as client:
             resp = client.post(url, json=payload, headers=headers)
         if resp.status_code != 200:
             raise RuntimeError(f"Gemini HTTP {resp.status_code}: {resp.text[:200]}")
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        data = resp.json()
+        parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+        text = " ".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        if not text:
+            raise RuntimeError(f"Gemini : réponse vide ({str(data)[:200]})")
         return self._llm_response(text, req, card, "gemini-llm")
 
     def _call_groq(self, req: FeedbackRequest, card: Dict[str, Any]) -> Optional[FeedbackResponse]:
@@ -348,10 +365,10 @@ Generate your 3-sentence feedback following RULES."""
                 {"role": "user", "content": self._user_prompt(req, card)},
             ],
             "temperature": 0.2,
-            "max_tokens": 150,
+            "max_tokens": 300,
         }
         headers = {"Authorization": f"Bearer {self.groq_key}"}
-        with httpx.Client(timeout=6.0) as client:
+        with httpx.Client(timeout=self.llm_timeout) as client:
             resp = client.post("https://api.groq.com/openai/v1/chat/completions", json=payload, headers=headers)
         if resp.status_code != 200:
             raise RuntimeError(f"Groq HTTP {resp.status_code}: {resp.text[:200]}")

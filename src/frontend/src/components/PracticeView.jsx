@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Camera,
   RefreshCw,
@@ -25,6 +25,7 @@ import { TemporalTracker } from '../recognition/temporal_tracker.js';
 import { useCamera } from '../hooks/useCamera.js';
 import { useRecognition } from '../hooks/useRecognition.js';
 import { useTutor } from '../hooks/useTutor.js';
+import { closeLandmarker } from '../recognition/mediapipe_loader.js';
 import { Progress } from '../engine/progress.js';
 import { Gamification } from '../engine/gamification.js';
 import { audio } from '../engine/audio.js';
@@ -95,10 +96,20 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const targetVideoUrl = WORD_VIDEOS[targetSign] || WORD_VIDEOS[targetSign?.replace('_', '-')];
 
   // ─── Hook Tuteur IA ────────────────────────────────────────────────────────
-  const { engineStatus, setEngineStatus } = useTutor();
+  const {
+    engineStatus,
+    setEngineStatus,
+    aiFeedback,
+    isAiLoading,
+    fetchTutorFeedback,
+    clearAiFeedback,
+    isBackendOnline,
+  } = useTutor();
 
   // ─── Hook Reconnaissance ──────────────────────────────────────────────────
   const {
+    detectedSign,
+    detectedConfidence,
     evaluationChecks,
     fingerMatches,
     detectedFingerStates,
@@ -111,6 +122,7 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     fps,
     lightingLuminance,
     framingAdvice,
+    handGeometry,
     startInference,
   } = useRecognition({
     stateRef,
@@ -224,12 +236,10 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         stateRef.current.ghostHand.dispose();
         stateRef.current.ghostHand = null;
       }
-      if (stateRef.current.handLandmarker) {
-        if (typeof stateRef.current.handLandmarker.close === 'function') {
-          stateRef.current.handLandmarker.close();
-        }
-        stateRef.current.handLandmarker = null;
-      }
+      closeLandmarker(stateRef.current.handLandmarker);
+      closeLandmarker(stateRef.current.faceLandmarker);
+      stateRef.current.handLandmarker = null;
+      stateRef.current.faceLandmarker = null;
       if (pbrViewerRef.current) {
         pbrViewerRef.current.dispose();
         pbrViewerRef.current = null;
@@ -297,6 +307,77 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const currentHandshape = WORD_HANDSHAPES[targetSign] || targetSign;
   const isCurrentMatched = evalStatus === 'validated';
 
+  // ─── Tuteur IA (backend FastAPI : RAG + Gemini / Groq / expert local) ─────
+  // Le message local s'affiche à chaque frame ; le conseil IA est demandé une seule fois
+  // par situation (signe validé, ou essai bloqué ~3,5 s) ou à la demande (bouton).
+  const latestAttemptRef = useRef({});
+  latestAttemptRef.current = {
+    targetSign, evalStatus, evaluationChecks, fingerMatches,
+    detectedSign, detectedConfidence, lightingLuminance,
+  };
+  const aiRequestedRef = useRef(new Set());
+
+  const buildAttempt = useCallback(() => {
+    const a = latestAttemptRef.current;
+    const isWord = PRACTICE_WORDS.includes(a.targetSign);
+    const checks = a.evaluationChecks || [];
+    const handshapeCheck = checks.find(c => c.id === 'handshape');
+    const movementCheck = checks.find(c => c.id === 'movement');
+    let detected;
+    if (isWord) {
+      if (a.evalStatus === 'validated') detected = a.targetSign;
+      else if (handshapeCheck?.passed) detected = WORD_HANDSHAPES[a.targetSign] || a.targetSign;
+      else detected = 'UNKNOWN';
+    } else {
+      detected = a.detectedSign && a.detectedSign !== '—' ? a.detectedSign : 'UNKNOWN';
+    }
+    // Confiance de DÉTECTION (pas le score du geste) : MLP pour l'alphabet, suivi de main pour les mots ;
+    // plafonnée si l'éclairage est trop faible (le tuteur demande alors d'ajuster la lumière).
+    let confidence = isWord ? 0.9 : (a.detectedConfidence ? a.detectedConfidence / 100 : 0.9);
+    if (a.lightingLuminance !== null && a.lightingLuminance !== undefined && a.lightingLuminance < 40) {
+      confidence = Math.min(confidence, 0.5);
+    }
+    return {
+      targetSign: a.targetSign,
+      detectedSign: detected,
+      confidence,
+      fingerMatches: a.fingerMatches,
+      movementSimilarity: isWord && movementCheck ? movementCheck.value : null,
+    };
+  }, []);
+
+  const askTutor = useCallback(() => {
+    if (latestAttemptRef.current.evalStatus === 'no_hand') return;
+    fetchTutorFeedback(buildAttempt());
+  }, [buildAttempt, fetchTutorFeedback]);
+
+  // Changement de signe : on efface l'ancien conseil IA
+  useEffect(() => {
+    clearAiFeedback();
+    aiRequestedRef.current = new Set();
+  }, [targetSign, clearAiFeedback]);
+
+  // Déclencheurs automatiques
+  useEffect(() => {
+    if (!isCameraActive || !isBackendOnline) return undefined;
+    const key = `${targetSign}:${evalStatus}`;
+    if (evalStatus === 'validated' && !aiRequestedRef.current.has(key)) {
+      aiRequestedRef.current.add(key);
+      askTutor();
+      return undefined;
+    }
+    if (evalStatus === 'in_progress' && !aiRequestedRef.current.has(key)) {
+      const t = setTimeout(() => {
+        if (latestAttemptRef.current.evalStatus === 'in_progress') {
+          aiRequestedRef.current.add(key);
+          askTutor();
+        }
+      }, 3500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [evalStatus, targetSign, isCameraActive, isBackendOnline, askTutor]);
+
   return (
     <div className="practice-viewport-shell">
       {/* 1. Rail de sélection minimaliste */}
@@ -320,6 +401,11 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
             tutorBadge={tutorBadge}
             tutorMessage={tutorMessage}
             isValidated={isCurrentMatched}
+            aiFeedback={aiFeedback && aiFeedback.sign === targetSign ? aiFeedback : null}
+            isAiLoading={isAiLoading}
+            isBackendOnline={isBackendOnline}
+            canAsk={isCameraActive && evalStatus !== 'no_hand'}
+            onAskAI={askTutor}
           />
 
           {/* Carte Précision & 5 Doigts */}
@@ -445,6 +531,13 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
                 <div>Visage : <strong style={{ color: isFaceTracked ? '#22c55e' : '#f59e0b' }}>{isFaceTracked ? 'Suivi actif' : 'Absent'}</strong></div>
                 <div>Luminosité : <strong>{lightingLuminance ?? '—'}/255</strong></div>
                 <div>Statut : <strong>{evalStatus} ({matchPercent}%)</strong></div>
+                {handGeometry && (
+                  <div title="t : position du pouce sur la ligne des articulations (0 = index, 1 = auriculaire). Seuils dans recognition/handshape_geometry.js">
+                    Pouce t=<strong>{handGeometry.thumbT}</strong> · prof.=<strong>{handGeometry.thumbDepth}</strong>
+                    {handGeometry.fistThumb ? <> · lu : <strong>{handGeometry.fistThumb}</strong></> : null}
+                    {' '}· index↓=<strong>{handGeometry.indexDown}</strong>
+                  </div>
+                )}
                 {framingAdvice && <div className="cam-debug-warn">{framingAdvice}</div>}
                 <div className="cam-debug-checks">
                   {evaluationChecks.map(c => (
