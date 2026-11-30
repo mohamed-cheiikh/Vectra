@@ -5,17 +5,16 @@ import {
   Activity,
   Eye,
   AlertTriangle,
-  Sun
+  Sun,
+  Video,
+  Box
 } from 'lucide-react';
 import {
   STATIC_ALPHABET,
   PRACTICE_WORDS,
   WORD_HANDSHAPES,
   WORD_VIDEOS,
-  DESCRIPTIONS,
-  FINGER_SYMBOLS,
-  EXPECTED_FINGER_STATES,
-  VOCAB_9_CLASSES
+  DESCRIPTIONS
 } from '../data/constants.js';
 import FingerGrid from './practice/FingerGrid.jsx';
 import PhonologyPanel from './practice/PhonologyPanel.jsx';
@@ -33,22 +32,24 @@ import XPToast from './XPToast.jsx';
 
 export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onSignChange }) {
   // ─── UI locale ─────────────────────────────────────────────────────────────
-  const [selectedCategory, setSelectedCategory] = useState('alphabet');
+  const [selectedCategory, setSelectedCategory] = useState(
+    PRACTICE_WORDS.includes(initialSign) ? 'words' : 'alphabet'
+  );
   const [targetSign, setTargetSign] = useState(initialSign);
   const [isMirrored, setIsMirrored] = useState(true);
-  const [isGhostActive, setIsGhostActive] = useState(true);
+  // Squelette MR coloré sur la main réelle (vert/rouge) ON par défaut ; fantôme cible optionnel OFF par défaut
+  const [isGhostActive, setIsGhostActive] = useState(false);
   const [showUserSkeleton, setShowUserSkeleton] = useState(true);
   const [pbrViewAngle, setPbrViewAngle] = useState('front');
+  const [targetMediaMode, setTargetMediaMode] = useState('3d'); // '3d' | 'video'
   const [isPbrLoaded, setIsPbrLoaded] = useState(false);
-  const [isPlayingTargetVideo, setIsPlayingTargetVideo] = useState(true);
-  const [targetVideoSpeed, setTargetVideoSpeed] = useState(1.0);
   const [isDebugMode, setIsDebugMode] = useState(
     typeof window !== 'undefined' && (window.location.search.includes('debug=1') || Boolean(window.__DEBUG_MODE__))
   );
   const [systemFeedback, setSystemFeedback] = useState({
     type: 'idle',
     label: 'Caméra inactive',
-    detail: "Activez la caméra pour commencer l'entraînement en réalité mixte.",
+    detail: "Activez la caméra pour commencer l'entraînement.",
     color: '#64748b'
   });
 
@@ -57,10 +58,8 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const canvasRef = useRef(null);
   const pbrCanvasRef = useRef(null);
   const pbrViewerRef = useRef(null);
-  const targetVideoRef = useRef(null);
   const targetSignRef = useRef(initialSign);
 
-  // Ref mutable principale partagée entre hooks
   const stateRef = useRef({
     handLandmarker: null,
     faceLandmarker: null,
@@ -84,7 +83,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
   const [xpEvent, setXPEvent] = useState(null);
   const [masteryMap, setMasteryMap] = useState({});
 
-  // Load mastery map on mount — updated after XP events (defined after evalStatus is declared below)
   useEffect(() => {
     const stats = Progress.getAll();
     const map = {};
@@ -92,39 +90,31 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
       map[id] = s.avgScore || 0;
     }
     setMasteryMap(map);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Alphabet uniquement — pas de vocabulaire dans cette section
-  const isWordTarget = false;
   const targetVideoUrl = WORD_VIDEOS[targetSign] || WORD_VIDEOS[targetSign?.replace('_', '-')];
 
   // ─── Hook Tuteur IA ────────────────────────────────────────────────────────
-  const { engineStatus, setEngineStatus, fetchTutorFeedback } = useTutor();
+  const { engineStatus, setEngineStatus } = useTutor();
 
   // ─── Hook Reconnaissance ──────────────────────────────────────────────────
   const {
-    detectedSign,
-    detectedConfidence,
+    evaluationChecks,
     fingerMatches,
     detectedFingerStates,
-    evaluationChecks,
     evalStatus,
     matchPercent,
-    targetConfidence,
     tutorBadge,
     tutorMessage,
-    twoHandsInfo,
     isFaceTracked,
     inferenceLatency,
     fps,
     lightingLuminance,
     framingAdvice,
     startInference,
-    stopInference,
   } = useRecognition({
     stateRef,
     targetSignRef,
-    selectedCategory,
     isGhostActive,
     showUserSkeleton,
     setSystemFeedback,
@@ -140,7 +130,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     isStartingCamera,
     hardwareCameraInfo,
     handleStartCamera,
-    handleStopCamera,
     handleCameraSourceChange,
   } = useCamera({
     videoRef,
@@ -176,16 +165,15 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
           const tier = def?.tiers.find(t => String(t.level) === String(level));
           return def ? `${def.label} ${tier?.label || ''}` : newBadges[0];
         })();
-        setXPEvent({ amount: 10, source: `🏅 Badge : ${badgeLabel}` });
+        setXPEvent({ amount: 10, source: `Badge : ${badgeLabel}` });
       } else {
-        setXPEvent({ amount: 10, source: targetSign.replace('_', ' ') });
+        setXPEvent({ amount: 10, source: targetSign.replace(/_/g, ' ') });
       }
       const t = setTimeout(() => setXPEvent(null), 2200);
       return () => clearTimeout(t);
     }
   }, [evalStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Refresh mastery map after each XP event (after evalStatus is in scope)
   useEffect(() => {
     const onXP = () => {
       const stats = Progress.getAll();
@@ -197,19 +185,17 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     return () => window.removeEventListener('signcoach-xp', onXP);
   }, []);
 
-  // ─── Synchronisation signe cible ─────────────────────────────────────────
   useEffect(() => {
     targetSignRef.current = targetSign;
-  }, [targetSign]);
+    if (!targetVideoUrl && targetMediaMode === 'video') {
+      setTargetMediaMode('3d');
+    }
+  }, [targetSign, targetVideoUrl, targetMediaMode]);
 
   useEffect(() => {
     if (initialSign) {
       setTargetSign(initialSign);
-      if (PRACTICE_WORDS.includes(initialSign)) {
-        setSelectedCategory('words');
-      } else {
-        setSelectedCategory('alphabet');
-      }
+      setSelectedCategory(PRACTICE_WORDS.includes(initialSign) ? 'words' : 'alphabet');
     }
   }, [initialSign]);
 
@@ -251,25 +237,25 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     };
   }, []);
 
-  // ─── Modèle 3D PBR Scan (Alphabet) ───────────────────────────────────────
+  // ─── Modèle 3D PBR Scan ──────────────────────────────────────────────────
   useEffect(() => {
-    if (isWordTarget) return;
     const handshapeKey = WORD_HANDSHAPES[targetSign] || targetSign;
     if (pbrCanvasRef.current) {
       if (!pbrViewerRef.current) {
         const viewer = new StudyHand3DViewer(pbrCanvasRef.current);
         pbrViewerRef.current = viewer;
         viewer.init().then(() => {
-          setIsPbrLoaded(true);
-          viewer.setLetterPose(handshapeKey);
+          if (!viewer._disposed) {
+            setIsPbrLoaded(true);
+            viewer.setLetterPose(handshapeKey);
+          }
         });
       } else {
         pbrViewerRef.current.setLetterPose(handshapeKey);
       }
     }
-  }, [targetSign, isWordTarget]);
+  }, [targetSign]);
 
-  // ArrowLeft/Right navigate between signs in the current category
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -285,7 +271,6 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     return () => window.removeEventListener('keydown', onKey);
   }, [targetSign, selectedCategory]);
 
-  // ─── Handlers UI ──────────────────────────────────────────────────────────
   const handlePbrAngleChange = (angle) => {
     setPbrViewAngle(angle);
     if (pbrViewerRef.current) {
@@ -293,28 +278,12 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     }
   };
 
-  const handleTargetVideoSpeed = (speed) => {
-    setTargetVideoSpeed(speed);
-    if (targetVideoRef.current) {
-      targetVideoRef.current.playbackRate = speed;
-    }
-  };
-
-  const toggleTargetVideoPlay = () => {
-    if (targetVideoRef.current) {
-      if (targetVideoRef.current.paused) {
-        targetVideoRef.current.play();
-        setIsPlayingTargetVideo(true);
-      } else {
-        targetVideoRef.current.pause();
-        setIsPlayingTargetVideo(false);
-      }
-    }
-  };
-
   const handleSelectSign = (sign) => {
     targetSignRef.current = sign;
     setTargetSign(sign);
+    if (stateRef.current.temporalTracker) {
+      stateRef.current.temporalTracker.reset();
+    }
     if (onSignChange) onSignChange(sign);
     const handshape = WORD_HANDSHAPES[sign] || sign;
     if (pbrViewerRef.current) {
@@ -325,17 +294,12 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
     }
   };
 
-  // ─── Valeurs dérivées ─────────────────────────────────────────────────────
   const currentHandshape = WORD_HANDSHAPES[targetSign] || targetSign;
   const isCurrentMatched = evalStatus === 'validated';
-  const isWordMode = PRACTICE_WORDS.includes(targetSign);
-  const isUnrecognizedByClassifier = isWordMode && !VOCAB_9_CLASSES.includes(targetSign);
 
-  // ─── Rendu ────────────────────────────────────────────────────────────────
   return (
-    <div className="practice-studio" style={{ width: '100%', maxWidth: '1600px', margin: '0 auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-      {/* 1. Barre Supérieure : Rail de Sélection Rapide des Signes */}
+    <div className="practice-viewport-shell">
+      {/* 1. Rail de sélection minimaliste */}
       <SignSelectorBar
         targetSign={targetSign}
         selectedCategory={selectedCategory}
@@ -346,56 +310,37 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
         onSelectCategory={(cat, defaultSign) => { setSelectedCategory(cat); handleSelectSign(defaultSign); }}
       />
 
-      {/* 2. Cockpit Tri-Panels Studio */}
-      <div className="practice-studio-grid">
+      {/* 2. Cockpit Bento 3 Colonnes (Zero-Scroll Desktop) */}
+      <div className="practice-bento-grid">
 
-        {/* COLONNE GAUCHE : Diagnostic & Guidage Doigts + Tuteur Intelligent */}
-        <div className="practice-col-diag">
+        {/* COLONNE GAUCHE : Tuteur + Score + 5 Doigts + Phonologie */}
+        <aside className="practice-bento-diag">
+          {/* Tuteur Intelligent (Toujours visible sans scroll) */}
+          <TutorCard
+            tutorBadge={tutorBadge}
+            tutorMessage={tutorMessage}
+            isValidated={isCurrentMatched}
+          />
 
-          {/* CARTE 1 : Matrice de Précision Doigt par Doigt */}
-          <div style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '20px',
-            padding: '20px',
-            backdropFilter: 'blur(20px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {/* Carte Précision & 5 Doigts */}
+          <div className="studio-panel">
+            <div className="studio-panel-head">
               <div>
-                <h3 style={{ fontSize: '14px', fontWeight: 800, margin: 0, color: '#fff', textTransform: 'uppercase' }}>
-                  Alignement par Doigt (Norme WCAG AA)
-                </h3>
-                <span style={{ fontSize: '11px', color: 'var(--text-ghost)' }}>
-                  {`Comparaison en direct avec la pose '${currentHandshape}'`}
-                </span>
+                <h3 className="studio-panel-title">Alignement Doigts</h3>
+                <span className="studio-panel-sub">Pose '{currentHandshape}'</span>
               </div>
-              <div style={{
-                padding: '4px 12px',
-                borderRadius: '9999px',
-                fontSize: '13px',
-                fontWeight: 900,
-                background: matchPercent >= 80 ? 'rgba(16, 229, 153, 0.2)' : 'rgba(0, 240, 255, 0.12)',
-                color: matchPercent >= 80 ? '#10e599' : 'var(--primary)',
-                border: `1px solid ${matchPercent >= 80 ? '#10e599' : 'rgba(0, 240, 255, 0.3)'}`
-              }}>
-                {matchPercent}% Cible
-              </div>
+              <span className={`score-pill ${matchPercent >= 72 ? 'high' : (matchPercent >= 40 ? 'mid' : '')}`}>
+                {matchPercent}%
+              </span>
             </div>
 
-            {/* Barre de progression cible */}
-            <div style={{ width: '100%', height: '6px', borderRadius: '9999px', background: 'rgba(255, 255, 255, 0.06)', overflow: 'hidden' }}>
-              <div style={{
-                width: `${matchPercent}%`,
-                height: '100%',
-                background: matchPercent >= 80 ? '#10e599' : 'linear-gradient(90deg, #00f0ff, #10e599)',
-                transition: 'width 0.2s ease-out'
-              }} />
+            <div className="score-gauge-track">
+              <div
+                className={`score-gauge-fill ${matchPercent >= 72 ? 'high' : (matchPercent >= 40 ? 'medium' : 'low')}`}
+                style={{ width: `${matchPercent}%` }}
+              />
             </div>
 
-            {/* Grille des 5 Doigts */}
             <FingerGrid
               evalStatus={evalStatus}
               fingerMatches={fingerMatches}
@@ -403,304 +348,150 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
               handshape={currentHandshape}
             />
 
-            {/* Critères Phonologiques Complémentaires */}
             <PhonologyPanel evaluationChecks={evaluationChecks} />
           </div>
+        </aside>
 
-          {/* CARTE 2 : Tuteur IA SignCoach en Direct */}
-          <TutorCard
-            tutorBadge={tutorBadge}
-            tutorMessage={tutorMessage}
-            isValidated={isCurrentMatched}
-          />
-
-        </div>
-
-        {/* COLONNE CENTRALE : Scène Caméra MR & Superposition 3D */}
-        <div className="practice-col-camera">
-
-          {/* Notice for signs outside the ML classifier's scope — phonological eval still active */}
-          {isUnrecognizedByClassifier && (
-            <div style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: '14px', padding: '14px 18px', marginBottom: '14px' }}>
-              <p style={{ margin: '0 0 4px', fontSize: '13px', fontWeight: 700, color: '#38bdf8' }}>
-                💡 Évaluation phonologique active
-              </p>
-              <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
-                <strong>{targetSign.replace(/_/g, ' ')}</strong> est évalué sur vos 5 paramètres phonologiques (forme, emplacement, orientation, mouvement, bi-manuels). Le classificateur ML n'est pas disponible pour ce signe — consultez le <strong>Mode Écoute</strong> ou <strong>Étude</strong> pour le voir en vidéo.
-              </p>
-            </div>
-          )}
-
-          <div style={{
-            position: 'relative',
-            width: '100%',
-            aspectRatio: '4 / 3',
-            borderRadius: '24px',
-            overflow: 'hidden',
-            background: '#020408',
-            border: `1.5px solid ${isCurrentMatched ? 'rgba(16, 229, 153, 0.5)' : 'rgba(255, 255, 255, 0.12)'}`,
-            boxShadow: isCurrentMatched ? '0 0 40px rgba(16, 229, 153, 0.25)' : '0 12px 40px rgba(0, 0, 0, 0.6)',
-            transition: 'border-color 0.3s ease, box-shadow 0.3s ease'
-          }}>
-
-            {/* Vidéo Webcam */}
+        {/* COLONNE CENTRALE : Caméra MR & Contrôles */}
+        <section className="practice-bento-camera">
+          <div className={`camera-stage-box ${isCurrentMatched ? 'validated' : ''}`}>
             <video
               ref={videoRef}
               autoPlay
               playsInline
               muted
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                background: '#020408',
-                transform: isMirrored ? 'scaleX(-1)' : 'none'
-              }}
+              className="camera-video-el"
+              style={{ transform: isMirrored ? 'scaleX(-1)' : 'none' }}
             />
 
-            {/* Canvas WebGL Three.js Ghost Hand & Landmarks */}
             <canvas
               ref={canvasRef}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                pointerEvents: 'none',
-                zIndex: 2,
-                transform: isMirrored ? 'scaleX(-1)' : 'none'
-              }}
+              className="camera-canvas-el"
+              style={{ transform: isMirrored ? 'scaleX(-1)' : 'none' }}
             />
 
-            {/* Avertissement éclairage insuffisant */}
+            {/* Luminosité faible */}
             {isCameraActive && lightingLuminance !== null && lightingLuminance < 40 && (
-              <div style={{
-                position: 'absolute', bottom: 0, left: 0, right: 0,
-                padding: '8px 14px', zIndex: 8,
-                background: 'linear-gradient(0deg, rgba(251,191,36,0.18) 0%, transparent 100%)',
-                display: 'flex', alignItems: 'center', gap: '8px',
-                borderTop: '1px solid rgba(251,191,36,0.25)'
-              }}>
-                <Sun size={14} color="#fbbf24" />
-                <span style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 600 }}>
-                  Éclairage insuffisant — améliorez la luminosité pour une meilleure détection
-                </span>
+              <div className="cam-lowlight-bar">
+                <Sun size={13} color="#fbbf24" />
+                <span>Éclairage faible — augmentez la lumière</span>
               </div>
             )}
 
             {/* Erreur Caméra */}
             {cameraError && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', background: 'rgba(6, 8, 15, 0.95)', backdropFilter: 'blur(16px)', zIndex: 12, padding: '28px', textAlign: 'center' }}>
-                <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255, 77, 109, 0.15)', border: '1px solid #ff4d6d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff4d6d' }}>
-                  <AlertTriangle size={32} />
-                </div>
-                <div style={{ maxWidth: '420px' }}>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 8px', color: '#fff' }}>
-                    Erreur d'accès à la caméra
-                  </h3>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#cbd5e1', lineHeight: 1.5 }}>
-                    {cameraError}
-                  </p>
-                </div>
+              <div className="cam-overlay-state">
+                <div className="cam-state-icon error"><AlertTriangle size={26} /></div>
+                <h3 className="cam-state-title">Erreur d'accès à la caméra</h3>
+                <p className="cam-state-desc">{cameraError}</p>
                 <button
+                  className="btn-primary"
                   onClick={() => { setCameraError(null); handleStartCamera(); }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 24px',
-                    borderRadius: '12px',
-                    background: 'var(--primary)',
-                    border: 'none',
-                    color: '#040810',
-                    fontWeight: 800,
-                    fontSize: '14px',
-                    cursor: 'pointer'
-                  }}
                 >
-                  <RefreshCw size={16} />
-                  <span>Réessayer l'autorisation</span>
+                  <RefreshCw size={15} />
+                  <span>Réessayer</span>
                 </button>
               </div>
             )}
 
             {/* Chargement Modèles */}
             {isStartingCamera && !cameraError && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', background: 'rgba(6, 8, 15, 0.92)', backdropFilter: 'blur(16px)', zIndex: 11 }}>
-                <div style={{ width: '44px', height: '44px', border: '3px solid rgba(0, 240, 255, 0.2)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
-                  Initialisation des modèles et de la caméra...
+              <div className="cam-overlay-state">
+                <div className="cam-spinner" />
+                <span className="cam-state-title" style={{ fontSize: '14px' }}>
+                  Initialisation MediaPipe & Three.js...
                 </span>
               </div>
             )}
 
             {/* Écran d'accueil */}
             {!isCameraActive && !isStartingCamera && !cameraError && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', background: 'rgba(6, 8, 15, 0.88)', backdropFilter: 'blur(16px)', zIndex: 10, padding: '24px', textAlign: 'center' }}>
-                <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(0, 240, 255, 0.15)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Camera size={32} color="var(--primary)" />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 6px', color: '#fff' }}>
-                    Activer l'Espace Spatial MR
-                  </h3>
-                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', maxWidth: '380px', lineHeight: 1.5 }}>
-                    La caméra permet la superposition en direct du squelette 3D et le calcul anatomique de vos gestes en local.
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleStartCamera()}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '14px 28px',
-                    borderRadius: '14px',
-                    background: 'var(--primary)',
-                    border: 'none',
-                    color: '#040810',
-                    fontWeight: 800,
-                    fontSize: '15px',
-                    cursor: 'pointer',
-                    boxShadow: '0 0 25px rgba(0, 240, 255, 0.4)',
-                    transition: 'transform 0.15s ease'
-                  }}
-                >
-                  <Camera size={18} />
+              <div className="cam-overlay-state">
+                <div className="cam-state-icon"><Camera size={26} color="var(--accent)" /></div>
+                <h3 className="cam-state-title">Studio Réalité Mixte</h3>
+                <p className="cam-state-desc">
+                  Suivi local des mains en temps réel (aucune vidéo envoyée).
+                </p>
+                <button className="btn-primary" onClick={() => handleStartCamera()}>
+                  <Camera size={16} />
                   <span>Démarrer la Caméra</span>
                 </button>
               </div>
             )}
 
-            {/* HUD Supérieur */}
+            {/* HUD Supérieur Minimal */}
             {isCameraActive && (
-              <div style={{ position: 'absolute', top: '16px', left: '16px', right: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', background: 'rgba(6, 8, 15, 0.75)', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '9999px', backdropFilter: 'blur(10px)', color: '#fff', fontSize: '12px', fontWeight: 700, fontFamily: 'monospace' }}>
-                    <Activity size={14} color="var(--primary)" />
-                    <span>{fps} FPS ({inferenceLatency}ms)</span>
-                  </div>
+              <div className="cam-hud-top">
+                <div className="cam-fps-pill">
+                  <Activity size={12} color="var(--accent)" />
+                  <span>{fps} FPS • {inferenceLatency}ms</span>
                 </div>
 
-                {/* Badge Standardisé Dérivé Strictement d'evaluateSign */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '6px 14px',
-                  background: 'rgba(6, 8, 15, 0.88)',
-                  border: `1.5px solid ${systemFeedback.color || '#38bdf8'}`,
-                  borderRadius: '12px',
-                  backdropFilter: 'blur(12px)',
-                  boxShadow: systemFeedback.type === 'sign_recognized' ? '0 0 16px rgba(16, 229, 153, 0.35)' : 'none',
-                  transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
-                }}>
-                  <span style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: systemFeedback.color || '#38bdf8',
-                    boxShadow: `0 0 8px ${systemFeedback.color || '#38bdf8'}`
-                  }} />
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>
-                    {systemFeedback.label}
-                  </span>
+                <div
+                  className={`cam-status-pill ${isCurrentMatched ? 'validated' : ''}`}
+                  style={{ borderColor: systemFeedback.color || 'var(--border-strong)' }}
+                >
+                  <span className="cam-status-dot" style={{ background: systemFeedback.color || '#3b82f6' }} />
+                  <span>{systemFeedback.label}</span>
                 </div>
               </div>
             )}
 
             {/* Mode Debug HUD */}
             {isCameraActive && isDebugMode && (
-              <div style={{
-                position: 'absolute',
-                top: '58px',
-                left: '16px',
-                background: 'rgba(2, 6, 23, 0.94)',
-                border: '1.5px solid var(--primary)',
-                borderRadius: '12px',
-                padding: '12px',
-                color: '#38bdf8',
-                fontFamily: 'monospace',
-                fontSize: '12px',
-                zIndex: 20,
-                maxWidth: '300px',
-                backdropFilter: 'blur(10px)',
-                pointerEvents: 'none',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.8)'
-              }}>
-                <div style={{ fontWeight: 800, borderBottom: '1px solid rgba(0, 240, 255, 0.3)', paddingBottom: '4px', marginBottom: '6px', color: '#fff' }}>
-                  🛠️ HUD DEBUG (?debug=1)
+              <div className="cam-debug-hud">
+                <div className="cam-debug-title">Debug Phonologique (?debug=1)</div>
+                <div>Flux : <strong>{hardwareCameraInfo || 'Standard'}</strong></div>
+                <div>Visage : <strong style={{ color: isFaceTracked ? '#22c55e' : '#f59e0b' }}>{isFaceTracked ? 'Suivi actif' : 'Absent'}</strong></div>
+                <div>Luminosité : <strong>{lightingLuminance ?? '—'}/255</strong></div>
+                <div>Statut : <strong>{evalStatus} ({matchPercent}%)</strong></div>
+                {framingAdvice && <div className="cam-debug-warn">{framingAdvice}</div>}
+                <div className="cam-debug-checks">
+                  {evaluationChecks.map(c => (
+                    <div key={c.id} className={c.passed ? 'ok' : 'ko'}>
+                      <span>{c.id}</span>
+                      <span>{c.value.toFixed(2)}/{c.threshold}</span>
+                    </div>
+                  ))}
                 </div>
-                <div>Flux Caméra : <strong style={{ color: '#fff' }}>{hardwareCameraInfo || 'Flux standard'}</strong></div>
-                <div>Visage / Tête : <strong style={{ color: isFaceTracked ? '#10e599' : '#ffb400' }}>{isFaceTracked ? 'Détecté (Suivi Actif)' : 'Non Détecté'}</strong></div>
-                <div>Luminosité : <strong style={{ color: lightingLuminance !== null && lightingLuminance < 50 ? '#ffb400' : '#fff' }}>{lightingLuminance !== null ? `${lightingLuminance}/255` : 'Calcul...'}</strong></div>
-                <div>FPS Inférence : <strong style={{ color: '#fff' }}>{fps}</strong> FPS</div>
-                <div>Latence Détection : <strong style={{ color: '#fff' }}>{inferenceLatency}</strong> ms</div>
-                <div>Statut Automate : <strong style={{ color: evalStatus === 'validated' ? '#10e599' : '#ffb400' }}>{evalStatus}</strong></div>
-                <div>Score Continu : <strong style={{ color: '#fff' }}>{(matchPercent / 100).toFixed(3)}</strong> ({matchPercent}%)</div>
-                {framingAdvice && (
-                  <div style={{ marginTop: '6px', padding: '4px 6px', background: 'rgba(255, 180, 0, 0.15)', border: '1px solid #ffb400', borderRadius: '6px', color: '#ffb400', fontSize: '10px' }}>
-                    💡 {framingAdvice}
-                  </div>
-                )}
-                <div style={{ marginTop: '8px', fontWeight: 800, color: 'var(--primary)', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '4px' }}>
-                  Checks Phonologiques :
-                </div>
-                {evaluationChecks.map(c => (
-                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginTop: '2px', color: c.passed ? '#10e599' : '#ff859d' }}>
-                    <span>{c.id}</span>
-                    <span>{c.value.toFixed(2)} / {c.threshold} ({c.passed ? 'PASS' : 'FAIL'})</span>
-                  </div>
-                ))}
               </div>
             )}
 
-            {/* Bannière d'orientation inférieure */}
+            {/* Bannière inférieure concise */}
             {isCameraActive && (
-              <div style={{ position: 'absolute', bottom: '16px', left: '16px', right: '16px', background: 'rgba(6, 8, 15, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 5 }}>
-                <span style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 600 }}>
-                  💡 {systemFeedback.detail || tutorMessage}
-                </span>
-                <span style={{ fontSize: '12px', fontWeight: 800, color: isCurrentMatched ? '#10e599' : 'var(--primary)' }}>
-                  {matchPercent}% Précision Cible
-                </span>
+              <div className="cam-hud-bottom">
+                <span className="cam-hud-hint">{systemFeedback.detail || tutorMessage}</span>
+                <span className={`cam-hud-pct ${isCurrentMatched ? 'ok' : ''}`}>{matchPercent}%</span>
               </div>
             )}
           </div>
 
-          {/* Barre d'outils et réglages caméra */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', background: 'rgba(13, 19, 34, 0.5)', padding: '10px 16px', borderRadius: '14px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {/* Barre d'outils caméra compacte */}
+          <div className="cam-toolbar">
+            <div className="cam-toolbar-btns">
               <button
                 onClick={() => setIsMirrored(!isMirrored)}
-                style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: isMirrored ? 'rgba(0, 240, 255, 0.15)' : 'transparent', color: isMirrored ? 'var(--primary)' : 'var(--text-muted)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                aria-label="Inverser le mode miroir"
+                className={`toolbar-toggle ${isMirrored ? 'active' : ''}`}
               >
                 Miroir : {isMirrored ? 'ON' : 'OFF'}
               </button>
               <button
-                onClick={() => setIsGhostActive(!isGhostActive)}
-                style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: isGhostActive ? 'rgba(0, 240, 255, 0.15)' : 'transparent', color: isGhostActive ? 'var(--primary)' : 'var(--text-muted)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                aria-label="Activer ou désactiver la main fantôme 3D"
+                onClick={() => setShowUserSkeleton(!showUserSkeleton)}
+                className={`toolbar-toggle ${showUserSkeleton ? 'active' : ''}`}
               >
-                Main Fantôme 3D : {isGhostActive ? 'ON' : 'OFF'}
+                Squelette MR : {showUserSkeleton ? 'ON' : 'OFF'}
               </button>
               <button
-                onClick={() => setShowUserSkeleton(!showUserSkeleton)}
-                style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: showUserSkeleton ? 'rgba(0, 240, 255, 0.15)' : 'transparent', color: showUserSkeleton ? 'var(--primary)' : 'var(--text-muted)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                aria-label="Activer ou désactiver le squelette utilisateur"
+                onClick={() => setIsGhostActive(!isGhostActive)}
+                className={`toolbar-toggle ${isGhostActive ? 'active' : ''}`}
               >
-                Squelette : {showUserSkeleton ? 'ON' : 'OFF'}
+                Fantôme Cible : {isGhostActive ? 'ON' : 'OFF'}
               </button>
               <button
                 onClick={() => setIsDebugMode(!isDebugMode)}
-                style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)', background: isDebugMode ? 'rgba(56, 189, 248, 0.25)' : 'transparent', color: isDebugMode ? '#38bdf8' : 'var(--text-muted)', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                aria-label="Activer le mode debug phonologique"
+                className={`toolbar-toggle ${isDebugMode ? 'active' : ''}`}
               >
-                Mode Debug : {isDebugMode ? 'ON' : 'OFF'}
+                Debug
               </button>
             </div>
 
@@ -708,132 +499,89 @@ export default function PracticeView({ onNavigateToStudy, initialSign = 'A', onS
               <select
                 value={cameraSource}
                 onChange={(e) => handleCameraSourceChange(e.target.value)}
-                style={{ padding: '6px 10px', background: '#06080f', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                aria-label="Sélectionner la source caméra"
+                className="cam-select"
+                aria-label="Source caméra"
               >
-                <option value="user">📸 Caméra Avant</option>
-                <option value="environment">🔄 Caméra Arrière</option>
+                <option value="user">Caméra Avant</option>
+                <option value="environment">Caméra Arrière</option>
                 {availableCameras.map(c => (
                   <option key={c.deviceId} value={c.deviceId}>{c.label || 'Caméra'}</option>
                 ))}
               </select>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* COLONNE DROITE : Configuration Cible Demandée (Modèle 3D PBR Scan) */}
-        <div className="practice-col-target">
-
-          <div style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '20px',
-            padding: '18px',
-            backdropFilter: 'blur(20px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* COLONNE DROITE : Cible 3D / Vidéo */}
+        <aside className="practice-bento-target">
+          <div className="studio-panel studio-panel-full">
+            <div className="target-head-row">
               <div>
-                <span style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Configuration Cible Demandée
-                </span>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-                  <h2 style={{ fontSize: '2rem', fontWeight: 900, margin: '2px 0 0', color: '#fff', letterSpacing: '-0.02em' }}>
-                    {targetSign}
-                  </h2>
-                  <span style={{
-                    fontSize: '12px',
-                    color: 'rgba(56, 189, 248, 0.95)',
-                    background: 'rgba(56, 189, 248, 0.12)',
-                    border: '1px solid rgba(56, 189, 248, 0.28)',
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    fontWeight: 700
-                  }}>
-                    Modèle 3D PBR Scan
-                  </span>
-                </div>
+                <span className="target-kicker">Cible Demandée</span>
+                <h2 className="target-heading">{targetSign.replace(/_/g, ' ')}</h2>
               </div>
 
-              {/* Contrôles d'angle 3D */}
-              <div style={{ display: 'flex', gap: '4px', background: 'rgba(6, 8, 15, 0.6)', padding: '3px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                {['front', 'side', 'top'].map((ang) => (
+              <div className="angle-switch">
+                {targetVideoUrl && (
+                  <button
+                    onClick={() => setTargetMediaMode(targetMediaMode === 'video' ? '3d' : 'video')}
+                    className={`angle-btn ${targetMediaMode === 'video' ? 'active' : ''}`}
+                    title="Basculer entre Vidéo ASL et Main 3D"
+                  >
+                    {targetMediaMode === 'video' ? <Box size={12} /> : <Video size={12} />}
+                  </button>
+                )}
+                {targetMediaMode === '3d' && ['front', 'side', 'top'].map((ang) => (
                   <button
                     key={ang}
                     onClick={() => handlePbrAngleChange(ang)}
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: '5px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      border: 'none',
-                      background: pbrViewAngle === ang ? 'var(--primary)' : 'transparent',
-                      color: pbrViewAngle === ang ? '#040810' : 'var(--text-ghost)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
+                    className={`angle-btn ${pbrViewAngle === ang ? 'active' : ''}`}
                   >
-                    {ang === 'front' ? 'Face' : ang === 'side' ? 'Profil' : 'Dessus'}
+                    {ang === 'front' ? 'Face' : ang === 'side' ? 'Profil' : 'Haut'}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Viewport 3D PBR Réaliste Interactif */}
-            <div style={{
-              width: '100%',
-              height: '320px',
-              position: 'relative',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              background: 'radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.15) 0%, rgba(3, 7, 18, 0.95) 80%)',
-              border: '1px solid rgba(0, 240, 255, 0.25)',
-              boxShadow: 'inset 0 0 35px rgba(0, 0, 0, 0.8)'
-            }}>
-              <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+            {/* Viewport 3D ou Vidéo de référence */}
+            <div className="target-viewport-box">
+              {targetMediaMode === 'video' && targetVideoUrl && (
+                <video
+                  src={targetVideoUrl}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              )}
+              <div style={{ display: targetMediaMode === 'video' && targetVideoUrl ? 'none' : 'block', width: '100%', height: '100%', position: 'relative' }}>
                 <canvas
                   ref={pbrCanvasRef}
                   style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'grab' }}
-                  aria-label={`Visualiseur 3D PBR réaliste de la pose cible ${targetSign}`}
+                  aria-label={`Visualiseur 3D de ${targetSign}`}
                 />
-                <div style={{ position: 'absolute', bottom: '8px', left: '10px', right: '10px', textAlign: 'center', pointerEvents: 'none' }}>
-                  <span style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.85)', background: 'rgba(6, 8, 15, 0.85)', padding: '4px 12px', borderRadius: '9999px', backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                    ↺ Rotation 360° interactive (glisser pour inspecter)
-                  </span>
-                </div>
+                {!isPbrLoaded && (
+                  <div className="target-loading-hint">Chargement 3D...</div>
+                )}
+                <div className="target-orbit-pill">Glisser pour pivoter 360°</div>
               </div>
             </div>
 
-            <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: '#cbd5e1' }}>
+            <p className="target-desc">
               {DESCRIPTIONS[targetSign] || "Reproduisez la configuration exacte de la main face à la caméra."}
             </p>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button
-                onClick={() => onNavigateToStudy && onNavigateToStudy(targetSign)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: 'var(--primary)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                <Eye size={14} />
-                <span>Ouvrir dans l'Encyclopédie 3D</span>
-              </button>
-            </div>
+            <button
+              onClick={() => onNavigateToStudy && onNavigateToStudy(targetSign)}
+              className="btn-ghost w-full"
+              style={{ justifyContent: 'center', fontSize: '12px', padding: '7px 12px' }}
+            >
+              <Eye size={14} />
+              <span>Fiche complète (3D & Vidéo)</span>
+            </button>
           </div>
-
-        </div>
+        </aside>
 
       </div>
 

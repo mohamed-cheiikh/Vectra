@@ -11,7 +11,7 @@ import ProgressView from './components/ProgressView.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
 import AboutView from './components/AboutView.jsx';
-import { ShieldCheck, Cpu, Sparkles, Terminal } from 'lucide-react';
+import { ShieldCheck, Cpu } from 'lucide-react';
 
 export default function App() {
   const [currentMode, setCurrentMode] = useState('practice');
@@ -19,7 +19,6 @@ export default function App() {
   const [canonicalPoses, setCanonicalPoses] = useState({});
   const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('signcoach_onboarded'));
 
-  // Charger les poses canoniques de référence pour le quiz et les aperçus
   useEffect(() => {
     fetch('./models/canonical_hands.json')
       .then(res => res.json())
@@ -27,14 +26,15 @@ export default function App() {
       .catch(err => console.warn('[App] canonical_hands.json non chargé:', err));
   }, []);
 
-  // Transition vers la pratique d'un signe spécifique depuis le mode Étude ou Quiz
   const handleSelectPracticeSign = (sign) => {
     setSelectedSign(sign);
     setCurrentMode('practice');
   };
 
+  const isStudioMode = currentMode === 'practice';
+
   return (
-    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--text)', position: 'relative' }}>
+    <div className={`app-shell ${isStudioMode ? 'app-shell-studio' : ''}`}>
 
       {!onboarded && (
         <OnboardingModal onDone={() => {
@@ -43,11 +43,9 @@ export default function App() {
         }} />
       )}
 
-      {/* Barre de Navigation Supérieure Flottante */}
       <Navbar currentMode={currentMode} onSelectMode={setCurrentMode} />
 
-      {/* Conteneur Principal de Vue */}
-      <main style={{ flex: 1, paddingTop: '100px', paddingBottom: '60px', width: '100%' }}>
+      <main className={`app-main ${isStudioMode ? 'app-main-studio' : ''}`}>
         {currentMode === 'practice' && (
           <ErrorBoundary>
             <PracticeView
@@ -116,39 +114,25 @@ export default function App() {
         )}
       </main>
 
-      {/* Pied de Page */}
-      <footer style={{
-        borderTop: '1px solid rgba(255, 255, 255, 0.07)',
-        background: 'rgba(10, 10, 11, 0.95)',
-        backdropFilter: 'blur(8px)',
-        padding: '16px 24px',
-        fontSize: '12px',
-        color: 'var(--text-muted)',
-        marginTop: 'auto'
-      }}>
-        <div style={{ maxWidth: '1440px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 600, color: 'var(--text)' }}>SignCoach MR</span>
-            <span>•</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldCheck size={13} color="var(--success)" />
-              Accessibilité Visuelle (Symboles Géométriques + Contrastes Élevés)
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <div className="app-footer-left">
+            <span className="app-footer-brand">SignCoach MR</span>
+            <span className="app-footer-sep">•</span>
+            <span className="app-footer-item">
+              <ShieldCheck size={12} color="var(--success)" />
+              Accessibilité WCAG AA
             </span>
-            <span>•</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Cpu size={13} color="var(--accent)" />
-              Inférence Locale Hybride On-Device (0 Téléversement)
+            <span className="app-footer-sep hide-sm">•</span>
+            <span className="app-footer-item hide-sm">
+              <Cpu size={12} color="var(--accent)" />
+              Inférence Locale On-Device
             </span>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span>Three.js WebGL • MediaPipe Vision • React 19</span>
-            <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(255, 255, 255, 0.05)', fontFamily: 'monospace', fontSize: '11px', border: '1px solid rgba(255,255,255,0.07)' }}>
-              v3.4.0
-            </span>
+          <div className="app-footer-right">
+            <span className="hide-sm">MediaPipe • Three.js • React 19</span>
+            <span className="app-footer-ver">v3.4.0</span>
           </div>
-
         </div>
       </footer>
 
