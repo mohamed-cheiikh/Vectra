@@ -35,7 +35,7 @@ function scoreBorder(score) {
 function RadarChart({ data }) {
   const labels = ['Forme', 'Position', 'Orientation', 'Mouvement', 'Bi-manuel'];
   const keys = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
-  const cx = 100, cy = 100, r = 72;
+  const cx = 110, cy = 105, r = 64;
   // Angles: top→clockwise, starting at 270°
   const angles = keys.map((_, i) => ((270 + i * 72) * Math.PI) / 180);
 
@@ -48,30 +48,33 @@ function RadarChart({ data }) {
   const dataPath = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
 
   return (
-    <svg viewBox="0 0 200 200" width="200" height="200" aria-label="Radar phonologique">
+    <svg viewBox="-12 -8 244 220" width="230" height="210" aria-label="Radar phonologique">
       {/* Grid */}
       {gridLevels.map(level => {
         const pts = angles.map(a => pt(a, r * level));
         const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
-        return <path key={level} d={path} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />;
+        return <path key={level} d={path} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="1" />;
       })}
       {/* Axes */}
       {angles.map((a, i) => {
         const [x, y] = pt(a, r);
-        return <line key={i} x1={cx} y1={cy} x2={x.toFixed(1)} y2={y.toFixed(1)} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
+        return <line key={i} x1={cx} y1={cy} x2={x.toFixed(1)} y2={y.toFixed(1)} stroke="rgba(255,255,255,0.14)" strokeWidth="1" />;
       })}
       {/* Data polygon */}
-      <path d={dataPath} fill="rgba(0,240,255,0.18)" stroke="#00f0ff" strokeWidth="2" />
+      <path d={dataPath} fill="rgba(59,130,246,0.22)" stroke="#3b82f6" strokeWidth="2" />
       {/* Data points */}
       {dataPoints.map(([x, y], i) => (
-        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="3" fill="#00f0ff" />
+        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="3.2" fill={(data[keys[i]] || 0) > 0 ? '#22c55e' : '#3b82f6'} />
       ))}
-      {/* Labels */}
+      {/* Labels + % */}
       {angles.map((a, i) => {
-        const [x, y] = pt(a, r + 16);
+        const [x, y] = pt(a, r + 22);
+        const pct = Math.round((data[keys[i]] || 0) * 100);
         return (
           <text key={i} x={x.toFixed(1)} y={y.toFixed(1)} textAnchor="middle" dominantBaseline="middle"
-            fontSize="9" fill="rgba(255,255,255,0.65)">{labels[i]}</text>
+            fontSize="9.5" fill="rgba(241,245,249,0.75)">
+            {labels[i]} {pct > 0 ? `${pct}%` : ''}
+          </text>
         );
       })}
     </svg>
@@ -108,21 +111,39 @@ export default function ProgressView({ onSelectPracticeSign, setActiveView }) {
     setBadgeDefs(Gamification.getBadgeDefs());
     setBadgeProgress(Gamification.getBadgeProgress(stats));
 
-    // Compute average radar across all practiced signs
+    // Compute average radar per parameter across signs that actually evaluated that parameter
     const params = ['handshape', 'location', 'orientation', 'movement', 'two_hands'];
     const totals = Object.fromEntries(params.map(p => [p, 0]));
-    let count = 0;
-    for (const s of Object.values(stats)) {
-      if (s.successes > 0 && s.paramScores) {
-        for (const p of params) totals[p] += (s.paramScores[p] || 0);
-        count++;
+    const counts = Object.fromEntries(params.map(p => [p, 0]));
+
+    for (const [signId, s] of Object.entries(stats)) {
+      if (s.successes > 0) {
+        const ps = s.paramScores || {};
+        const hasAnyParam = params.some(p => (ps[p] || 0) > 0);
+        if (hasAnyParam) {
+          for (const p of params) {
+            if ((ps[p] || 0) > 0) {
+              totals[p] += ps[p];
+              counts[p]++;
+            }
+          }
+        } else if (s.avgScore > 0) {
+          // Rétrocompatibilité pour les signes enregistrés avant le fix de paramScores
+          totals.handshape += s.avgScore;
+          counts.handshape++;
+          if (PRACTICE_WORDS.includes(signId)) {
+            totals.location += s.avgScore;
+            counts.location++;
+            totals.orientation += s.avgScore;
+            counts.orientation++;
+            totals.movement += s.avgScore;
+            counts.movement++;
+          }
+        }
       }
     }
-    if (count > 0) {
-      setRadarData(Object.fromEntries(params.map(p => [p, totals[p] / count])));
-    } else {
-      setRadarData(Object.fromEntries(params.map(p => [p, 0])));
-    }
+
+    setRadarData(Object.fromEntries(params.map(p => [p, counts[p] > 0 ? totals[p] / counts[p] : 0])));
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
