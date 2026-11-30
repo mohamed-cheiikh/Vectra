@@ -1,13 +1,13 @@
 import { useState, useRef } from 'react';
 import { PRACTICE_WORDS, WORD_HANDSHAPES } from '../data/constants.js';
-import { evaluateSign } from '../recognition/sign_evaluator.js';
+import { evaluateSign, mirrorLandmarks } from '../recognition/sign_evaluator.js';
 import { evaluateAlphabetSign } from '../recognition/alphabet_evaluator.js';
-import { extractBodyFrame } from '../recognition/body_frame.js';
+import { extractBodyFrame, BodyFrameSmoother } from '../recognition/body_frame.js';
 import { TemporalTracker } from '../recognition/temporal_tracker.js';
 
 /**
  * Compute average luminance from a 16×12 CanvasRenderingContext2D already
- * drawn with the current video frame. Separated so callers can test it.
+ * drawn with the current video frame.
  */
 export function measureLuminance16x12(ctx) {
   const imgData = ctx.getImageData(0, 0, 16, 12).data;
@@ -22,34 +22,19 @@ export function measureLuminance16x12(ctx) {
 /**
  * useRecognition
  *
- * Encapsule toute la logique de reconnaissance temps réel :
- *  - Boucle requestAnimationFrame
- *  - Inférence HandLandmarker + FaceLandmarker
- *  - Évaluation ALPHABET (evaluateAlphabetSign) et VOCABULAIRE (evaluateSign)
- *  - Hystérésis de validation temporelle
- *  - Mesure FPS / latence
- *  - Analyse luminosité périodique
- *  - Conseil de cadrage
- *  - Mise à jour Ghost Hand Three.js
- *
- * @param {object} params
- * @param {React.RefObject} params.stateRef          - ref mutable partagée (handLandmarker, ghostHand, …)
- * @param {React.RefObject} params.targetSignRef     - ref sur le signe cible courant
- * @param {string}          params.selectedCategory  - 'alphabet' | 'words'
- * @param {boolean}         params.isMirrored        - miroir activé (non utilisé dans la logique de détection)
- * @param {boolean}         params.isGhostActive     - afficher la main fantôme
- * @param {boolean}         params.showUserSkeleton  - afficher le squelette utilisateur
- * @param {function}        params.setSystemFeedback - setter pour le bandeau feedback global
+ * Boucle temps réel optimisée :
+ *  - HandLandmarker exécuté sur chaque nouvelle frame vidéo
+ *  - FaceLandmarker exécuté uniquement en mode Mots et throttlé à ~8 Hz avec lissage EMA
+ *  - Télémétrie FPS/latence throttlé à 4 Hz et UI mise à jour sans re-renders superflus
+ *  - Réinitialisation automatique du TemporalTracker au changement de signe
  */
 export function useRecognition({
   stateRef,
   targetSignRef,
-  selectedCategory,
   isGhostActive,
   showUserSkeleton,
   setSystemFeedback,
 }) {
-  // --- États de reconnaissance ---
   const [detectedSign, setDetectedSign] = useState('—');
   const [detectedConfidence, setDetectedConfidence] = useState(0);
   const [fingerMatches, setFingerMatches] = useState({
@@ -69,17 +54,15 @@ export function useRecognition({
   const [lightingLuminance, setLightingLuminance] = useState(null);
   const [framingAdvice, setFramingAdvice] = useState(null);
 
-  // Refs internes (évitent les closures périmées dans la boucle RAF)
   const evalStatusRef = useRef('no_hand');
   const isGhostActiveRef = useRef(isGhostActive);
   const showUserSkeletonRef = useRef(showUserSkeleton);
+  const bodySmootherRef = useRef(new BodyFrameSmoother(0.35));
 
-  // Mise à jour synchrone des refs à chaque rendu
   evalStatusRef.current = evalStatus;
   isGhostActiveRef.current = isGhostActive;
   showUserSkeletonRef.current = showUserSkeleton;
 
-  // --- Hystérésis du bandeau feedback ---
   const feedbackHistoryRef = useRef({
     current: { type: 'camera_ready', label: 'Caméra prête' },
     candidate: null,
@@ -90,13 +73,17 @@ export function useRecognition({
     if (!candidate) return;
     const hist = feedbackHistoryRef.current;
     if (hist.current.type === candidate.type && hist.current.label === candidate.label) {
+      if (hist.current.detail !== candidate.detail) {
+        hist.current = candidate;
+        setSystemFeedback(candidate);
+      }
       hist.candidate = null;
       hist.candidateCount = 0;
       return;
     }
     if (hist.candidate && hist.candidate.type === candidate.type && hist.candidate.label === candidate.label) {
       hist.candidateCount++;
-      if (hist.candidateCount >= 3) {
+      if (hist.candidateCount >= 2) {
         hist.current = candidate;
         hist.candidate = null;
         hist.candidateCount = 0;
@@ -108,15 +95,15 @@ export function useRecognition({
     }
   };
 
-  /**
-   * Démarre la boucle d'inférence requestAnimationFrame.
-   * @param {HTMLVideoElement} video  - élément vidéo actif
-   * @param {HTMLCanvasElement} canvas - canvas Three.js
-   */
   const startInference = (video, canvas) => {
     if (!video || !canvas) return;
 
     let lastVideoTime = -1;
+    let lastTargetSeen = targetSignRef.current;
+    let lastTelemetryPush = 0;
+    let lastUiPush = 0;
+    let lastFaceDetectTime = 0;
+    let lastFaceTrackedState = false;
 
     const render = () => {
       const now = performance.now();
@@ -130,31 +117,47 @@ export function useRecognition({
         ) {
           lastVideoTime = video.currentTime;
 
-          // Mesure latence et FPS d'inférence
+          // Reset propre du tracker si l'utilisateur change de signe cible
+          const currentTarget = targetSignRef.current;
+          if (currentTarget !== lastTargetSeen) {
+            lastTargetSeen = currentTarget;
+            if (stateRef.current.temporalTracker) {
+              stateRef.current.temporalTracker.reset();
+            }
+            bodySmootherRef.current.reset();
+            stateRef.current.consecutiveValidFrames = 0;
+            stateRef.current.consecutiveInvalidFrames = 0;
+          }
+
+          // 1. Inférence HandLandmarker
           const infStart = performance.now();
           const results = stateRef.current.handLandmarker.detectForVideo(video, now);
-          const infDuration = performance.now() - infStart;
-          setInferenceLatency(Math.round(infDuration));
+          const handDuration = performance.now() - infStart;
 
+          // Calcul FPS glissant + mise à jour télémétrie throttlé à 4 Hz
           const infDelta = now - (stateRef.current.lastInferenceTime || now);
           stateRef.current.lastInferenceTime = now;
           if (infDelta > 0 && infDelta < 500) {
-            const currentFpsVal = 1000 / infDelta;
-            stateRef.current.inferenceFpsHistory.push(currentFpsVal);
+            stateRef.current.inferenceFpsHistory.push(1000 / infDelta);
             if (stateRef.current.inferenceFpsHistory.length > 15) {
               stateRef.current.inferenceFpsHistory.shift();
             }
-            const avgFps = (
-              stateRef.current.inferenceFpsHistory.reduce((a, b) => a + b, 0) /
-              stateRef.current.inferenceFpsHistory.length
-            ).toFixed(1);
-            setFps(avgFps);
+          }
+          if (now - lastTelemetryPush > 250) {
+            lastTelemetryPush = now;
+            setInferenceLatency(Math.round(handDuration));
+            if (stateRef.current.inferenceFpsHistory.length > 0) {
+              const avgFps = (
+                stateRef.current.inferenceFpsHistory.reduce((a, b) => a + b, 0) /
+                stateRef.current.inferenceFpsHistory.length
+              ).toFixed(1);
+              setFps(avgFps);
+            }
           }
 
-          // Luminance — sampled from a 16×12 downscale every 20 frames (not every frame)
-          if (!stateRef.current.lumFrameCount) stateRef.current.lumFrameCount = 0;
-          stateRef.current.lumFrameCount++;
-          if (stateRef.current.lumFrameCount % 20 === 0) {
+          // Luminance (1 fois toutes les 30 frames)
+          stateRef.current.lumFrameCount = (stateRef.current.lumFrameCount || 0) + 1;
+          if (stateRef.current.lumFrameCount % 30 === 0) {
             if (!stateRef.current.lumCanvas) {
               stateRef.current.lumCanvas = document.createElement('canvas');
               stateRef.current.lumCanvas.width = 16;
@@ -167,113 +170,94 @@ export function useRecognition({
             } catch (_lumErr) {}
           }
 
-          // Landmarks effectifs — PAS d'extrapolation (causait des fantômes sans mains réelles)
-          let effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
+          const effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
             ? results.landmarks
             : null;
-
-          if (effectiveLandmarks && effectiveLandmarks.length > 0) {
-            stateRef.current.lastSeenLandmarks = effectiveLandmarks;
-            stateRef.current.lastSeenLandmarksTime = now;
-          }
 
           if (effectiveLandmarks && effectiveLandmarks.length > 0) {
             stateRef.current.missedHandFrames = 0;
             const lms = effectiveLandmarks[0];
             const lms2 = effectiveLandmarks.length > 1 ? effectiveLandmarks[1] : null;
-            const currentTarget = targetSignRef.current;
             const handshapeKey = WORD_HANDSHAPES[currentTarget] || currentTarget;
             const targetCoords42 = stateRef.current.canonicalPoses?.[handshapeKey] || stateRef.current.ghostHand?.canonicalPoses?.[handshapeKey];
             const isWordTarget = PRACTICE_WORDS.includes(currentTarget);
+            const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
 
-            // Détection Visage / Tête en temps réel (MediaPipe FaceLandmarker)
-            let faceDetections = null;
-            if (stateRef.current.faceLandmarker && video && video.readyState >= 2) {
-              try {
-                faceDetections = stateRef.current.faceLandmarker.detectForVideo(video, now);
-                if (faceDetections && faceDetections.faceLandmarks && faceDetections.faceLandmarks.length > 0) {
-                  stateRef.current.lastSeenFace = faceDetections.faceLandmarks[0];
-                  stateRef.current.lastSeenFaceTime = now;
-                }
-              } catch (_faceErr) {}
-            }
-
-            let activeFaceLandmarks = (faceDetections && faceDetections.faceLandmarks && faceDetections.faceLandmarks.length > 0)
-              ? faceDetections.faceLandmarks[0]
-              : null;
-
-            // Mémoire temporelle du visage (maintien si occlusion fugitive <= 800ms)
-            if (!activeFaceLandmarks && stateRef.current.lastSeenFace && (now - (stateRef.current.lastSeenFaceTime || 0)) < 800) {
-              activeFaceLandmarks = stateRef.current.lastSeenFace;
-            }
-
-            setIsFaceTracked(Boolean(activeFaceLandmarks));
-
-            // Contexte corporel normalisé avec vrai visage temps réel
-            const bodyFrame = extractBodyFrame(video, effectiveLandmarks, {
-              face: activeFaceLandmarks ? { faceLandmarks: [activeFaceLandmarks] } : null
-            });
-
-            // Analyse de cadrage (visage + épaules)
-            let frameGuide = null;
-            if (bodyFrame && bodyFrame.chin) {
-              if (bodyFrame.chin.y < 0.16) {
-                frameGuide = "Inclinez légèrement la caméra vers le bas : votre tête est trop haute.";
-              } else if (bodyFrame.leftShoulder && (bodyFrame.leftShoulder.x < 0.05 || bodyFrame.rightShoulder?.x > 0.95)) {
-                frameGuide = "Reculez d'un pas pour bien cadrer vos deux épaules.";
-              }
-            } else if (isWordTarget && !activeFaceLandmarks) {
-              frameGuide = "Cadrez votre tête face à la caméra pour le suivi précis du visage.";
-            }
-            setFramingAdvice(frameGuide);
-
-            // Évaluation STRICTEMENT SÉPARÉE : ALPHABET vs VOCABULAIRE
+            // 2. Évaluation rapide : ALPHABET vs VOCABULAIRE
             let evalResult = null;
+            let frameGuide = null;
 
             if (isWordTarget) {
-              // MODE VOCABULAIRE (8 MOTS) : Règles phonologiques + IA séquentielle + Vrai visage
+              // FaceLandmarker uniquement en mode Mots et throttlé à ~8 Hz (toutes les 120ms)
+              if (stateRef.current.faceLandmarker && (now - lastFaceDetectTime >= 120)) {
+                lastFaceDetectTime = now;
+                try {
+                  const faceDetections = stateRef.current.faceLandmarker.detectForVideo(video, now);
+                  if (faceDetections && faceDetections.faceLandmarks && faceDetections.faceLandmarks.length > 0) {
+                    stateRef.current.lastSeenFace = faceDetections.faceLandmarks[0];
+                    stateRef.current.lastSeenFaceTime = now;
+                  }
+                } catch (_faceErr) {}
+              }
+
+              const activeFaceLandmarks = (stateRef.current.lastSeenFace && (now - (stateRef.current.lastSeenFaceTime || 0)) < 1200)
+                ? stateRef.current.lastSeenFace
+                : null;
+
+              const trackedFaceNow = Boolean(activeFaceLandmarks);
+              if (trackedFaceNow !== lastFaceTrackedState) {
+                lastFaceTrackedState = trackedFaceNow;
+                setIsFaceTracked(trackedFaceNow);
+              }
+
+              const rawBodyFrame = extractBodyFrame(video, effectiveLandmarks, {
+                face: activeFaceLandmarks ? { faceLandmarks: [activeFaceLandmarks] } : null
+              });
+              const bodyFrame = bodySmootherRef.current.smooth(rawBodyFrame);
+
+              if (bodyFrame && bodyFrame.chin && activeFaceLandmarks) {
+                if (bodyFrame.chin.y < 0.14) {
+                  frameGuide = "Inclinez légèrement la caméra vers le bas : votre tête est trop haute.";
+                }
+              } else if (!activeFaceLandmarks) {
+                frameGuide = "Placez votre visage dans le cadre pour un suivi précis des emplacements.";
+              }
+
               if (!stateRef.current.temporalTracker) {
                 stateRef.current.temporalTracker = new TemporalTracker();
               }
-              stateRef.current.temporalTracker.update(results.landmarks, bodyFrame, now);
+              stateRef.current.temporalTracker.update(effectiveLandmarks, bodyFrame, now);
               const motionSummary = stateRef.current.temporalTracker.getMotionSummary(currentTarget);
 
               let seqPred = null;
-              if (stateRef.current.sequenceClassifier && stateRef.current.temporalTracker.history.length >= 8) {
+              if (stateRef.current.sequenceClassifier && stateRef.current.temporalTracker.history.length >= 12) {
                 const rawFrames = stateRef.current.temporalTracker.history.map(item => ({
                   timestamp: item.timestamp,
                   hands: item.primaryHand ? [item.primaryHand, item.secondaryHand].filter(Boolean) : [],
                   body: item.body
                 }));
-                seqPred = stateRef.current.sequenceClassifier.predict(rawFrames, false);
+                seqPred = stateRef.current.sequenceClassifier.predict(rawFrames, isLeftHanded);
               }
 
-              const frameContext = {
-                hands: results.landmarks,
+              evalResult = evaluateSign({
+                hands: effectiveLandmarks,
                 body: bodyFrame,
                 rawClassifierPred: null,
                 sequencePred: seqPred
-              };
-
-              const isLeftHanded = localStorage.getItem('signcoach_lefty') === 'true';
-              evalResult = evaluateSign(frameContext, currentTarget, motionSummary, isLeftHanded);
+              }, currentTarget, motionSummary, isLeftHanded);
             } else {
-              // MODE ALPHABET (26 LETTRES) : Dactylologie dédiée (MLP + Configuration doigts)
+              // MODE ALPHABET : Zéro FaceLandmarker -> ultra-rapide (< 15ms)
+              const evalLms = isLeftHanded ? mirrorLandmarks(lms) : lms;
               evalResult = evaluateAlphabetSign({
-                landmarks: lms,
+                landmarks: evalLms,
                 targetLetter: currentTarget,
                 classifier: stateRef.current.classifier,
-                canvasWidth: canvas.width,
-                canvasHeight: canvas.height
+                canvasWidth: video.videoWidth || 640,
+                canvasHeight: video.videoHeight || 480
               });
-
-              if (evalResult.predictedClass && evalResult.predictedClass !== '—') {
-                setDetectedSign(evalResult.predictedClass);
-                setDetectedConfidence(evalResult.confidence || 0);
-              }
             }
 
-            // Hystérésis de validation temporelle (Phase 3)
+            // 3. Hystérésis de validation temporelle
             let finalStatus = evalResult.status;
             if (evalResult.status === 'validated') {
               stateRef.current.consecutiveValidFrames = (stateRef.current.consecutiveValidFrames || 0) + 1;
@@ -289,13 +273,11 @@ export function useRecognition({
               }
             }
 
-            // Alerte bords d'image affinée (E9) :
-            // Se déclenche seulement si les repères clés (poignet pt 0 ou paume pt 9)
-            // sont à < 3% du bord latéral/supérieur, et ignore le bas du cadre pour les signes torse/poitrine.
+            // 4. Alerte bords d'image affinée
             let boundaryWarning = false;
             const wristPt = lms[0];
             const palmPt = lms[9];
-            const isChestSign = ['PLEASE', 'SORRY', 'HELP', 'YES'].includes(currentTarget);
+            const isChestSign = ['PLEASE', 'SORRY', 'HELP', 'YES', 'COLD', 'LOVE'].includes(currentTarget);
 
             if (wristPt.x < 0.03 || wristPt.x > 0.97 || palmPt.x < 0.03 || palmPt.x > 0.97) {
               boundaryWarning = true;
@@ -305,55 +287,19 @@ export function useRecognition({
               boundaryWarning = true;
             }
 
-            // Mise à jour de tous les états d'UI dérivés de evalResult
-            setEvalStatus(finalStatus);
-            evalStatusRef.current = finalStatus;
-            setMatchPercent(Math.round(evalResult.score * 100));
-            setTargetConfidence(Math.round(evalResult.score * 100));
-            setFingerMatches(evalResult.fingerMatches);
-            setDetectedFingerStates(evalResult.fingerStates || {});
-            setEvaluationChecks(evalResult.checks || []);
-            setTwoHandsInfo(evalResult.twoHands);
-            setTutorBadge(evalResult.tutorBadge);
-
             const hint = boundaryWarning
-              ? "⚠️ Mains proches du bord : centrez vos mains dans l'image."
+              ? "Mains proches du bord : centrez vos mains dans l'image."
               : evalResult.primaryHint;
-            setTutorMessage(hint);
 
-            // Bandeau feedback avec hystérésis
-            let statusCandidate = null;
-            if (finalStatus === 'validated') {
-              statusCandidate = {
-                type: 'sign_recognized',
-                label: `Signe validé : ${currentTarget.replace('_', ' ')}`,
-                detail: hint,
-                color: '#10e599'
-              };
-            } else if (finalStatus === 'in_progress') {
-              statusCandidate = {
-                type: 'sign_in_progress',
-                label: evalResult.tutorBadge || 'Geste en cours...',
-                detail: hint,
-                color: '#00f0ff'
-              };
-            } else {
-              statusCandidate = {
-                type: 'sign_uncertain',
-                label: evalResult.tutorBadge || 'Ajustement requis',
-                detail: hint,
-                color: '#ffb400'
-              };
-            }
-            updateHysteresisFeedback(statusCandidate);
-
-            // Superposition 3D Three.js Main Fantôme (Ghost Hand & Squelette)
+            // 5. Superposition Three.js SYNCHRONE à chaque frame vidéo (dimension logique vidéo, indépendant du DPR)
+            const videoW = video.videoWidth || 640;
+            const videoH = video.videoHeight || 480;
             if (stateRef.current.ghostHand) {
               stateRef.current.ghostHand.updateSuperimposed(
                 targetCoords42,
                 lms,
-                canvas.width,
-                canvas.height,
+                videoW,
+                videoH,
                 lms2,
                 {
                   showGhost: isGhostActiveRef.current && Boolean(targetCoords42),
@@ -362,15 +308,62 @@ export function useRecognition({
                 }
               );
             }
+
+            // 6. Mise à jour UI React throttlé (~14 Hz) ou immédiate sur changement d'état
+            const statusChanged = finalStatus !== evalStatusRef.current;
+            if (statusChanged || now - lastUiPush >= 70) {
+              lastUiPush = now;
+              setEvalStatus(finalStatus);
+              evalStatusRef.current = finalStatus;
+              setMatchPercent(Math.round(evalResult.score * 100));
+              setTargetConfidence(Math.round(evalResult.score * 100));
+              setFingerMatches(evalResult.fingerMatches);
+              setDetectedFingerStates(evalResult.fingerStates || {});
+              setEvaluationChecks(evalResult.checks || []);
+              setTwoHandsInfo(evalResult.twoHands);
+              setTutorBadge(evalResult.tutorBadge);
+              setTutorMessage(hint);
+              setFramingAdvice(frameGuide);
+
+              if (!isWordTarget && evalResult.predictedClass && evalResult.predictedClass !== '—') {
+                setDetectedSign(evalResult.predictedClass);
+                setDetectedConfidence(evalResult.confidence || 0);
+              }
+
+              let statusCandidate = null;
+              if (finalStatus === 'validated') {
+                statusCandidate = {
+                  type: 'sign_recognized',
+                  label: `Validé : ${currentTarget.replace(/_/g, ' ')}`,
+                  detail: hint,
+                  color: '#22c55e'
+                };
+              } else if (finalStatus === 'in_progress') {
+                statusCandidate = {
+                  type: 'sign_in_progress',
+                  label: evalResult.tutorBadge || 'Geste en cours...',
+                  detail: hint,
+                  color: '#3b82f6'
+                };
+              } else {
+                statusCandidate = {
+                  type: 'sign_uncertain',
+                  label: evalResult.tutorBadge || 'Ajustement requis',
+                  detail: hint,
+                  color: '#f59e0b'
+                };
+              }
+              updateHysteresisFeedback(statusCandidate);
+            }
           } else {
-            // Aucune main visible — effacer IMMÉDIATEMENT (2 frames pour anti-flicker)
+            // Aucune main visible — masquer immédiatement le squelette/fantôme
+            if (stateRef.current.ghostHand) {
+              stateRef.current.ghostHand.hideAll();
+            }
             stateRef.current.missedHandFrames = (stateRef.current.missedHandFrames || 0) + 1;
 
-            if (stateRef.current.missedHandFrames > 2) {
-              stateRef.current.lastSeenLandmarks = null;
-              stateRef.current.lastSeenLandmarksTime = 0;
+            if (stateRef.current.missedHandFrames > 2 && evalStatusRef.current !== 'no_hand') {
               stateRef.current.consecutiveValidFrames = 0;
-              const currentTarget = targetSignRef.current;
               const isWord = PRACTICE_WORDS.includes(currentTarget);
               const emptyResult = isWord
                 ? evaluateSign({ hands: [], body: null }, currentTarget, null)
@@ -394,9 +387,6 @@ export function useRecognition({
                 detail: emptyResult.primaryHint,
                 color: '#64748b'
               });
-              if (stateRef.current.ghostHand) {
-                stateRef.current.ghostHand.hideAll();
-              }
               if (stateRef.current.temporalTracker) {
                 stateRef.current.temporalTracker.reset();
               }
@@ -407,7 +397,6 @@ export function useRecognition({
         console.warn('Erreur détection vidéo:', err);
       }
 
-      // Rendu Three.js (GhostHand)
       if (stateRef.current.ghostHand && typeof stateRef.current.ghostHand.render === 'function') {
         stateRef.current.ghostHand.render();
       }
@@ -418,9 +407,6 @@ export function useRecognition({
     render();
   };
 
-  /**
-   * Arrête la boucle d'inférence.
-   */
   const stopInference = () => {
     if (stateRef.current.animFrameId) {
       cancelAnimationFrame(stateRef.current.animFrameId);
@@ -429,7 +415,6 @@ export function useRecognition({
   };
 
   return {
-    // États
     detectedSign,
     detectedConfidence,
     fingerMatches,
@@ -446,7 +431,6 @@ export function useRecognition({
     fps,
     lightingLuminance,
     framingAdvice,
-    // Actions
     startInference,
     stopInference,
   };

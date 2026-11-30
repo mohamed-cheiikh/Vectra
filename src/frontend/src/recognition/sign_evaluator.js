@@ -355,7 +355,7 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   // CHECK 2 : Configuration des Doigts (Handshape)
   // Score continu avec tolérance large sur le pouce et poids prépondérant des 4 doigts
   // -------------------------------------------------------------------------
-  const expectedFingers = spec.handshape?.expectedFingers || null;
+  const expectedFingers = spec.handshape?.expectedFingers || spec.handshape?.dominant?.expectedFingers || null;
   const fingerMatches = {};
   const fingerScores = {};
 
@@ -465,22 +465,27 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   let locationHint = 'Emplacement conforme.';
 
   const targetAnchor = spec.location?.targetAnchor || spec.location?.startAnchor || 'neutral_space';
-  const maxAllowedDist = spec.location?.maxDistanceBodyScale || spec.location?.maxStartDistanceBodyScale || 0.60;
+  const baseMaxDist = spec.location?.maxDistanceBodyScale || spec.location?.maxStartDistanceBodyScale || 0.60;
+  // Sans PoseLandmarker, le sternum est extrapolé depuis le visage : marge élargie pour chest/sternum
+  const isChestAnchor = targetAnchor === 'chest' || targetAnchor === 'sternum';
+  const maxAllowedDist = isChestAnchor ? Math.max(baseMaxDist, 0.72) : baseMaxDist;
 
   if (body && body.scale && targetAnchor !== 'neutral_space') {
     let anchorPos = null;
     if (targetAnchor === 'chin' && body.chin) anchorPos = body.chin;
     else if (targetAnchor === 'forehead' && body.forehead) anchorPos = body.forehead;
-    else if (targetAnchor === 'chest' && body.sternum) anchorPos = body.sternum;
+    else if (isChestAnchor && (body.sternum || body.chest)) anchorPos = body.sternum || body.chest;
     else if (targetAnchor === 'mouth' && body.mouth) anchorPos = body.mouth;
 
     if (anchorPos) {
       const wrist = primaryLandmarks[0];
       const indexTip = primaryLandmarks[8];
+      const palmCenter = primaryLandmarks[9];
 
       const dWristAnchor = Math.hypot(wrist.x - anchorPos.x, wrist.y - anchorPos.y) / body.scale;
       const dTipAnchor = Math.hypot(indexTip.x - anchorPos.x, indexTip.y - anchorPos.y) / body.scale;
-      const minHandDist = Math.min(dWristAnchor, dTipAnchor);
+      const dPalmAnchor = Math.hypot(palmCenter.x - anchorPos.x, palmCenter.y - anchorPos.y) / body.scale;
+      const minHandDist = Math.min(dWristAnchor, dTipAnchor, dPalmAnchor);
 
       if (minHandDist <= maxAllowedDist * 1.15) {
         // Entre 0.65 et 1.0 de façon continue, avec marge de 15%
@@ -495,13 +500,15 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
             : 'Rapprochez vos doigts de votre menton.';
         } else if (targetAnchor === 'forehead') {
           locationHint = 'Montez votre main au niveau du front ou de la tempe.';
-        } else if (targetAnchor === 'chest') {
+        } else if (isChestAnchor) {
           locationHint = 'Placez votre main au centre de votre poitrine sous le menton.';
+        } else if (targetAnchor === 'mouth') {
+          locationHint = 'Rapprochez votre main près de votre bouche.';
         }
       }
 
-      // Contraintes de hauteur relative
-      if (spec.location?.mustBeBelowChin && body.chin && indexTip.y < body.chin.y - 0.05) {
+      // Contraintes de hauteur relative (utilise le centre de la paume pour le torse, car les doigts pointent vers le haut)
+      if (spec.location?.mustBeBelowChin && body.chin && palmCenter.y < body.chin.y - 0.04) {
         locationVal *= 0.50;
         locationHint = 'Descendez la main sur votre poitrine sous le menton.';
       }
@@ -519,12 +526,12 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
     if (targetAnchor === 'forehead') {
       locationVal = indexTip.y < 0.48 ? 0.88 : Math.max(0.25, 0.88 * Math.exp(-2.5 * (indexTip.y - 0.48)));
       if (locationVal < 0.65) locationHint = 'Montez la main vers le front ou la tempe.';
-    } else if (targetAnchor === 'chin') {
+    } else if (targetAnchor === 'chin' || targetAnchor === 'mouth') {
       const targetY = 0.44;
       const diffY = Math.abs(indexTip.y - targetY);
       locationVal = diffY < 0.18 ? 0.90 : Math.max(0.25, 0.90 * Math.exp(-3.5 * (diffY - 0.18)));
       if (locationVal < 0.65) locationHint = 'Placez le bout des doigts à hauteur du menton.';
-    } else if (targetAnchor === 'chest') {
+    } else if (isChestAnchor) {
       locationVal = wrist.y >= 0.40 ? 0.88 : Math.max(0.25, 0.88 * Math.exp(-3.0 * (0.40 - wrist.y)));
       if (locationVal < 0.65) locationHint = 'Descendez la main sur votre poitrine.';
     }
@@ -601,12 +608,12 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
       } else if (movementSpec.type === 'wrist_nod') {
         movementHint = 'Mouvement requis : hochez le poignet de haut en bas.';
       } else {
-        movementHint = 'Effectuez le mouvement de la consigne.';
+        movementHint = spec.tutorTips?.movement || 'Effectuez le mouvement de la consigne.';
       }
     }
   } else if (movementSpec.type !== 'none') {
     movementVal = 0.20;
-    movementHint = 'Mouvement requis : effectuez le geste demandé.';
+    movementHint = spec.tutorTips?.movement || 'Mouvement requis : effectuez le geste demandé.';
   }
 
   addCheck({
@@ -621,20 +628,22 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   });
 
   // -------------------------------------------------------------------------
-  // CHECK 6 (Hybride) : Probabilité du Modèle Séquentiel (Phase 3)
+  // CHECK 6 (Hybride) : Probabilité du Modèle Séquentiel (indicatif, non bloquant)
+  // Le modèle séquentiel étant entraîné sur 8 classes synthétiques, il enrichit le diagnostic
+  // sans jamais bloquer un geste humain validé sur les 5 paramètres phonologiques réels.
   // -------------------------------------------------------------------------
   const sequencePred = frameContext.sequencePred;
   let modelProb = 1.0;
-  if (sequencePred && sequencePred.probabilities && spec.type === 'word') {
+  if (sequencePred && sequencePred.probabilities && spec.type === 'word' && sequencePred.probabilities[targetKey] !== undefined) {
     modelProb = sequencePred.probabilities[targetKey] || 0.0;
     addCheck({
       id: 'sequence_model',
       label: 'Reconnaissance IA Séquentielle',
       category: 'ai',
       value: modelProb,
-      threshold: 0.55,
-      weight: 15,
-      hint: modelProb >= 0.55
+      threshold: 0.50,
+      weight: 5,
+      hint: modelProb >= 0.50
         ? 'Cinématique séquentielle reconnue par le modèle IA.'
         : `Synchronisez la trajectoire globale du signe '${targetKey}'.`,
       isMandatory: false
@@ -664,11 +673,9 @@ export function evaluateSign(frameContext = {}, signSpec = null, trackerState = 
   finalContinuousScore = Math.max(0.0, Math.min(1.0, Number(finalContinuousScore.toFixed(3))));
 
   // Détermination du statut strict hybride :
-  // Le modèle ne peut JAMAIS valider seul un mot si un obligatoire échoue.
-  const isModelConfirmed = (!sequencePred || !sequencePred.probabilities || spec.type !== 'word' || modelProb >= 0.50);
-
+  // Tous les checks phonologiques obligatoires passent ET score continu >= 0.72
   let status = 'searching';
-  if (allMandatoryPassed && finalContinuousScore >= 0.72 && isModelConfirmed) {
+  if (allMandatoryPassed && finalContinuousScore >= 0.72) {
     status = 'validated';
   } else if (finalContinuousScore >= 0.35) {
     status = 'in_progress';
