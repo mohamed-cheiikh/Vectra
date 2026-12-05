@@ -40,6 +40,7 @@ dist-ssr/
 # MediaPipe & Heavy Weights / Data
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/keypoint_asl_real.csv
 data/processed/*.parquet
 data/processed/*.csv
 !data/processed/.gitkeep
