@@ -12,7 +12,7 @@ export class AlphabetClassifier {
     // Lissage temporel (vote majoritaire sur les 5 dernières frames)
     this.historyWindow = [];
     this.windowSize = 5;
-    this.confidenceThreshold = 0.60;
+    this.confidenceThreshold = 0.50;
   }
 
   async load() {

@@ -179,9 +179,43 @@ export function useRecognition({
             } catch (_lumErr) {}
           }
 
-          let effectiveLandmarks = (results && results.landmarks && results.landmarks.length > 0)
-            ? results.landmarks
-            : null;
+          // Filtre anti-fantômes : on rejette les détections peu fiables ou géométriquement absurdes
+          let effectiveLandmarks = null;
+          if (results && results.landmarks && results.landmarks.length > 0) {
+            const kept = results.landmarks.filter((hand, i) => {
+              if (!hand || hand.length < 21) return false;
+              const score = results.handedness?.[i]?.[0]?.score;
+              if (typeof score === 'number' && score < 0.7) return false;
+              let minX = 1, maxX = 0, minY = 1, maxY = 0;
+              for (const p of hand) {
+                if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+              }
+              // Fausse main collée au bord de l'image (poignet/paume sur la bordure) : rejetée
+              const EDGE = 0.03;
+              // (le bas de l'image est toléré pour le poignet : signes sur la poitrine)
+              const onEdge = (p) => p.x < EDGE || p.x > 1 - EDGE || p.y < EDGE;
+              if (onEdge(hand[0]) || onEdge(hand[9]) || hand[9].y > 1 - EDGE) return false;
+              if (hand.filter((p) => p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1).length >= 4) return false;
+              const w = maxX - minX, h = maxY - minY;
+              if (w < 0.04 || h < 0.04) return false;       // trop petit : bruit
+              if (w > 0.95 && h > 0.95) return false;       // remplit tout l'écran : artefact
+              const aspect = w / h;
+              if (aspect > 6 || aspect < 1 / 6) return false; // forme dégénérée
+              return true;
+            });
+            effectiveLandmarks = kept.length > 0 ? kept : null;
+          }
+
+          // Confirmation : une main doit être vue 3 images d'affilée avant d'être affichée/évaluée
+          if (effectiveLandmarks) {
+            stateRef.current.seenHandFrames = (stateRef.current.seenHandFrames || 0) + 1;
+            if (stateRef.current.seenHandFrames < 3 && evalStatusRef.current === 'no_hand') {
+              effectiveLandmarks = null;
+            }
+          } else {
+            stateRef.current.seenHandFrames = 0;
+          }
 
           // Signes à deux mains : quand une main en cache une autre (HELP : poing posé sur la paume),
           // MediaPipe perd la 2e main quelques images. On garde sa dernière position ~450 ms
@@ -398,6 +432,7 @@ export function useRecognition({
             stateRef.current.missedHandFrames = (stateRef.current.missedHandFrames || 0) + 1;
 
             if (stateRef.current.missedHandFrames > 2 && evalStatusRef.current !== 'no_hand') {
+              stateRef.current.seenHandFrames = 0;
               stateRef.current.consecutiveValidFrames = 0;
               const isWord = PRACTICE_WORDS.includes(currentTarget);
               const emptyResult = isWord

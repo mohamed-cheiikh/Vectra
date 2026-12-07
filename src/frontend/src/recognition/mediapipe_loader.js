@@ -60,9 +60,10 @@ export function createHandLandmarker(options = {}) {
     {
       runningMode: 'VIDEO',
       numHands: 2,
-      minHandDetectionConfidence: 0.35,
-      minHandPresenceConfidence: 0.35,
-      minTrackingConfidence: 0.35,
+      // Seuils relevés : 0.35 produisait des mains fantômes (squelette sans main visible)
+      minHandDetectionConfidence: 0.6,
+      minHandPresenceConfidence: 0.6,
+      minTrackingConfidence: 0.5,
       ...options,
     },
     'HandLandmarker',
