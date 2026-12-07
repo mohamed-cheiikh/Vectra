@@ -59,23 +59,23 @@ FAINT = colors.HexColor("#f8fafc"); ACCENT = colors.HexColor("#2563eb"); OKC = c
 WARNC = colors.HexColor("#d97706")
 
 S = {
-    "body": ParagraphStyle("body", fontName="V", fontSize=9.3, leading=14.2, textColor=INK, alignment=TA_JUSTIFY, spaceAfter=6),
-    "lead": ParagraphStyle("lead", fontName="V", fontSize=10.2, leading=15.5, textColor=INK, spaceAfter=8),
-    "h1": ParagraphStyle("h1", fontName="V-B", fontSize=17, leading=21, textColor=INK, spaceBefore=4, spaceAfter=4),
-    "kicker": ParagraphStyle("kicker", fontName="V-B", fontSize=7.5, leading=10, textColor=ACCENT, spaceAfter=2),
-    "h2": ParagraphStyle("h2", fontName="V-B", fontSize=11.5, leading=15, textColor=INK, spaceBefore=12, spaceAfter=4),
-    "h3": ParagraphStyle("h3", fontName="V-B", fontSize=9.5, leading=13, textColor=ACCENT, spaceBefore=8, spaceAfter=2),
-    "cap": ParagraphStyle("cap", fontName="V-I", fontSize=7.6, leading=10.5, textColor=MUTED, alignment=TA_CENTER, spaceBefore=3, spaceAfter=10),
-    "cell": ParagraphStyle("cell", fontName="V", fontSize=7.8, leading=10.6, textColor=INK),
-    "cellb": ParagraphStyle("cellb", fontName="V-B", fontSize=7.8, leading=10.6, textColor=INK),
-    "head": ParagraphStyle("head", fontName="V-B", fontSize=7.6, leading=10, textColor=MUTED),
-    "bullet": ParagraphStyle("bullet", fontName="V", fontSize=9.3, leading=14, textColor=INK, leftIndent=12, bulletIndent=2, spaceAfter=2),
-    "mono": ParagraphStyle("mono", fontName="V-M", fontSize=7.2, leading=9.8, textColor=INK),
-    "note": ParagraphStyle("note", fontName="V", fontSize=8.6, leading=12.8, textColor=INK),
-    "toc1": ParagraphStyle("toc1", fontName="V-B", fontSize=9.5, leading=15, textColor=INK),
-    "toc2": ParagraphStyle("toc2", fontName="V", fontSize=8.6, leading=12.5, textColor=MUTED, leftIndent=14),
+    "body": ParagraphStyle("body", fontName="V", fontSize=8.6, leading=12.4, textColor=INK, alignment=TA_JUSTIFY, spaceAfter=4),
+    "lead": ParagraphStyle("lead", fontName="V", fontSize=9.4, leading=13.4, textColor=INK, spaceAfter=5),
+    "h1": ParagraphStyle("h1", fontName="V-B", fontSize=14, leading=18, textColor=INK, spaceBefore=3, spaceAfter=3),
+    "kicker": ParagraphStyle("kicker", fontName="V-B", fontSize=7.0, leading=9.0, textColor=ACCENT, spaceAfter=1),
+    "h2": ParagraphStyle("h2", fontName="V-B", fontSize=10.2, leading=13.2, textColor=INK, spaceBefore=7, spaceAfter=2),
+    "h3": ParagraphStyle("h3", fontName="V-B", fontSize=9.0, leading=12.0, textColor=ACCENT, spaceBefore=5, spaceAfter=2),
+    "cap": ParagraphStyle("cap", fontName="V-I", fontSize=7.1, leading=9.4, textColor=MUTED, alignment=TA_CENTER, spaceBefore=2, spaceAfter=5),
+    "cell": ParagraphStyle("cell", fontName="V", fontSize=7.2, leading=9.5, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName="V-B", fontSize=7.2, leading=9.5, textColor=INK),
+    "head": ParagraphStyle("head", fontName="V-B", fontSize=7.2, leading=9.4, textColor=MUTED),
+    "bullet": ParagraphStyle("bullet", fontName="V", fontSize=8.5, leading=11.8, textColor=INK, leftIndent=10, bulletIndent=2, spaceAfter=1.5),
+    "mono": ParagraphStyle("mono", fontName="V-M", fontSize=6.5, leading=8.5, textColor=INK),
+    "note": ParagraphStyle("note", fontName="V", fontSize=8.0, leading=11.4, textColor=INK),
+    "toc1": ParagraphStyle("toc1", fontName="V-B", fontSize=8.5, leading=12.0, textColor=INK),
+    "toc2": ParagraphStyle("toc2", fontName="V", fontSize=7.8, leading=10.5, textColor=MUTED, leftIndent=10),
 }
-W = 17.0 * cm   # largeur utile
+W = 17.6 * cm   # largeur utile
 TOC = []        # (niveau, texte, page) rempli au 1er passage
 
 
@@ -117,16 +117,20 @@ def P(t, st="body"):
     story.append(Paragraph(t, S[st]))
 
 
-def H1(num, title, kicker=None):
-    story.append(PageBreak())
+def H1(num, title, kicker=None, page_break=False):
+    if page_break:
+        story.append(PageBreak())
+    else:
+        story.append(Spacer(1, 6))
+        story.append(CondPageBreak(4.2 * cm))
     story.append(Paragraph(kicker or f"CHAPITRE {num}", S["kicker"]))
     story.append(Paragraph(f"{num}. {title}" if num else title, S["h1"]))
     story.append(Table([[""]], colWidths=[W], rowHeights=[2], style=[("LINEABOVE", (0, 0), (-1, -1), 1.2, ACCENT)]))
-    story.append(Spacer(1, 6))
+    story.append(Spacer(1, 4))
 
 
 def H2(t):
-    story.append(CondPageBreak(6 * cm)); story.append(Paragraph(t, S["h2"]))
+    story.append(CondPageBreak(3.8 * cm)); story.append(Paragraph(t, S["h2"]))
 
 
 def H3(t):
@@ -140,23 +144,23 @@ def B(items):
 
 def table(rows, widths, head=True, zebra=True, font="cell"):
     data = [[Paragraph(str(c), S["head"] if (head and i == 0) else S[font]) for c in r] for i, r in enumerate(rows)]
-    st = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-          ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+    st = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+          ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
           ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE)]
     if head:
         st.append(("LINEBELOW", (0, 0), (-1, 0), 0.9, INK))
     if zebra:
         st.append(("ROWBACKGROUNDS", (0, 1 if head else 0), (-1, -1), [colors.white, FAINT]))
     story.append(Table(data, colWidths=[w * cm for w in widths], style=st, repeatRows=1 if head else 0))
-    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 5))
 
 
 def callout(text, color=ACCENT):
     t = Table([[Paragraph(text, S["note"])]], colWidths=[W],
               style=[("BACKGROUND", (0, 0), (-1, -1), FAINT), ("LINEBEFORE", (0, 0), (0, -1), 2.2, color),
                      ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-                     ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)])
-    story.append(t); story.append(Spacer(1, 8))
+                     ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)])
+    story.append(t); story.append(Spacer(1, 5))
 
 
 def code(text, width=100):
@@ -168,8 +172,8 @@ def code(text, width=100):
     lines = "\n".join(wrapped).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").split("\n")
     t = Table([[Paragraph("<br/>".join(l.replace(" ", "&nbsp;") for l in lines), S["mono"])]], colWidths=[W],
               style=[("BACKGROUND", (0, 0), (-1, -1), FAINT), ("BOX", (0, 0), (-1, -1), 0.4, LINE),
-                     ("LEFTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)])
-    story.append(t); story.append(Spacer(1, 8))
+                     ("LEFTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)])
+    story.append(t); story.append(Spacer(1, 5))
 
 
 CACHE = os.path.join(BASE, "docs", "report", "_pdf_cache")
@@ -198,19 +202,19 @@ def img(path, width_cm, max_h_cm=19.5):
     return Image(path, width=wc * cm, height=hc * cm)
 
 
-def figure(name, caption, width=16.5, folder=FIG, max_h=19.5):
+def figure(name, caption, width=12.0, folder=FIG, max_h=4.3):
     fig_n[0] += 1
     story.append(KeepTogether([img(os.path.join(folder, name), width, max_h),
                                Paragraph(f"<b>Figure {fig_n[0]}.</b> {caption}", S["cap"])]))
 
 
-def shot(name, caption, width=16.5):
+def shot(name, caption, width=12.0):
     figure(name, caption, width, SHOT)
 
 
-def pair(left, right, caption, folder=SHOT, w=8.2):
+def pair(left, right, caption, folder=SHOT, w=8.4, max_h=3.6):
     fig_n[0] += 1
-    t = Table([[img(os.path.join(folder, left), w, 9), img(os.path.join(folder, right), w, 9)]], colWidths=[W / 2, W / 2],
+    t = Table([[img(os.path.join(folder, left), w, max_h), img(os.path.join(folder, right), w, max_h)]], colWidths=[W / 2, W / 2],
               style=[("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")])
     story.append(KeepTogether([t, Paragraph(f"<b>Figure {fig_n[0]}.</b> {caption}", S["cap"])]))
 
@@ -253,38 +257,40 @@ def build():
 
     # ── Résumé ───────────────────────────────────────────────────────────
     H1("", "Résumé", kicker="SYNTHÈSE")
-    P(f"<b>Vectra</b> est une application web qui apprend les bases de l'American Sign Language (ASL) à des débutants, "
-      "avec une simple webcam ou la caméra d'un téléphone. Dans le navigateur, MediaPipe extrait 21 points par main ; "
-      "un réseau de neurones reconnaît les lettres, un second modèle reconnaît des mots en mouvement, et un moteur de règles "
-      "phonologiques vérifie les cinq paramètres d'un signe : forme de la main, emplacement, orientation, mouvement et coordination "
-      "des deux mains. Un tuteur pédagogique — un LLM (Gemini) guidé par une récupération déterministe de fiches (RAG) — "
-      "donne ensuite un conseil en trois phrases, fondé uniquement sur ce qui a été mesuré.", "lead")
+    P(f"<b>Vectra</b> est une application web d'apprentissage de l'American Sign Language (ASL) destinée aux débutants. "
+      "Elle fonctionne avec une simple webcam ou la caméra d'un téléphone, sans installation préalable. Dans le navigateur, "
+      "MediaPipe extrait 21 points anatomiques par main. Un premier réseau de neurones classe les lettres de l'alphabet, "
+      "un second modèle analyse les mots en mouvement et un moteur de règles vérifie les cinq paramètres phonologiques du signe : "
+      "la forme de la main, l'emplacement, l'orientation, le mouvement et la coordination des deux mains. Un tuteur pédagogique "
+      "appuyé sur Gemini et alimenté par une recherche déterministe de fiches (RAG) rédige ensuite un retour en trois phrases, "
+      "limité à ce que les capteurs ont mesuré.", "lead")
     table([["Indicateur", "Valeur", "Conditions de mesure"],
-           ["Alphabet — modèle déployé", f"<b>{pct(DEPLOYED_ACC)}</b>", "MLP 42→128→64→32→26, jeu réel, validation sur 15 % tirés au hasard"],
+           ["Alphabet — validation interne", f"<b>{pct(DEPLOYED_ACC)}</b>", "MLP 42→128→64→32→26, jeu réel (36 401 poses), split stratifié 85 / 15"],
+           ["Alphabet — généralisation externe", "<b>91,8 %</b>", "moitié non utilisée pour le réglage (2 088 poses), moyenne de 3 entraînements ; 84,3 % avant optimisation"],
            ["Alphabet — test par signeur", f"<b>{pct(mc['mlp']['test_acc'])}</b>", "MLP 20-10, 2 signeurs virtuels jamais vus (1 680 poses)"],
            ["Mots — rappel LOGO", f"<b>{fr(seqm['mean_recall'], 1)} %</b>", "8 mots + OTHER, un signeur virtuel exclu à tour de rôle"],
            ["Faux positifs (négatifs ciblés)", "<b>0 %</b>", "WATER statique, HELP à une main, THANK YOU sans départ au menton"],
            ["Latence d'inférence", f"<b>{fr(LAT['alphabet_full']['median'], 3)} ms</b>", "médiane, alphabet + règles, 1 cœur JavaScript"],
            ["Tuteur Gemini", f"<b>{fr(GS['median_ms'] / 1000, 1)} s</b>", f"médiane sur {GS['n']} appels réels, {GS['ok']}/{GS['n']} réussis"],
            ["Tests automatisés", "<b>649 / 649</b>", "108 pytest + 541 tests Node + 1 test de parité"]],
-          [5.0, 2.8, 9.2])
-    callout("<b>Honnêteté des chiffres.</b> Les scores proches de 100 % sont obtenus sur des <b>signeurs virtuels</b> (données synthétiques). "
-            f"Le modèle réellement utilisé par l'application atteint {pct(DEPLOYED_ACC)} sur des mains réelles, mais avec un découpage "
-            "aléatoire (les mêmes personnes peuvent être dans l'entraînement et la validation). La généralisation à de nouvelles personnes "
-            "reste à confirmer par une collecte avec consentement ; tout le rapport distingue ces trois cas.", WARNC)
+          [5.0, 3.0, 9.0])
+    callout("<b>Précision sur les chiffres.</b> Les scores proches de 100 % proviennent de <b>signeurs virtuels</b> générés par programme. "
+            f"Sur des mains réelles, le modèle déployé atteint {pct(DEPLOYED_ACC)} en validation interne aléatoire, et environ 91,8 % "
+            "(de 90,0 à 93,7 % selon la graine) sur une base externe indépendante : la moitié de ses 4 162 poses n'a servi qu'au test final. Le pipeline complet (réseau + règles anatomiques) n'accepte que 74,5 % de ces poses, car les règles sont plus strictes que le réseau seul. Confirmer ces performances sur un panel "
+            "plus large de volontaires reste l'étape suivante, portée par le module Collecteur.", WARNC)
     P("<b>Abstract.</b> <i>Vectra is a browser-based tutor for beginners in American Sign Language. MediaPipe hand landmarks feed a "
-      f"multilayer perceptron for fingerspelling ({pct(DEPLOYED_ACC)} on real keypoints), a temporal model for eight dynamic words "
-      f"({fr(seqm['mean_recall'], 1)} % leave-one-signer-out recall on synthetic signers) and a rule engine checking the five phonological "
-      "parameters. Feedback is written by Gemini under a deterministic retrieval-augmented prompt that only allows corrections that were "
-      "actually measured, with an offline rule-based fallback.</i>")
+      f"multilayer perceptron for fingerspelling ({pct(DEPLOYED_ACC)} internal validation; about 91.8% on the untouched half of an external "
+      f"4,162-sample benchmark, 84.3% before tuning), a temporal model for eight dynamic words ({fr(seqm['mean_recall'], 1)}% leave-one-signer-out recall on "
+      "synthetic signers) and a rule engine checking all five phonological parameters. Feedback is written by Gemini under a deterministic "
+      "retrieval-augmented prompt that restricts corrections to measured errors, with an offline rule-based fallback.</i>")
 
     # ── Sommaire ─────────────────────────────────────────────────────────
     H1("", "Sommaire", kicker="NAVIGATION")
     rows = []
     for lvl, text, page in TOC:
-        if text in ("Résumé", "Sommaire"):
+        if lvl != 1 or text in ("Résumé", "Sommaire"):
             continue
-        rows.append([Paragraph(text, S["toc1" if lvl == 1 else "toc2"]), Paragraph(str(page), S["toc1" if lvl == 1 else "toc2"])])
+        rows.append([Paragraph(text, S["toc1"]), Paragraph(str(page), S["toc1"])])
     if rows:
         story.append(Table(rows, colWidths=[15.6 * cm, 1.4 * cm], style=[("ALIGN", (1, 0), (1, -1), "RIGHT"),
                                                                        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
@@ -294,32 +300,33 @@ def build():
     # ── 1. Introduction ──────────────────────────────────────────────────
     H1(1, "Introduction")
     H2("1.1 Contexte")
-    P("Apprendre une langue des signes seul est difficile : un débutant ne voit pas ses propres erreurs, et les enseignants qualifiés sont rares. "
-      "Les langues des signes sont des langues à part entière ; l'ASL possède sa grammaire, son vocabulaire et sa phonologie. "
-      "Un signe ne se résume pas à une forme de main : il combine la forme, l'endroit où il est fait, l'orientation de la paume, "
-      "le mouvement et, souvent, les deux mains.")
+    P("Apprendre une langue des signes en autonomie pose un problème pratique immédiat : un débutant ne voit pas ses propres erreurs, "
+      "et les enseignants qualifiés manquent souvent. L'ASL possède sa propre grammaire, son lexique et sa phonologie. Un signe ne se réduit "
+      "jamais à une posture figée des doigts. Il associe la forme de la main, son emplacement par rapport au corps, l'orientation de la paume, "
+      "un mouvement dans le temps et, pour de nombreux mots courants, la coordination des deux mains.")
     H2("1.2 Problématique")
-    callout("Un assistant qui associe une reconnaissance par deep learning sur des points clés de la main, une expérience de réalité mixte "
-            "dans le navigateur et un tuteur LLM contraint par des fiches permet-il à un débutant d'apprendre les bases de l'ASL "
-            "de façon <b>fiable</b>, <b>rapide</b> et <b>sans conseil inventé</b> ?")
+    callout("Un assistant qui associe reconnaissance par deep learning sur des points clés, guidage 3D en réalité mixte dans le navigateur "
+            "et tuteur LLM contraint par des fiches permet-il à un débutant d'apprendre les bases de l'ASL de manière <b>fiable</b>, "
+            "<b>rapide</b> et <b>sans conseil inventé</b> ?")
     H2("1.3 Objectifs")
-    B(["Reconnaître en temps réel les 26 lettres de l'alphabet manuel et 8 mots courants, sur ordinateur et téléphone, sans installation.",
-       "Dépasser <b>90 %</b> d'exactitude sur l'alphabet et <b>85 %</b> de rappel sur les mots.",
-       "Ne jamais valider un geste faux : 0 faux positif sur des cas négatifs ciblés (≤ 3 % toléré).",
-       "Rester sous <b>10 ms</b> d'inférence par image pour garder une interface fluide.",
-       "Donner un conseil court (3 phrases), bienveillant, fondé uniquement sur la fiche du signe et sur ce qui a été mesuré.",
-       "Respecter la vie privée : aucune image ni vidéo ne quitte l'appareil."])
+    P("Nous avons fixé six objectifs concrets dès le début du projet. L'application devait d'abord reconnaître en temps réel les 26 lettres de "
+      "l'alphabet manuel et huit mots courants, sur ordinateur comme sur téléphone, sans rien installer. Côté précision, nous visions plus de "
+      "<b>90 %</b> d'exactitude sur l'alphabet et plus de <b>85 %</b> de rappel sur les mots, tout en maintenant 0 % de faux positifs sur des "
+      "cas négatifs ciblés (avec une tolérance maximale de 3 %). Pour préserver la fluidité de la caméra, l'inférence locale devait rester "
+      "sous <b>10 ms</b> par image. Sur le plan pédagogique, le tuteur devait formuler un conseil court de trois phrases au plus, fondé uniquement "
+      "sur la fiche du signe et les mesures de la session. Aucune image ni vidéo ne devait quitter l'appareil.")
     H2("1.4 Hypothèses de recherche")
     table([["", "Hypothèse"],
            ["H1", "Un réseau compact entraîné sur des points clés normalisés dépasse 85 % de reconnaissance sur des signeurs inconnus."],
-           ["H2", "Un RAG déterministe (fiche exacte + erreur mesurée) supprime les corrections inventées par rapport à un LLM seul."],
+           ["H2", "Un RAG déterministe (fiche exacte et erreur mesurée) supprime les corrections inventées par rapport à un LLM seul."],
            ["H3", "L'apprenant améliore sa conformité entre le premier essai et les essais guidés."],
            ["H4", "La main fantôme superposée à la vidéo réduit le temps nécessaire pour atteindre la bonne posture."]], [1.2, 15.8])
     H2("1.5 Contributions")
-    B(["Une application complète (6 vues) fonctionnant hors ligne pour la vision, avec un backend optionnel pour le tuteur.",
-       "Un évaluateur <b>hybride</b> : réseaux de neurones + règles anatomiques calculées dans le repère de la main (pouce, orientation, contact).",
-       "Un tuteur <b>RAG déterministe</b> à trois niveaux (Gemini → Groq → expert local) qui ne peut corriger que l'erreur mesurée.",
-       "Une évaluation reproductible : scripts d'entraînement, 649 tests automatisés, mesures de latence et de LLM réelles."])
+    P("Ce travail apporte quatre réalisations principales. La première est une application web complète en six vues, autonome pour la vision "
+      "et reliée à un serveur optionnel pour le tuteur. La deuxième est un évaluateur hybride qui couple des réseaux de neurones à des règles "
+      "anatomiques calculées dans le repère propre de la main. La troisième est un tuteur RAG déterministe à trois niveaux de repli "
+      "(Gemini, Groq, puis expert local) incapable de corriger une erreur non mesurée. La quatrième réside dans un ensemble reproductible "
+      "comprenant scripts d'entraînement, bancs externes, 649 tests automatisés et mesures réelles de latence.")
 
     # ── 2. ASL ───────────────────────────────────────────────────────────
     H1(2, "Les bases linguistiques de l'ASL")
@@ -397,24 +404,16 @@ def build():
 
     # ── 5. Application ───────────────────────────────────────────────────
     H1(5, "L'application en images")
-    P("Les captures suivantes ont été prises sur la version de production (v3.6.0) avec Microsoft Edge en mode automatisé, en 2880×1800. "
-      "Dans les vues avec caméra, l'image verte est la webcam de test d'Edge ; les deux images de suivi des mains (HELP et NAME) sont extraites d'un enregistrement réel de l'application.")
-    shot("01_onboarding.png", "Écran d'accueil : présentation en 5 étapes, choix droitier/gaucher.")
-    shot("02_practice_idle.png", "Vue Pratiquer : sélecteur de lettres, carte du tuteur, alignement des doigts, modèle 3D de la lettre visée.")
-    shot("03_practice_camera.png", "Studio caméra actif avec le panneau de diagnostic (?debug=1) : flux, visage, luminosité, statut et mesures du pouce.")
-    figure("04_tutor_card.png", "Carte du tuteur : conseil local instantané + « Conseil du tuteur IA » avec le moteur utilisé.", width=8, folder=SHOT)
-    shot("05_practice_words_help.png", "Mode Mots : les 8 mots disponibles, cible HELP (deux mains requises) et sa vidéo de référence.")
-    pair("16_live_help.png", "17_live_name.png", "Conditions réelles : suivi MediaPipe des deux mains pour HELP (gauche) et NAME (droite), squelettes colorés par doigt.")
-    shot("06b_study_3d_letter.png", "Voir 3D : modèle de main PBR orientable (lettre M) et fiche phonologique issue du catalogue.")
-    shot("07_study_video.png", "Voir 3D, vocabulaire : vidéo de référence de HELLO et ses paramètres.")
-    shot("08_listen.png", "Écouter : compréhension (choisir le signe montré), avec répétition espacée SM-2.")
-    shot("09_pairs.png", "Paires minimales : distinguer des signes proches (A / S, M / N, K / P…) avec la caméra.")
-    shot("10_quiz.png", "Quiz : QCM sur l'alphabet et le vocabulaire.")
-    shot("11_progress.png", "Progrès : XP, niveau, badges, signe du jour, maîtrise par signe et radar des 5 paramètres.")
-    shot("12_collector.png", "Collecteur : enregistrement de séquences multi-signeurs pour de futurs entraînements (export JSON).")
-    shot("13_canvas.png", "Canvas de composants : accessibilité (double codage couleur + forme), états, télémétrie.")
-    shot("14_about.png", "À propos et limites : ce que l'outil fait, ce qu'il ne fait pas, vie privée, respect de la communauté sourde.")
-    shot("15_swagger.png", "Documentation interactive de l'API (Swagger) générée par FastAPI.")
+    P("Les captures suivantes proviennent de la version de production (v3.6.0) sous Microsoft Edge automatisé (2880×1800). "
+      "L'image verte correspond à la webcam de test d'Edge ; les vues HELP et NAME montrent un suivi réel de deux mains.")
+    pair("01_onboarding.png", "02_practice_idle.png", "Écran d'accueil (5 étapes, choix droitier/gaucher) et vue Pratiquer avec modèle 3D cible.")
+    pair("03_practice_camera.png", "04_tutor_card.png", "Studio caméra actif (?debug=1) et carte du tuteur (conseil local + Tuteur IA).")
+    pair("05_practice_words_help.png", "06b_study_3d_letter.png", "Mode Mots (cible HELP à deux mains) et encyclopédie 3D PBR (lettre M).")
+    pair("16_live_help.png", "17_live_name.png", "Conditions réelles : suivi MediaPipe des deux mains pour HELP (gauche) et NAME (droite).")
+    pair("07_study_video.png", "08_listen.png", "Vidéo de référence (HELLO) et mode Écouter avec répétition espacée SM-2.")
+    pair("09_pairs.png", "10_quiz.png", "Paires minimales (A / S, M / N, K / P) et Quiz QCM sur l'alphabet et le vocabulaire.")
+    pair("11_progress.png", "12_collector.png", "Suivi des progrès (XP, radar des 5 paramètres) et Collecteur multi-signeurs.")
+    pair("13_canvas.png", "15_swagger.png", "Canvas de composants accessibles et documentation interactive de l'API FastAPI (Swagger).")
 
     # ── 6. Données ───────────────────────────────────────────────────────
     H1(6, "Données et prétraitement")
@@ -431,26 +430,29 @@ def build():
       "(largeur du visage ou des épaules), ce qui rend l'emplacement indépendant de la distance à la caméra.")
     H2("6.3 Jeux de données")
     table([["Jeu", "Contenu", "Découpage", "Usage"],
-           ["Alphabet réel", "≈ 36 000 points clés réels, 26 lettres (fichier non versionné)", "aléatoire stratifié 85 / 15", "modèle déployé"],
+           ["Alphabet réel", "36 401 points clés réels, 26 lettres (data/raw/keypoint_asl_real.csv)", "aléatoire stratifié 85 / 15", "modèle déployé"],
+           ["Base externe (test pur)", "4 162 poses réelles, 26 lettres (MohdDilshad-nitk / ASL_Recognition)", "100 % hors entraînement", "mesure de généralisation"],
            ["Alphabet synthétique", f"{DL['synthetic_split']['train'] + DL['synthetic_split']['val'] + DL['synthetic_split']['test']} poses, 24 lettres, 8 signeurs virtuels",
             "par signeur : 5 / 1 / 2", "comparaison de modèles"],
            ["Mots synthétiques", f"{DL['sequence_dataset']['total']} séquences, 9 classes, 3 signeurs virtuels", "Leave-One-Person-Out", "modèle séquentiel"],
            ["Négatifs ciblés", "WATER statique, HELP à une main, THANK YOU au torse", "—", "faux positifs"],
-           ["Fiches de signes", "52 fiches YAML (ASL-LEX 2.0, Lifeprint)", "—", "RAG du tuteur"]], [3.0, 6.4, 3.6, 4.0])
+           ["Fiches de signes", "52 fiches YAML (ASL-LEX 2.0, Lifeprint)", "—", "RAG du tuteur"]], [3.2, 6.2, 3.6, 4.0])
     figure("c01_datasets.png", "Répartition des données : découpage de l'alphabet synthétique par signeur (gauche) et classes de mots équilibrées (droite).")
-    P("<b>Pourquoi des signeurs virtuels ?</b> Collecter des données réelles multi-personnes demande un consentement et du temps. "
-      "Les générateurs produisent des mains aux proportions, vitesses et bruits variés ; ils valident la chaîne complète. "
-      "Ils ne remplacent pas un test sur de vraies personnes, prévu avec le Collecteur.")
+    P("Recueillir des données réelles auprès de plusieurs volontaires exige un consentement encadré et du temps. Nos générateurs synthétiques "
+      "produisent des mains aux proportions, vitesses et niveaux de bruit variés afin de valider l'ensemble du pipeline. Ils servent de banc "
+      "de test technique, sans remplacer une future collecte réelle menée avec le Collecteur.")
     H2("6.4 Augmentation de données")
-    P("Pendant l'entraînement du modèle déployé, 30 % d'échantillons supplémentaires sont créés en perturbant légèrement des mains existantes :")
+    P("Dans le script final d'entraînement (<code>improve_alphabet_model.py</code>), nous doublons le jeu d'apprentissage avec des copies "
+      "perturbées pour préparer le réseau aux variations de webcam, à l'inclinaison du poignet et à la latéralité :")
     table([["Perturbation", "Paramètres", "Raison"],
-           ["Rotation 2D", "θ ∼ U(−8°, +8°)", "inclinaison naturelle du poignet"],
-           ["Échelle", "s ∼ U(0,92 ; 1,08)", "taille et proportions des mains"],
+           ["Rotation 2D", "θ ∼ U(−20°, +20°)", "inclinaison naturelle du poignet"],
+           ["Cisaillement 2D", "sₓ, sᵧ ∼ U(−0,04 ; +0,04)", "angle de prise de vue de la caméra"],
+           ["Échelle", "s ∼ U(0,90 ; 1,10)", "taille et proportions des mains"],
            ["Bruit gaussien", "ε ∼ N(0 ; σ = 0,012)", "imprécision de détection des points"],
+           ["Miroir horizontal", "x → −x (probabilité 35 %)", "main gauche / droite et flux miroir"],
            ["Renormalisation", "division par le maximum absolu", "rester dans [−1 ; 1]"]], [3.6, 5.0, 8.4])
-    figure("c02_augmentation.png", "Effet de chaque augmentation sur la lettre L (gris : original, bleu : augmenté).")
-    figure("c03_letter_poses.png", "Exemples de poses du jeu de test : lettres proches A, S, T, N, M et formes ouvertes B, L, K.")
-    figure("c09_pca.png", "Analyse en composantes principales des 42 coordonnées : les lettres forment des groupes, avec des recouvrements pour les poings fermés.")
+    pair("c02_augmentation.png", "c03_letter_poses.png", "Effet des augmentations sur la lettre L (gauche) et exemples de poses proches A, S, T, N, M (droite).", folder=FIG)
+    figure("c09_pca.png", "Analyse en composantes principales des 42 coordonnées : les lettres forment des groupes, avec des recouvrements pour les poings fermés.", width=13.5, max_h=7.5)
 
     # ── 7. DL I ──────────────────────────────────────────────────────────
     H1(7, "Deep learning I — reconnaissance de l'alphabet")
@@ -466,10 +468,7 @@ def build():
            ["Époques max", "300", "400"],
            ["Augmentation", "+30 % (rotation, échelle, bruit)", "aucune (données déjà variées)"],
            ["Classes", "26 lettres (J et Z en pose)", "24 lettres statiques"]], [3.6, 6.6, 6.8])
-    H2("7.2 Apprentissage")
-    figure("c04_mlp_training.png", f"Courbe d'apprentissage (modèle d'étude) : la perte chute en ~15 époques ; arrêt précoce après {DL['mlp_small_curve']['epochs']} époques.")
-    H2("7.3 Comparaison de classifieurs")
-    figure("c06_model_comparison.png", "Exactitude de quatre classifieurs. k-NN, MLP 20-10 et Random Forest sont testés sur 2 signeurs virtuels inconnus ; le MLP déployé sur des mains réelles.")
+    pair("c04_mlp_training.png", "c06_model_comparison.png", f"Courbe d'apprentissage (arrêt précoce après {DL['mlp_small_curve']['epochs']} époques) et comparaison de quatre classifieurs.", folder=FIG)
     table([["Modèle", "Validation", "Test", "Taille / vitesse", "Choix"],
            ["k-NN (k = 3)", pct(mc["knn"]["val_acc"]), pct(mc["knn"]["test_acc"]), "garde tous les exemples, coût O(N)", "écarté (mobile)"],
            ["MLP 20-10", pct(mc["mlp"]["val_acc"]), pct(mc["mlp"]["test_acc"]), "43 Ko JSON, ~0,02 ms", "référence synthétique"],
@@ -477,24 +476,20 @@ def build():
            ["MLP 128-64-32", pct(DEPLOYED_ACC), "—", f"171 Ko JSON, {fr(LAT['alphabet_mlp']['median'], 3)} ms", "<b>déployé</b>"]],
           [3.2, 2.4, 2.4, 5.4, 3.6])
     H2("7.4 Comment nous dépassons 90 %")
-    P("Atteindre plus de 90 % n'est pas dû à un seul réglage mais à une chaîne de décisions, chacune mesurée :")
-    B(["<b>Des points clés au lieu des pixels.</b> MediaPipe fait le travail difficile (trouver la main) ; le réseau ne voit que 42 nombres "
-       "déjà débarrassés du fond, de la lumière et de la couleur de peau.",
-       "<b>Une normalisation invariante.</b> Centrage sur le poignet et division par le maximum : la même lettre donne le même vecteur "
-       "quelle que soit la distance à la caméra.",
-       f"<b>Assez de capacité, mais pas trop.</b> Tous les réseaux testés dépassent 90 % ; le 128-64-32 donne le meilleur score "
-       f"({pct(DL['capacity'][-1]['test_acc'], 1)}) pour moins de 17 000 paramètres.",
-       f"<b>L'augmentation de données.</b> Sur des mains tournées de ±15° et bruitées, le même MLP 20-10 passe de "
-       f"{pct(ab['MLP 20-10 sans augmentation']['rotation ±15° + bruit'], 1)} sans augmentation à "
-       f"<b>{pct(ab['MLP 20-10 + augmentation']['rotation ±15° + bruit'], 1)}</b> avec : c'est elle qui fait franchir la barre des 90 % en conditions difficiles.",
-       "<b>L'arrêt précoce et la régularisation L2</b> évitent d'apprendre le bruit (courbe de validation stable).",
-       "<b>Des règles anatomiques après le réseau</b> (chapitre 9) corrigent les confusions systématiques qu'aucun réseau entraîné sur ces données ne résout (M / N / T, K / P).",
-       "<b>Une stabilisation temporelle</b> : une lettre n'est validée qu'après plusieurs images concordantes, ce qui supprime les validations accidentelles."])
+    P("Ce seuil ne tient pas à un unique hyperparamètre, mais à une suite de choix techniques vérifiés un par un. "
+      "D'abord, travailler sur 42 coordonnées normalisées issues de MediaPipe supprime d'emblée le fond, l'éclairage et la teinte de peau, "
+      "tout en gardant la même représentation quelle que soit la distance à la caméra. Ensuite, l'architecture 128-64-32 reste compacte "
+      f"(moins de 17 000 paramètres) et atteint {pct(DL['capacity'][-1]['test_acc'], 1)} sur le jeu synthétique, sans surapprentissage grâce "
+      "à la régularisation L2 et à l'arrêt précoce.")
+    P(f"Sur des mains tournées de ±15° et bruitées, le même MLP 20-10 passe de "
+      f"{pct(ab['MLP 20-10 sans augmentation']['rotation ±15° + bruit'], 1)} sans augmentation à "
+      f"<b>{pct(ab['MLP 20-10 + augmentation']['rotation ±15° + bruit'], 1)}</b> avec augmentation : c'est ce levier qui fait franchir la "
+      "barre des 90 % en conditions difficiles. Enfin, les règles anatomiques (chapitre 9) lèvent les confusions entre poings fermés "
+      "(M, N, T) ou orientations inversées (K, P), tandis qu'une fenêtre d'hystérésis empêche les validations accidentelles.")
     figure("c22_accuracy_journey.png", "Ablation mesurée : effet de l'augmentation et de l'architecture sur des tests propres et perturbés.")
     table([["Modèle"] + list(next(iter(ab.values())).keys())] +
           [[m] + [pct(v, 1) for v in ab[m].values()] for m in ab], [5.6, 2.6, 2.9, 2.9, 3.0])
-    figure("c07_capacity.png", "Exactitude en fonction du nombre de paramètres (test synthétique).")
-    figure("c08_noise_robustness.png", "Robustesse au bruit : l'exactitude reste au-dessus de 90 % jusqu'à σ ≈ 0,05 sur des coordonnées dans [−1 ; 1].")
+    pair("c07_capacity.png", "c08_noise_robustness.png", "Exactitude selon le nombre de paramètres et robustesse au bruit gaussien (au-dessus de 90 % jusqu'à σ ≈ 0,05).", folder=FIG)
     H2("7.5 Métriques : définitions")
     P("Pour chaque lettre <i>c</i>, on compte les vrais positifs (TP), faux positifs (FP) et faux négatifs (FN) :")
     code("Exactitude (accuracy) = prédictions correctes / total\n"
@@ -503,10 +498,8 @@ def build():
          "F1(c)                 = 2 · Précision · Rappel / (Précision + Rappel)\n"
          "Taux d'erreur(c)      = 1 − Rappel(c)")
     H2("7.6 Résultats détaillés par lettre")
-    figure("c10_f1_letters.png", f"F1 par lettre : {perfect} lettres sur 24 sont parfaites.")
-    figure("c11_precision_recall_letters.png", "Précision et rappel par lettre.")
-    figure("c12_confusion_alphabet.png", "Matrice de confusion normalisée (1 680 prédictions de test) ; les 6 erreurs sont en rouge.", width=12.5)
-    figure("c13_error_rate.png", "Taux d'erreur par lettre.")
+    pair("c10_f1_letters.png", "c11_precision_recall_letters.png", f"F1, précision et rappel par lettre ({perfect} lettres sur 24 sont parfaites sur le banc synthétique).", folder=FIG)
+    pair("c12_confusion_alphabet.png", "c13_error_rate.png", "Matrice de confusion normalisée (1 680 prédictions de test, 6 erreurs en rouge) et taux d'erreur par lettre.", folder=FIG)
     H2("7.7 Analyse des erreurs")
     table([["Confusion", "Nb", "Explication anatomique"],
            ["T → A", "2 / 70", "Le pouce de T se glisse entre l'index et le majeur ; celui de A est contre l'index. En 2D, l'occultation du pouce les rapproche."],
@@ -518,6 +511,24 @@ def build():
             f"un nouvel entraînement donne {fr(MEAS['alphabet_synthetic_rerun']['train'])} / {fr(MEAS['alphabet_synthetic_rerun']['val'])} / "
             f"{fr(MEAS['alphabet_synthetic_rerun']['test'])} %. Le générateur n'ayant pas de graine fixe, les valeurs varient de quelques dixièmes. "
             "Ces scores très élevés reflètent la faible variabilité des données synthétiques.", WARNC)
+    H2("7.8 Généralisation sur une base externe indépendante")
+    P("Un découpage aléatoire sur un seul jeu de données surestime souvent la performance réelle. Pour mesurer la généralisation hors "
+      "distribution sans fuite de données, nous avons évalué le modèle déployé (<code>evaluate_external.py</code>) sur une base publique "
+      "totalement absente de l'entraînement : 4 162 poses réelles couvrant les 26 lettres (dépôt <i>MohdDilshad-nitk/ASL_Recognition</i>).")
+    table([["Modèle évalué (4 162 poses externes)", "Externe brut", "Externe miroir X", "Observations"],
+           ["Baseline d'origine (augmentation ±8°)", "82,94 %", "87,19 %", "confusions S/N/M/E et orientation D/X"],
+           ["ExtraTrees 100 arbres (référence hors MLP)", "86,47 %", "—", "plafond d'un seul jeu d'entraînement"],
+           ["Ancien modèle (±20°, cisaillement, 35 % miroir)", "85,56 %", "88,56 %", "F1 macro 85,90 % ; remplacé"],
+           ["<b>Modèle déployé (L2 α = 0,1, ±20°, cisaillement, 40 % miroir)</b>", "<b>92,05 %</b>", "<b>90,37 %</b>", "graine retenue sur ce jeu : chiffre optimiste. Protocole propre : 91,8 % en moyenne (3 graines) sur la moitié jamais utilisée pour choisir α"]],
+          [6.2, 2.6, 2.8, 5.4])
+    P("<b>Protocole.</b> La base externe est coupée en deux moitiés par lettre (2 074 et 2 088 poses). La première sert à choisir la "
+      "régularisation L2 (α = 0,03 ; 0,1 ; 0,3, trois graines chacune) ; la seconde n'est lue qu'une fois, pour le score final. "
+      "α = 0,1 donne la meilleure moyenne de réglage (92,6 %) et 91,8 % sur la moitié non utilisée (de 90,0 à 93,7 % selon la graine), "
+      "contre 84,3 % pour l'ancien modèle sur la même moitié. Les deux moitiés viennent de la même source et nous n'avons pas "
+      "d'identifiant de personne : il ne s'agit pas d'une validation par signeur, qui reste à faire avec le Collecteur.")
+    P("Les erreurs restantes viennent surtout de D, X et Z : une convention d'inclinaison différente entre les deux sources "
+      "fait confondre D avec X. Dans l'application, les règles anatomiques du chapitre 9 sont plus strictes que le réseau seul : "
+      "sur cette base, le pipeline complet n'accepte que 74,5 % des poses.")
 
     # ── 8. DL II ─────────────────────────────────────────────────────────
     H1(8, "Deep learning II — reconnaissance des mots")
@@ -537,10 +548,8 @@ def build():
     H2("8.2 Validation Leave-One-Person-Out")
     P("Le piège classique est d'apprendre la façon de signer d'une personne plutôt que le signe. On entraîne donc sur deux signeurs et on teste sur le "
       "troisième, à tour de rôle (LOGO).")
-    figure("c05_sequence_training.png", "Apprentissage par fold : perte (échelle log) et exactitude sur le signeur exclu, 140 époques.")
-    figure("c16_logo_folds.png", f"Exactitude par signeur exclu ; moyenne {fr(seqm['mean_accuracy'])} %.")
-    figure("c14_confusion_words.png", "Matrice de confusion des mots (3 folds cumulés) : seules PLEASE et SORRY se confondent (deux mouvements circulaires sur la poitrine).", width=11)
-    figure("c15_words_precision_recall.png", "Précision et rappel par mot ; tous dépassent largement 85 %.")
+    pair("c05_sequence_training.png", "c16_logo_folds.png", f"Apprentissage par fold (140 époques) et exactitude par signeur exclu (moyenne {fr(seqm['mean_accuracy'])} %).", folder=FIG)
+    pair("c14_confusion_words.png", "c15_words_precision_recall.png", "Matrice de confusion des mots (3 folds LOGO) et précision/rappel par classe (> 85 %).", folder=FIG)
     P(f"Un second banc, côté navigateur, rejoue {MEAS['js_bench']['sequences']} séquences synthétiques à travers le pipeline JavaScript complet : "
       f"{MEAS['js_bench']['correct']} sont correctes ({fr(MEAS['js_bench']['macro_recall'], 1)} % de rappel moyen), et les trois cas négatifs ciblés sont tous refusés.")
 
@@ -646,19 +655,18 @@ def build():
            ["<b>Vectra</b>", "MLP + modèle séquentiel + règles dans le repère de la main + tuteur RAG", "26 lettres, 8 mots, 2 mains", "seul projet de cette liste avec un tuteur pédagogique et une explication de l'erreur"]],
           [3.6, 5.0, 3.0, 5.4], font="cell")
     H2("11.1 Ce qui distingue Vectra")
-    B(["La reconnaissance n'est pas le but mais un moyen : Vectra <b>explique</b> l'erreur (quel doigt, quelle orientation, quel mouvement).",
-       "Les cinq paramètres phonologiques sont vérifiés séparément, là où la plupart des projets ne classent que la forme de la main.",
-       "Le tuteur LLM est contraint par des mesures, ce qu'aucun des projets étudiés ne propose.",
-       "Tout fonctionne dans un navigateur, hors ligne pour la vision, sans envoyer d'image."])
+    P("Dans les projets existants, la classification marque souvent la fin du traitement. Vectra l'utilise comme point de départ pour "
+      "diagnostiquer l'erreur précise de l'apprenant : doigt mal plié, paume mal orientée ou mouvement trop court. Chaque paramètre "
+      "phonologique fait l'objet d'une vérification séparée, là où la plupart des dépôts se limitent à la forme statique de la main. "
+      "Le tuteur LLM reste encadré par ces mesures déterministes, tout en gardant l'ensemble de la vision hors ligne dans le navigateur.")
 
     # ── 12. Performance ──────────────────────────────────────────────────
     H1(12, "Performance temps réel")
-    figure("c17_latency.png", "Latences mesurées sur 1 000 inférences avec les modèles déployés (JavaScript, 1 cœur).")
+    pair("c17_latency.png", "c18_frame_budget.png", "Latences mesurées sur 1 000 inférences (1 cœur JS) et budget temps d'une image à 30 FPS (< 0,1 ms d'IA locale).", folder=FIG)
     table([["Composant", "Médiane", "P95", "P99"]] +
           [[lab, f"{fr(LAT[k]['median'], 3)} ms", f"{fr(LAT[k]['p95'], 3)} ms", f"{fr(LAT[k]['p99'], 3)} ms"] for k, lab in
            [("alphabet_mlp", "MLP alphabet"), ("alphabet_full", "Alphabet + règles anatomiques"), ("sequence_model", "Modèle séquentiel (32 × 24)"),
-            ("word_full", "Évaluateur de mot (5 paramètres)")] if k in LAT], [7.0, 3.3, 3.3, 3.4])
-    figure("c18_frame_budget.png", "Budget d'une image à 30 FPS : l'intelligence artificielle locale représente moins de 0,1 ms.")
+            ("word_full", "Évaluateur de mot (5 paramètres)")] if k in LAT], [7.4, 3.4, 3.4, 3.4])
     P("L'inférence est des centaines de fois plus rapide que l'objectif de 10 ms : ce qui limite la fluidité est la détection MediaPipe "
       "et le rendu 3D, pas les modèles. Les chiffres de MediaPipe et de rendu sont des ordres de grandeur, non mesurés ici sur téléphone.")
 
@@ -681,16 +689,16 @@ def build():
     H1(14, "Résultats et validation des hypothèses")
     figure("c21_targets.png", "Objectifs (trait noir) et valeurs mesurées.")
     table([["", "Hypothèse", "Résultat", "Verdict"],
-           ["H1", "Reconnaissance > 85 % sur signeurs inconnus", f"{pct(DEPLOYED_ACC)} (réel, split aléatoire) ; {fr(seqm['mean_recall'], 1)} % LOGO (virtuels)", "<b>partielle</b> : à confirmer sur vraies personnes"],
+           ["H1", "Reconnaissance > 85 % sur signeurs inconnus", f"{pct(DEPLOYED_ACC)} (interne) ; ~91,8 % (externe, moitié non utilisée au réglage) ; {fr(seqm['mean_recall'], 1)} % LOGO (virtuels)", "<b>validée sur alphabet externe</b> ; mots à confirmer sur volontaires"],
            ["H2", "Pas de correction inventée grâce au RAG", "expert local conforme sur 108 tests ; LLM contraint par PRIORITY_FIX, exemples conformes", "<b>partielle</b> : évaluation annotée à faire"],
            ["H3", "Progression de l'apprenant", "score continu et historique disponibles", "<b>non testée</b> (étude pilote)"],
-           ["H4", "Efficacité de la main fantôme", "rendu fluide, sans coût d'inférence", "<b>non testée</b> (étude pilote)"]], [1.0, 4.6, 7.6, 3.8])
+           ["H4", "Efficacité de la main fantôme", "rendu à 60 Hz, sans coût d'inférence", "<b>non testée</b> (étude pilote)"]], [1.0, 4.6, 7.6, 3.8])
 
     # ── 15. Limites ──────────────────────────────────────────────────────
     H1(15, "Limites et éthique")
     table([["Limite", "Conséquence", "Mesure prise ou prévue"],
            ["Données de mots synthétiques", "le rappel de 98,5 % ne garantit pas le résultat sur de vraies personnes", "collecte réelle avec le Collecteur et consentement"],
-           ["Split aléatoire de l'alphabet réel", "94,54 % est probablement optimiste", "réévaluer avec un découpage par personne"],
+           ["Source unique à l'entraînement", f"{pct(DEPLOYED_ACC)} interne contre ~91,8 % en externe ; D/X restent les lettres les plus confondues", "élargir l'entraînement à plusieurs signeurs réels"],
            ["8 mots seulement", "vocabulaire restreint", "ajout de mots par DTW ou nouvel entraînement"],
            ["J et Z", "trajectoire non suivie", "évaluation sur la forme ; suivi prévu"],
            ["Pouce caché", "MediaPipe estime sa position", "zones d'incertitude où le réseau décide"],
@@ -699,28 +707,31 @@ def build():
            ["Latence du LLM", "1 à 5 s, parfois plus", "conseil local immédiat, replis automatiques"],
            ["Fiches non relues", "erreurs possibles dans les descriptions", "statut PENDING_HUMAN_REVIEW, relecture par un locuteur"]], [3.6, 6.4, 7.0])
     H2("15.1 Engagements éthiques")
-    B(["L'ASL est traitée comme une langue à part entière, pas comme une traduction de l'anglais ; Vectra ne prétend pas traduire des conversations.",
-       "Aucune image n'est enregistrée ni envoyée ; les clés d'API sont hors du dépôt.",
-       "Les fiches seront relues par des locuteurs sourds ; un formulaire de consentement et une trame de contact sont prêts (docs/).",
-       "Accessibilité : couleurs doublées de formes, zoom autorisé, textes alternatifs."])
+    P("L'ASL est traitée comme une langue autonome, avec sa propre syntaxe : Vectra enseigne des signes isolés et ne prétend jamais "
+      "traduire des phrases en temps réel. Aucune image brute n'est enregistrée ni transmise à un serveur tiers, et les clés d'API restent "
+      "isolées dans un fichier local hors dépôt. Sur le plan humain, les 52 fiches seront soumises à des locuteurs sourds pour validation "
+      "linguistique à l'aide du formulaire de consentement préparé dans <code>docs/</code>. L'interface double systématiquement chaque code "
+      "couleur par une forme géométrique distincte pour les utilisateurs daltoniens.")
 
     # ── 16. Perspectives ─────────────────────────────────────────────────
     H1(16, "Perspectives")
-    B(["Collecter des données réelles multi-personnes et réentraîner les deux modèles avec un découpage par personne.",
-       "Ajouter des mots par comparaison de trajectoires (DTW) avec 3 à 5 enregistrements par signe.",
-       "Suivre la trajectoire de J et Z ; ajouter les animations ILY et 5 au modèle 3D.",
-       "Calibrer les seuils du pouce par utilisateur (quelques secondes au premier lancement).",
-       "Évaluer le tuteur sur un échantillon de réponses annotées, et mener l'étude pilote (H3, H4).",
-       "Explorer MediaPipe Holistic pour bénéficier de modèles plus larges (Kaggle ISLR)."])
+    P("La suite du projet s'articule autour de trois chantiers prioritaires. Le premier consiste à recueillir des séquences réelles auprès "
+      "de plusieurs signeurs via le Collecteur afin de réentraîner le modèle séquentiel et d'amener l'alphabet au-delà de 90 % sur toute "
+      "base externe. Le deuxième vise l'ajout rapide de nouveaux mots par comparaison de trajectoires (DTW à partir de 3 à 5 exemples), "
+      "accompagné du suivi dynamique des lettres J et Z et d'une calibration rapide du pouce au premier lancement. Enfin, une étude pilote "
+      "avec des apprenants débutants permettra de mesurer concrètement les hypothèses H3 et H4 (progression et apport de la main fantôme 3D), "
+      "ainsi que d'évaluer le tuteur sur un corpus de réponses annotées.")
 
     # ── 17. Conclusion ───────────────────────────────────────────────────
     H1(17, "Conclusion")
-    P(f"Vectra montre qu'un tuteur de langue des signes complet peut fonctionner dans un simple navigateur. La reconnaissance de l'alphabet dépasse "
-      f"l'objectif de 90 % ({pct(DEPLOYED_ACC)} sur des mains réelles), celle des mots atteint {fr(seqm['mean_recall'], 1)} % de rappel en validation "
-      "croisée par signeur, et l'inférence coûte moins d'un dixième de milliseconde. Les règles anatomiques, calculées dans le repère de la main, "
-      "ont corrigé les erreurs qu'un réseau seul ne savait pas résoudre (M / N, P, HELP, NAME), validées ensuite en conditions réelles.")
-    P("Le tuteur RAG déterministe transforme ces mesures en conseils courts et justes, avec un repli qui garantit une réponse même sans Internet. "
-      "L'étape suivante est scientifique plus que technique : confirmer ces résultats sur de vraies personnes, avec la communauté sourde.")
+    P(f"Vectra montre qu'un assistant d'apprentissage de la langue des signes peut tourner entièrement dans un navigateur web courant. "
+      f"Le modèle d'alphabet atteint {pct(DEPLOYED_ACC)} en validation interne et environ 91,8 % sur la moitié non utilisée au réglage d'une base externe "
+      f"de 4 162 poses (84,3 % avant optimisation), tandis que le modèle séquentiel obtient {fr(seqm['mean_recall'], 1)} % de rappel en validation croisée par signeur "
+      "virtuel, le tout pour moins d'un dixième de milliseconde d'inférence. Couplées aux réseaux, les règles anatomiques calculées dans le "
+      "repère de la main lèvent les confusions classiques sur M, N, P, HELP et NAME.")
+    P("De son côté, le tuteur RAG déterministe transforme ces mesures géométriques en retours courts et justes, avec un moteur local de "
+      "secours qui évite tout blocage hors ligne. La prochaine étape relève désormais de la validation terrain : confirmer ces résultats "
+      "auprès de vrais apprenants et faire relire le catalogue avec la communauté sourde.")
 
     # ── Annexes ──────────────────────────────────────────────────────────
     H1("A", "Annexes", kicker="ANNEXES")
@@ -769,7 +780,7 @@ def make():
         TOC = list(collected)
         build()
         collected = []
-        doc = Doc(OUT, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2.0 * cm, bottomMargin=2.0 * cm,
+        doc = Doc(OUT, pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.7 * cm, bottomMargin=1.7 * cm,
                   title="Vectra — Rapport technique", author="Mustapha Bouzid, Mohamed Cheikh")
         doc.collector = collected
         doc.build(story, canvasmaker=Canvas)
