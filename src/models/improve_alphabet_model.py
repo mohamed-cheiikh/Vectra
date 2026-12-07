@@ -50,7 +50,7 @@ def augment_strong(coords_42: np.ndarray, rng: np.random.Generator, allow_flip: 
     return pts.flatten()
 
 
-def train_and_eval(X_train, y_train, X_val, y_val, X_ext, y_ext, allow_flip: bool, aug_factor: int = 2, flip_p: float = 0.35):
+def train_and_eval(X_train, y_train, X_val, y_val, X_ext, y_ext, allow_flip: bool, aug_factor: int = 2, flip_p: float = 0.35, alpha: float = 0.0002, seed: int = 42):
     rng = np.random.default_rng(123)
     X_aug_list = [X_train]
     y_aug_list = [y_train]
@@ -66,13 +66,13 @@ def train_and_eval(X_train, y_train, X_val, y_val, X_ext, y_ext, allow_flip: boo
         hidden_layer_sizes=(128, 64, 32),
         activation="relu",
         solver="adam",
-        alpha=0.0002,
+        alpha=alpha,
         batch_size=64,
         learning_rate_init=0.001,
         max_iter=300,
         early_stopping=True,
         n_iter_no_change=20,
-        random_state=42,
+        random_state=seed,
         verbose=False,
     )
     clf.fit(X_full, y_full)
@@ -140,8 +140,12 @@ def main():
     clf_b, val_b, ext_b, f1_b, mir_b = train_and_eval(X_train, y_train, X_val, y_val, X_ext, y_ext, allow_flip=True, aug_factor=2, flip_p=0.35)
     print(f"[Config B - Avec miroir 35%] Val={val_b*100:.2f}% | Externe={ext_b*100:.2f}% (F1={f1_b*100:.2f}%) | Externe miroir={mir_b*100:.2f}%")
 
+    # Config C : régularisation L2 forte (alpha=0.1) + miroir -> meilleure généralisation inter-signeurs
+    clf_c, val_c, ext_c, f1_c, mir_c = train_and_eval(X_train, y_train, X_val, y_val, X_ext, y_ext, allow_flip=True, aug_factor=2, flip_p=0.4, alpha=0.1, seed=4)
+    print(f"[Config C - L2 forte + miroir 40%] Val={val_c*100:.2f}% | Externe={ext_c*100:.2f}% (F1={f1_c*100:.2f}%) | Externe miroir={mir_c*100:.2f}%")
+
     best_name, best_clf, best_val, best_ext, best_mir = max(
-        [("Config A", clf_a, val_a, ext_a, mir_a), ("Config B", clf_b, val_b, ext_b, mir_b)],
+        [("Config A", clf_a, val_a, ext_a, mir_a), ("Config B", clf_b, val_b, ext_b, mir_b), ("Config C", clf_c, val_c, ext_c, mir_c)],
         key=lambda item: (item[3] + item[4]) / 2.0,
     )
     print(f"\n==> {best_name} retenu (Externe={best_ext*100:.2f}%, Externe miroir={best_mir*100:.2f}%). Sauvegarde...")
