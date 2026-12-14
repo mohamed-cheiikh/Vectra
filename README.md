@@ -20,6 +20,30 @@
 
 L'application combine vision par ordinateur en temps réel, réalité mixte web (Three.js), reconnaissance hybride (règles phonologiques + réseaux de neurones légers) et un tuteur pédagogique intelligent alimenté par un LLM (Gemini 3.1 Flash-Lite / Groq Llama 3.3, configurables via `.env`) couplé à une récupération déterministe des fiches de signes.
 
+---
+
+## ⚡ Démarrage Rapide (Lancer & Tester en 2 minutes)
+
+**Prérequis :** Node.js 18+ et Python 3.10+.
+
+```bash
+# 1. Cloner et entrer dans le dossier
+git clone https://github.com/mohamed-cheiikh/Mini-Projet.git
+cd Mini-Projet
+
+# 2. Installer les dépendances (racine, frontend et backend)
+npm install
+npm run install:all
+python -m pip install -r src/backend/requirements.txt
+
+# 3. Lancer l'application complète (Backend :8000 + Frontend :5173)
+npm run dev
+```
+
+* Ouvrir **`https://localhost:5173`** dans Chrome ou Edge (accepter l'avertissement du certificat HTTPS auto-signé une seule fois pour autoriser la webcam).
+* **Sans clé API :** le tuteur pédagogique bascule automatiquement sur l'expert local déterministe (`< 1 ms`). Pour activer Gemini/Groq, copier `.env.example` vers `.env` et renseigner `GEMINI_API_KEY`.
+* **Lancer tous les tests :** `npm test` (exécute les 108 tests `pytest` puis toutes les suites Node.js).
+
 ```mermaid
 flowchart TD
     subgraph Frontend ["Frontend Web Client (React 19 + Vite + Three.js)"]
@@ -132,7 +156,7 @@ Autre option étudiée : le modèle gagnant du concours Kaggle *Isolated Sign La
 
 | Modèle | Données | Protocole | Exactitude | Utilisé par l'app ? |
 | :--- | :--- | :--- | :--- | :--- |
-| **MLP 42→128→64→32→26** (`train_real_alphabet.py`) | Jeu réel de points clés (`data/raw/keypoint_asl_real.csv`, non versionné) | Découpage **aléatoire stratifié** 85/15 (pas par personne) | **94,54 %** (validation) | ✅ **Oui** (`public/models/alphabet_weights.json`) |
+| **MLP 42→128→64→32→26** (`train_real_alphabet.py` / `improve_alphabet_model.py`) | Jeu réel de points clés (`data/raw/keypoint_asl_real.csv`) + évaluation externe (`data/external/asl_recognition_keypoint.csv`, 4 162 poses) | Découpage stratifié 85/15 + généralisation externe sur 2 moitiés | **92,02 %** (interne) / **~91,8 %** externe (**92,05 %** exporté) | ✅ **Oui** (`public/models/alphabet_weights.json`) |
 | MLP 42→20→10→24 (`train_alphabet.py`) | **Synthétique** : 8 signeurs virtuels × 35 × 24 lettres (`generate_dataset.py`) | Par signeur virtuel (test = 2 signeurs, 1 680 poses) | 99,64 % (test) | ❌ Non (`models/web_exported/`) |
 
 ### Mots (classifieur séquentiel, 8 mots + OTHER)
@@ -158,7 +182,7 @@ Autre option étudiée : le modèle gagnant du concours Kaggle *Isolated Sign La
 
 ## 📄 Rapport technique
 
-Le rapport complet ([`Vectra_Rapport_Technique.pdf`](Vectra_Rapport_Technique.pdf) : 46 pages, 32 figures, 18 captures) est généré à partir des mesures du dépôt :
+Le rapport complet ([`Vectra_Rapport_Technique.pdf`](Vectra_Rapport_Technique.pdf) : 21 pages, figures, captures d'application et extraits de code des fonctionnalités principales) est généré à partir des mesures du dépôt :
 
 ```bash
 python generate_vectra_figures.py          # figures (docs/report/figures)
@@ -298,7 +322,7 @@ Vectra/
 ### 1. Cloner le Dépôt
 
 ```bash
-git clone git@github.com:mohamed-cheiikh/Mini-Projet.git
+git clone https://github.com/mohamed-cheiikh/Mini-Projet.git
 cd Mini-Projet
 ```
 
