@@ -182,12 +182,12 @@ Autre option étudiée : le modèle gagnant du concours Kaggle *Isolated Sign La
 
 ## 📄 Rapport technique
 
-Le rapport complet ([`Vectra_Rapport_Technique.pdf`](Vectra_Rapport_Technique.pdf) : 21 pages, figures, captures d'application et extraits de code des fonctionnalités principales) est généré à partir des mesures du dépôt :
+Le rapport complet ([`Vectra_Rapport_Technique.pdf`](Vectra_Rapport_Technique.pdf), également copié dans `docs/report/Vectra_Rapport_Technique.pdf` : 21 pages, figures, captures d'application et extraits de code des fonctionnalités principales) rassemble l'ensemble des mesures du dépôt.
+
+Pour re-mesurer les latences d'inférence en JavaScript :
 
 ```bash
-python generate_vectra_figures.py          # figures (docs/report/figures)
 node src/frontend/tests/bench_latency.mjs  # latences (docs/report/latency_metrics.json)
-python generate_vectra_report.py           # PDF
 ```
 
 ---
