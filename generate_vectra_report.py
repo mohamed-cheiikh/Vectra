@@ -219,6 +219,66 @@ def pair(left, right, caption, folder=SHOT, w=8.4, max_h=3.6):
     story.append(KeepTogether([t, Paragraph(f"<b>Figure {fig_n[0]}.</b> {caption}", S["cap"])]))
 
 
+def render_code_shot(rel_path, start_line, end_line, out_name, lang="js"):
+    """Rend un extrait réel du dépôt en capture d'éditeur PNG haute résolution."""
+    import re as _re
+    from PIL import ImageDraw, ImageFont
+    src_path = os.path.join(BASE, rel_path.replace("/", os.sep))
+    with open(src_path, encoding="utf-8") as f:
+        lines = f.read().splitlines()[start_line - 1:end_line]
+    font_path = "C:/Windows/Fonts/consola.ttf"
+    font = ImageFont.truetype(font_path, 19) if os.path.exists(font_path) else ImageFont.load_default()
+    font_hdr = ImageFont.truetype(font_path, 17) if os.path.exists(font_path) else font
+    w = max(1360, max((len(l) * 11 + 110 for l in lines), default=1360))
+    lh, pad_x, hdr_h, pad_b = 26, 22, 42, 18
+    h = hdr_h + len(lines) * lh + pad_b
+    im = PILImage.new("RGB", (w, h), (24, 26, 33))
+    draw = ImageDraw.Draw(im)
+    draw.rectangle([0, 0, w, hdr_h], fill=(34, 38, 48))
+    for idx, col in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
+        cx = 18 + idx * 20
+        draw.ellipse([cx, 14, cx + 12, 26], fill=col)
+    draw.text((88, 12), f"{rel_path}  (L{start_line}–{end_line})", font=font_hdr, fill=(180, 190, 208))
+
+    kw = ({"def", "return", "if", "elif", "else", "for", "in", "not", "and", "or", "is", "None", "True", "False", "class"}
+          if lang == "py" else
+          {"const", "let", "var", "if", "else", "for", "return", "new", "true", "false", "null", "export", "function", "async", "await"})
+    tok_re = _re.compile(r"""("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|`(?:\\.|[^`])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)""")
+    comment_prefix = "#" if lang == "py" else "//"
+
+    for row, line in enumerate(lines):
+        y = hdr_h + 10 + row * lh
+        draw.text((pad_x, y), f"{start_line + row:3d}", font=font, fill=(92, 103, 122))
+        x = pad_x + 56
+        c_idx = line.find(comment_prefix)
+        code_part, comm_part = (line[:c_idx], line[c_idx:]) if c_idx != -1 and line[:c_idx].count("'") % 2 == 0 and line[:c_idx].count('"') % 2 == 0 else (line, "")
+        pos = 0
+        for m in tok_re.finditer(code_part):
+            if m.start() > pos:
+                seg = code_part[pos:m.start()]
+                draw.text((x, y), seg, font=font, fill=(226, 232, 240))
+                x += draw.textlength(seg, font=font)
+            tok = m.group(0)
+            if tok[0] in ("'", '"', "`"):
+                col = (206, 145, 120)
+            elif tok[0].isdigit():
+                col = (181, 206, 168)
+            elif tok in kw:
+                col = (197, 134, 192)
+            else:
+                col = (226, 232, 240)
+            draw.text((x, y), tok, font=font, fill=col)
+            x += draw.textlength(tok, font=font)
+            pos = m.end()
+        if pos < len(code_part):
+            seg = code_part[pos:]
+            draw.text((x, y), seg, font=font, fill=(226, 232, 240))
+            x += draw.textlength(seg, font=font)
+        if comm_part:
+            draw.text((x, y), comm_part, font=font, fill=(106, 153, 85))
+    im.save(os.path.join(FIG, out_name), "PNG", optimize=True)
+
+
 def pct(v, d=2):
     return f"{v * 100:.{d}f} %".replace(".", ",")
 
@@ -670,8 +730,41 @@ def build():
     P("L'inférence est des centaines de fois plus rapide que l'objectif de 10 ms : ce qui limite la fluidité est la détection MediaPipe "
       "et le rendu 3D, pas les modèles. Les chiffres de MediaPipe et de rendu sont des ordres de grandeur, non mesurés ici sur téléphone.")
 
-    # ── 13. Tests ────────────────────────────────────────────────────────
-    H1(13, "Tests et qualité logicielle")
+    # ── 13. Implémentation du code principal ─────────────────────────────
+    render_code_shot("src/frontend/src/recognition/classifier.js", 49, 84, "code_01_mlp.png", "js")
+    render_code_shot("src/frontend/src/recognition/alphabet_evaluator.js", 195, 234, "code_02_hybrid.png", "js")
+    render_code_shot("src/frontend/src/recognition/sequence_classifier.js", 63, 102, "code_03_sequence.png", "js")
+    render_code_shot("src/backend/tutor.py", 247, 287, "code_04_tutor.png", "py")
+
+    H1(13, "Implémentation des fonctionnalités principales")
+    P("Les chapitres précédents ont présenté les modèles et les mesures ; celui-ci montre comment les quatre briques centrales "
+      "s'exécutent concrètement dans le code, du navigateur jusqu'au serveur Python.")
+    H2("13.1 Inférence MLP et décision hybride côté navigateur")
+    P("Pour chaque image webcam, <code>AlphabetClassifier.predict</code> reçoit les 42 coordonnées normalisées dans le repère du poignet. "
+      "Deux boucles imbriquées appliquent les couches denses avec activation ReLU, puis calculent les logits de sortie avant la "
+      "normalisation Softmax et un vote majoritaire sur 5 images. Le calcul reste en JavaScript pur sans dépendance externe, ce qui "
+      "explique la latence inférieure à 0,03 ms.")
+    P("Cette prédiction brute ne suffit toutefois pas à valider un signe. Dans <code>evaluateAlphabetSign</code>, la variable "
+      "<code>isMatch</code> exige trois conditions simultanées : conformité géométrique des doigts principaux, validation par les "
+      "règles anatomiques (ou absence de règle spécifique avec confiance >= 0,50) et correspondance avec la lettre demandée. "
+      "En cas d'erreur, le score est plafonné à 0,60 ou 0,38 et une consigne ciblée nomme exactement le doigt à corriger.")
+    pair("code_01_mlp.png", "code_02_hybrid.png",
+         "À gauche : propagation avant du MLP en JS pur (<code>classifier.js</code>). À droite : verdict hybride et plafonnement du score (<code>alphabet_evaluator.js</code>).",
+         folder=FIG, w=8.4, max_h=5.2)
+
+    H2("13.2 Reconnaissance des mots et tuteur RAG déterministe")
+    P("En mode Mots, <code>SequenceClassifier.predict</code> attend au moins 8 images dans la fenêtre glissante avant de calculer "
+      "les variables cinématiques (<code>extractSequenceFeatures</code>). Si les poids JSON du réseau temporel sont présents, le code "
+      "enchaîne la couche cachée ReLU et les 9 logits de sortie ; sinon, il bascule sur une heuristique vectorielle calibrée.")
+    P("Côté serveur, lorsqu'un apprenant bloque ou que l'API Gemini est absente, <code>assess_attempt</code> et le moteur local "
+      "<code>HeuristicExpert</code> prennent le relais. Le texte de retour est assemblé exclusivement à partir du diagnostic "
+      "géométrique mesuré et des champs de la fiche JSON du signe, ce qui garantit trois phrases courtes sans aucune information inventée.")
+    pair("code_03_sequence.png", "code_04_tutor.png",
+         "À gauche : inférence séquentielle sur fenêtre temporelle (<code>sequence_classifier.js</code>). À droite : génération déterministe du tuteur (<code>tutor.py</code>).",
+         folder=FIG, w=8.4, max_h=5.2)
+
+    # ── 14. Tests ────────────────────────────────────────────────────────
+    H1(14, "Tests et qualité logicielle")
     figure("c20_tests.png", "Nombre de tests par suite — tous réussis.")
     table([["Suite", "Ce qu'elle vérifie"],
            ["pytest backend (108)", "validité des 52 fiches, règle des 3 phrases, faible confiance, fiche absente, doigts ciblés, API, cas D1, cohérence backend ↔ frontend"],
@@ -685,8 +778,8 @@ def build():
            ["Deux mains (12)", "ordre des mains HELP, tapotement croisé NAME, contact réel vs mains écartées"]], [4.6, 12.4])
     P("Commande unique : <code>npm test</code> (racine) lance pytest puis toutes les suites Node ; un échec renvoie un code d'erreur.")
 
-    # ── 14. Résultats ────────────────────────────────────────────────────
-    H1(14, "Résultats et validation des hypothèses")
+    # ── 15. Résultats ────────────────────────────────────────────────────
+    H1(15, "Résultats et validation des hypothèses")
     figure("c21_targets.png", "Objectifs (trait noir) et valeurs mesurées.")
     table([["", "Hypothèse", "Résultat", "Verdict"],
            ["H1", "Reconnaissance > 85 % sur signeurs inconnus", f"{pct(DEPLOYED_ACC)} (interne) ; ~91,8 % (externe, moitié non utilisée au réglage) ; {fr(seqm['mean_recall'], 1)} % LOGO (virtuels)", "<b>validée sur alphabet externe</b> ; mots à confirmer sur volontaires"],
@@ -694,8 +787,8 @@ def build():
            ["H3", "Progression de l'apprenant", "score continu et historique disponibles", "<b>non testée</b> (étude pilote)"],
            ["H4", "Efficacité de la main fantôme", "rendu à 60 Hz, sans coût d'inférence", "<b>non testée</b> (étude pilote)"]], [1.0, 4.6, 7.6, 3.8])
 
-    # ── 15. Limites ──────────────────────────────────────────────────────
-    H1(15, "Limites et éthique")
+    # ── 16. Limites ──────────────────────────────────────────────────────
+    H1(16, "Limites et éthique")
     table([["Limite", "Conséquence", "Mesure prise ou prévue"],
            ["Données de mots synthétiques", "le rappel de 98,5 % ne garantit pas le résultat sur de vraies personnes", "collecte réelle avec le Collecteur et consentement"],
            ["Source unique à l'entraînement", f"{pct(DEPLOYED_ACC)} interne contre ~91,8 % en externe ; D/X restent les lettres les plus confondues", "élargir l'entraînement à plusieurs signeurs réels"],
@@ -706,15 +799,15 @@ def build():
            ["Expressions du visage", "non évaluées", "rappelées par le tuteur quand la fiche le précise"],
            ["Latence du LLM", "1 à 5 s, parfois plus", "conseil local immédiat, replis automatiques"],
            ["Fiches non relues", "erreurs possibles dans les descriptions", "statut PENDING_HUMAN_REVIEW, relecture par un locuteur"]], [3.6, 6.4, 7.0])
-    H2("15.1 Engagements éthiques")
+    H2("16.1 Engagements éthiques")
     P("L'ASL est traitée comme une langue autonome, avec sa propre syntaxe : Vectra enseigne des signes isolés et ne prétend jamais "
       "traduire des phrases en temps réel. Aucune image brute n'est enregistrée ni transmise à un serveur tiers, et les clés d'API restent "
       "isolées dans un fichier local hors dépôt. Sur le plan humain, les 52 fiches seront soumises à des locuteurs sourds pour validation "
       "linguistique à l'aide du formulaire de consentement préparé dans <code>docs/</code>. L'interface double systématiquement chaque code "
       "couleur par une forme géométrique distincte pour les utilisateurs daltoniens.")
 
-    # ── 16. Perspectives ─────────────────────────────────────────────────
-    H1(16, "Perspectives")
+    # ── 17. Perspectives ─────────────────────────────────────────────────
+    H1(17, "Perspectives")
     P("La suite du projet s'articule autour de trois chantiers prioritaires. Le premier consiste à recueillir des séquences réelles auprès "
       "de plusieurs signeurs via le Collecteur afin de réentraîner le modèle séquentiel et d'amener l'alphabet au-delà de 90 % sur toute "
       "base externe. Le deuxième vise l'ajout rapide de nouveaux mots par comparaison de trajectoires (DTW à partir de 3 à 5 exemples), "
@@ -722,8 +815,8 @@ def build():
       "avec des apprenants débutants permettra de mesurer concrètement les hypothèses H3 et H4 (progression et apport de la main fantôme 3D), "
       "ainsi que d'évaluer le tuteur sur un corpus de réponses annotées.")
 
-    # ── 17. Conclusion ───────────────────────────────────────────────────
-    H1(17, "Conclusion")
+    # ── 18. Conclusion ───────────────────────────────────────────────────
+    H1(18, "Conclusion")
     P(f"Vectra montre qu'un assistant d'apprentissage de la langue des signes peut tourner entièrement dans un navigateur web courant. "
       f"Le modèle d'alphabet atteint {pct(DEPLOYED_ACC)} en validation interne et environ 91,8 % sur la moitié non utilisée au réglage d'une base externe "
       f"de 4 162 poses (84,3 % avant optimisation), tandis que le modèle séquentiel obtient {fr(seqm['mean_recall'], 1)} % de rappel en validation croisée par signeur "
